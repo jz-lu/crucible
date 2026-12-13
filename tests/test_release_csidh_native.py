@@ -1,4 +1,4 @@
-"""CSIDH staging uses only inert bytes. No registry or deployment is contacted."""
+"""CSIDH and QFESTA staging uses only inert bytes. No registry or deployment is contacted."""
 from copy import deepcopy
 import hashlib
 import json
@@ -7,20 +7,26 @@ import zipfile
 
 import pytest
 
-from deploy import release, review_csidh_worker
-from scripts import build_csidh_worker
+from deploy import release, review_csidh_worker, review_research_worker
+from scripts import build_csidh_worker, build_qfesta_worker
 
 
-def archive(tmp_path, *, receipt_change=None, other=False):
+@pytest.fixture(params=['csidh', 'qfesta'])
+def family(request):
+    return request.param
+
+
+def archive(tmp_path, family, *, receipt_change=None, other=False):
+    builder = build_csidh_worker if family == 'csidh' else build_qfesta_worker
     worker = b'\x7fELF\x02\x01\x01' + bytes(11) + b'\x3e\x00' + b'inert test data'
     library = '1' * 64
-    dep = dict(format='crucible-dependency-build-v1', source_version=build_csidh_worker.OPENSSL,
-               source_archive_sha256=build_csidh_worker.ARCHIVE, builder_sha256=build_csidh_worker.BUILDER,
+    dep = dict(format='crucible-dependency-build-v1', source_version=builder.OPENSSL,
+               source_archive_sha256=builder.ARCHIVE, builder_sha256=builder.BUILDER,
                library_sha256=library)
     info = {
-        'format': 'crucible-csidh-worker-v1', 'worker_sha256': release.digest(worker), 'checked': 64,
-        'sources': {k: build_csidh_worker.digest(build_csidh_worker.SOURCE/k) for k in build_csidh_worker.SOURCES},
-        'profiles_sha256': build_csidh_worker.digest(build_csidh_worker.PROFILES),
+        'format': f'crucible-{family}-worker-v1', 'worker_sha256': release.digest(worker), 'checked': 64 if family == 'csidh' else 32,
+        'sources': {k: builder.digest(builder.SOURCE/k) for k in builder.SOURCES},
+        'profiles_sha256': builder.digest(builder.PROFILES),
         'libcrypto': dep['source_version'],
         'static_dependency': dict(machine='x86_64', archive_sha256=dep['source_archive_sha256'],
                                   builder_sha256=dep['builder_sha256'], library_sha256=library),
@@ -29,45 +35,49 @@ def archive(tmp_path, *, receipt_change=None, other=False):
         receipt_change(info)
     path = tmp_path / 'candidate.zip'
     with zipfile.ZipFile(path, 'w') as candidate:
-        candidate.writestr('csidh/worker', worker)
-        candidate.writestr('csidh/receipt.json', json.dumps(info))
+        candidate.writestr(family + '/worker', worker)
+        candidate.writestr(family + '/receipt.json', json.dumps(info))
         candidate.writestr('dependency.json', json.dumps(dep))
         if other:
             candidate.writestr('extras.txt', b'not part of the qualification')
     return path
 
 
-def proposed(path, **kwargs):
+def proposed(path, family, **kwargs):
     details = dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), revision='a'*40,
                    run=23, attempt=1, artifact=45)
-    return review_csidh_worker.proposed_layer(release.policy(), path, **{**details, **kwargs})
+    review = review_research_worker.proposed_layer(release.policy(), path, family=family, **{**details, **kwargs})
+    if family == 'csidh':
+        assert review_csidh_worker.proposed_layer(release.policy(), path, **{**details, **kwargs}) == review
+    return review
 
 
-def test_unqualified_admission_is_rejected(tmp_path):
+def test_unqualified_admission_is_rejected(tmp_path, family):
     contract = release.policy()
-    contract.pop('csidh_native_addition', None)
-    assert release.csidh_selection(tmp_path, contract) is None
+    contract.pop(family + '_native_addition', None)
+    assert release.research_selection(tmp_path, contract, family) is None
     policy = tmp_path / 'crucible/data/approved_beta_releases.json'
     policy.parent.mkdir(parents=True)
-    policy.write_text(json.dumps({'releases': ['csidh-kem@csidh-action-v1']}))
+    spec = release.RESEARCH_WORKERS[family]
+    policy.write_text(json.dumps({'releases': [spec.scheme + '@' + spec.version]}))
     with pytest.raises(release.ReleaseError, match='requires a reviewed AMD64 worker'):
-        release.csidh_selection(tmp_path, contract)
+        release.research_selection(tmp_path, contract, family)
 
 
-def test_exact_candidate_can_be_staged_offline_only(tmp_path, monkeypatch):
-    path = archive(tmp_path)
-    layer = proposed(path)
-    contract = {**release.policy(), 'csidh_native_addition': layer}
-    assert release.csidh_selection(tmp_path, contract) == layer
+def test_exact_candidate_can_be_staged_offline_only(tmp_path, monkeypatch, family):
+    path = archive(tmp_path, family)
+    layer = proposed(path, family)
+    contract = {**release.policy(), family + '_native_addition': layer}
+    assert release.research_selection(tmp_path, contract, family) == layer
     pin = tmp_path / 'policy.json'
     pin.write_text(json.dumps(contract))
     monkeypatch.setattr(release, 'POLICY_PATH', pin)
     output = tmp_path / 'offline'
     (output / 'context').mkdir(parents=True)
     (output / 'prepared.json').write_text(json.dumps({'runtime_contract_sha256': release.digest(pin.read_bytes())}))
-    result = release.stage_native(output, path, csidh=True)
+    result = release.stage_native(output, path, family=family)
     assert not result['executed'] and not result['published']
-    directory = output / 'context/csidh-native-addition'
+    directory = output / 'context' / (family + '-native-addition')
     assert set(p.name for p in directory.iterdir()) == {'worker', 'receipt.json'}
     assert not (output / 'context/native-addition').exists()
     for item in layer['files']:
@@ -75,7 +85,7 @@ def test_exact_candidate_can_be_staged_offline_only(tmp_path, monkeypatch):
         assert stat.S_IMODE(f.stat().st_mode) == item['mode']
         assert release.digest(f.read_bytes()) == item['sha256']
     with pytest.raises(release.ReleaseError, match='fresh native staging'):
-        release.stage_native(output, path, csidh=True)
+        release.stage_native(output, path, family=family)
     with pytest.raises(release.ReleaseError, match='reviewed bytes'):
         release.native_payload(path.read_bytes() + b'changed', layer)
 
@@ -88,17 +98,17 @@ def test_exact_candidate_can_be_staged_offline_only(tmp_path, monkeypatch):
     lambda r: r['static_dependency'].update(archive_sha256='0'*64),
     lambda r: r['static_dependency'].update(library_sha256='2'*64),
 ])
-def test_wrong_machine_incomplete_checks_or_different_inputs_rejected(tmp_path, mutation):
-    with pytest.raises(release.ReleaseError, match='CSIDH'):
-        proposed(archive(tmp_path, receipt_change=mutation))
+def test_wrong_machine_incomplete_checks_or_different_inputs_rejected(tmp_path, mutation, family):
+    with pytest.raises(release.ReleaseError, match=release.RESEARCH_WORKERS[family].title):
+        proposed(archive(tmp_path, family, receipt_change=mutation), family)
 
 
-def test_qualification_provenance_and_placement(tmp_path):
-    path = archive(tmp_path)
-    layer = proposed(path)
+def test_qualification_provenance_and_placement(tmp_path, family):
+    path = archive(tmp_path, family)
+    layer = proposed(path, family)
     for override in ({'run': False}, {'revision': 'branch'}, {'sha256': 'f'*64}, {'artifact': 0}):
         with pytest.raises(release.ReleaseError):
-            proposed(path, **override)
+            proposed(path, family, **override)
     for change in [lambda l: l.update(directory='.native/ntru-natural'),
                    lambda l: l['archive'].update(workflow='.github/workflows/ntru-native-candidate.yml'),
                    lambda l: l['files'][0].update(member='native/worker'),
@@ -106,9 +116,12 @@ def test_qualification_provenance_and_placement(tmp_path):
         wrong = deepcopy(layer)
         change(wrong)
         with pytest.raises(release.ReleaseError):
-            release.csidh_native_addition({**release.policy(), 'csidh_native_addition': wrong})
+            release.research_native_addition({**release.policy(), family + '_native_addition': wrong}, family)
+    other = 'qfesta' if family == 'csidh' else 'csidh'
     with pytest.raises(release.ReleaseError, match='inventory'):
-        proposed(archive(tmp_path, other=True))
+        proposed(path, other)
+    with pytest.raises(release.ReleaseError, match='inventory'):
+        proposed(archive(tmp_path, family, other=True), family)
 
 
 def test_worker_qualification_is_manual_and_separate_from_release():
@@ -148,3 +161,64 @@ def test_qualification_inputs_are_pinned_before_compiling(tmp_path, monkeypatch)
     monkeypatch.setitem(check.FIXTURES, cases.name, check.worker.digest(cases))
     with pytest.raises(ValueError, match='field mismatch at n=28'):
         check.load_cases(tmp_path)
+
+
+@pytest.mark.parametrize(('family', 'size'), [('csidh', 32), ('qfesta', 49)])
+def test_image_check_uses_all_declared_levels_and_the_right_secret_size(family, size):
+    from types import SimpleNamespace
+    from crucible import csidh, qfesta
+
+    spec = release.RESEARCH_WORKERS[family]
+    adapter = csidh if family == 'csidh' else qfesta
+    invoked = []
+    sample = SimpleNamespace(target=bytes(size), diagnostics={'shared_secret_matches': True})
+
+    def generate(profile):
+        invoked.append(profile)
+        return sample
+
+    fake = SimpleNamespace(manifests=adapter.manifests, generate=generate)
+    assert release.check_research_exchanges(fake, spec) == spec.levels
+    assert invoked == [row['profile_id'] for row in adapter.manifests()]
+    sample.target = bytes(49 if size == 32 else 32)
+    with pytest.raises(release.ReleaseError, match='honest exchange'):
+        release.check_research_exchanges(fake, spec)
+
+
+def test_qfesta_qualification_checks_the_producer_before_building():
+    workflows = release.ROOT / '.github/workflows'
+    candidate = (workflows/'code-native-candidates.yml').read_text().split('\n  qfesta:\n')[1]
+    assert "if: github.event_name == 'workflow_dispatch' && inputs.qfesta" in candidate
+    assert 'secrets.' not in candidate and 'DIGITALOCEAN' not in candidate
+    assert '23bf1fa2ce525c0637678bea62ee513b124c020c' in candidate
+    assert 'deploy.check_qfesta_vectors --producer "$root/producer" --dependency' in candidate
+    assert candidate.index('deploy.check_qfesta_vectors') < candidate.index('scripts/build_qfesta_worker.py --dependency')
+    assert 'path: qfesta-candidate/payload/' in candidate and 'include-hidden-files' not in candidate
+    text = (workflows/'release-beta.yml').read_text()
+    stage = text.split('Stage the reviewed QFESTA Split worker if selected')[1].split('      - name:')[0]
+    assert 'stage-qfesta-native' in stage and 'timeout 90' in stage
+    assert 'secrets.' not in stage and 'DIGITALOCEAN' not in stage
+    assert text.index('stage-qfesta-native') < text.index('Obtain one-hour private registry credential')
+
+
+def test_changed_transcripts_or_setup_cannot_qualify(tmp_path, monkeypatch):
+    from deploy import check_qfesta_vectors as check
+
+    fixtures = tmp_path / 'tests/fixtures/qfesta'
+    fixtures.mkdir(parents=True)
+    for name in check.FIXTURES:
+        (fixtures/name).write_text('fixture')
+    with pytest.raises(ValueError, match='fixture changed'):
+        check.check_inputs(tmp_path)
+    monkeypatch.setattr(check, 'FIXTURES', {p.name: check.worker.digest(p) for p in fixtures.iterdir()})
+    construction = tmp_path / 'schemes/qfesta-kem/constructions/qfesta-split-v1'
+    for name in check.worker.SOURCES:
+        path = {'ce_kem.h': tmp_path / 'evaluation/kemkit/ce_kem.h',
+                'specification.txt': construction / 'specification.txt',
+                'settings.json': construction / 'setup/settings.json'}.get(name, tmp_path / 'implementations' / name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((check.worker.SOURCE/name).read_bytes())
+    assert check.check_inputs(tmp_path) == fixtures
+    (construction/'setup/settings.json').write_text('[]')
+    with pytest.raises(ValueError, match='settings.json'):
+        check.check_inputs(tmp_path)

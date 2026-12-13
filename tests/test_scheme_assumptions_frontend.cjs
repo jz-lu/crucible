@@ -434,6 +434,30 @@ process.once('beforeExit', () => {
     assert.equal(reads(), 1);
     assert.equal(app.requests.every(r => !r.options.method || r.options.method === 'GET'), true);
   });
+  await test('a refreshed statement keeps its definition visible and closes if that premise leaves the list', async () => {
+    const first=argumentPacket(), next=argumentPacket(), removed=argumentPacket();
+    const packets=[first,next,removed];
+    const active=next.scheme_arguments.security.dependencies.find(dep=>dep.statement.id==='algebra');
+    active.statement.definition='Updated description of the underlying problem.';
+    removed.scheme_arguments.security.dependencies=removed.scheme_arguments.security.dependencies.filter(dep=>dep.statement.id!=='algebra');
+    const app=await boot({respond:url=>url.pathname==='/api/protocol/note-justifications'?packets.shift():undefined});
+    const refresh=async()=>{
+      vm.runInContext('for (const entry of noteJustifications.values()) entry.loadedAt -= 16000; void loadNoteJustifications(selectedScheme());',app.sandbox);
+      await flush();
+    };
+    const links=app.$('#overview-security-assumptions').querySelectorAll('a');
+    Array.from(links).find(link=>link.dataset.statementId==='algebra').click();
+    await flush();
+    assert.equal(dialog(app).dataset.statementId,'algebra');
+    assert.match(content(app).textContent,/Precisely stated premise/);
+    await refresh();
+    assert.equal(dialog(app).open,true);
+    assert.match(content(app).textContent,/Updated description of the underlying problem/);
+    assert.doesNotMatch(content(app).textContent,/required bound applies/);
+    await refresh();
+    assert.equal(dialog(app).open,false);
+    assert.equal(content(app).textContent,'');
+  });
   await test('expired argument bindings refresh quietly and replace only the current authorized packet', async () => {
     let count=0;const held=deferred(),first=argumentPacket(),next=argumentPacket();
     next.scheme_arguments.security.source.revision=2;next.scheme_arguments.security.dependencies[0].use='The newly selected use of this assumption.';

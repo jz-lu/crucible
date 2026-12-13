@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the MinRank reading companion without changing the accepted proposal."""
+"""Package the three reading companions without changing the accepted proposals."""
 import argparse
 from copy import deepcopy
 import importlib.util
@@ -11,6 +11,56 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from crucible import notebook, note_sections
 from scripts.package_scheme_dossiers import preserve_history
+
+
+def apply_reading_revision(workspace, bindings, catalogue, inputs):
+    """Pin the new text while preserving the originals and all formal statements."""
+    required = {'research-mr39', 'research-csidh-kem', 'research-qfesta-i'}
+    if set(inputs) != required:
+        raise ValueError('Expected exactly three reading companions')
+    for identifier, update in inputs.items():
+        note = next(n for n in workspace['notes'] if n['id'] == identifier)
+        history = note['revisions']
+        if len(history) not in (2, 3) or history[1]['revision'] != 2:
+            raise ValueError('Missing prior companion or unexpected later revision')
+        old = {k: v for k, v in history[1].items() if k not in ('createdAt', 'revision')}
+        previous = notebook._hash(old)
+        if (set(update) != {'prior_sha256', 'title', 'claim', 'sections'} or
+                update['prior_sha256'] != previous or
+                sorted(item['id'] for item in update['sections']) !=
+                sorted(item['id'] for item in old['sections'])):
+            raise ValueError('The prior revision and section identities must match')
+        content = deepcopy(old)
+        for key in ('title', 'claim', 'sections'):
+            content[key] = update[key]
+        if identifier == 'research-mr39':
+            content['extensions']['foundation']['generator'] = 'crucible-mr39-companion-v3'
+        notebook.NoteContent.model_validate(content)
+        new = {'revision': 3, 'createdAt': 1797189983471, **content}
+        if len(history) == 2:
+            history.append(new)
+        elif history[-1] != new:
+            raise ValueError('An existing companion revision cannot be overwritten')
+        old_pin = {'revision': 2, 'content_sha256': previous}
+        new_pin = {'revision': 3, 'content_sha256': notebook._hash(content)}
+        context = content['extensions']['scheme_context']
+        entry = next(b for b in bindings['releases'] if all(b[k] == v for k, v in context.items()))
+        scheme = next(i for i in catalogue['schemes'] if i['id'] == context['scheme_id'])
+
+        def advance(ref, identity):
+            if ref not in ({**identity, **old_pin}, {**identity, **new_pin}):
+                raise ValueError('Companion pin changed independently')
+            ref.update(new_pin)
+
+        advance(entry['note'], {'id': 'curated:' + identifier})
+        # The MR39 map intentionally opens the participant's accepted proposal.
+        if identifier != 'research-mr39':
+            advance(scheme['note_ref'], {'note_id': identifier})
+        else:
+            source = content['extensions']['foundation']['source_note']
+            if any(scheme['note_ref'][key] != source[field] for key, field in
+                   [('note_id', 'id'), ('revision', 'revision'), ('content_sha256', 'content_sha256')]):
+                raise ValueError('The MR39 map must retain the accepted proposal')
 
 
 def plan(root=ROOT):
@@ -36,7 +86,7 @@ def plan(root=ROOT):
         workspace['notes'].append(note)
     elif current['revisions'] == [revision]:
         current['revisions'].append(second)
-    elif current != note:
+    elif current['revisions'][:2] != note['revisions']:
         raise ValueError('A published companion requires a new revision, never a rewrite')
     original_pin = {'id': 'curated:research-mr39', 'revision': 1,
                     'content_sha256': notebook._hash(content)}
@@ -52,8 +102,10 @@ def plan(root=ROOT):
         bindings['releases'].append(binding)
     elif existing == {**binding, 'note': original_pin}:
         existing['note'] = pin
-    elif existing != binding:
+    elif existing != {**binding, 'note': existing['note']}:
         raise ValueError('A different adoption must be reviewed explicitly')
+    catalogue = read('web/map/catalogue.json')
+    apply_reading_revision(workspace, bindings, catalogue, read('docs/examples/scheme-companions-v3.json'))
     preserve_history(original, workspace)
     notebook.validate_curated_workspace(workspace)
     note_sections.BindingManifest.model_validate(bindings)
@@ -61,12 +113,14 @@ def plan(root=ROOT):
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)
     # Validate the original map links; the accepted participant note stays linked.
-    builder.project(read('web/map/catalogue.json'), workspace)
+    projection = builder.project(catalogue, workspace)
     browser = {**workspace, 'revision_hashes': {n['id']: {
         str(r['revision']): builder.content_hash(r) for r in n['revisions']}
         for n in workspace['notes']}}
     compact = lambda value: json.dumps(value, ensure_ascii=True, separators=(',', ':'), allow_nan=False)
     return {
+        'web/map/catalogue.json': json.dumps(catalogue, indent=2, ensure_ascii=False, allow_nan=False) + '\n',
+        'web/map/catalogue.js': '// Generated projection.\nwindow.CRUCIBLE_LANDSCAPE = ' + compact(projection) + ';\n',
         'web/map/notes.json': compact(workspace) + '\n',
         'web/map/notes-data.js': '// Generated; edit notes.json.\nwindow.CRUCIBLE_NOTES = ' + compact(browser) + ';\n',
         'crucible/data/scheme_note_bindings.json': json.dumps(bindings, indent=2, ensure_ascii=False, allow_nan=False) + '\n',
@@ -80,11 +134,11 @@ def main():
     outputs = plan()
     stale = [name for name, text in outputs.items() if (ROOT / name).read_text() != text]
     if args.check and stale:
-        raise SystemExit('MinRank package differs: ' + ', '.join(stale))
+        raise SystemExit('Scheme reading companions differ: ' + ', '.join(stale))
     if not args.check:
         for name in stale:
             (ROOT / name).write_text(outputs[name])
-    print('MinRank companion and exact binding agree; existing history preserved.')
+    print('Companions, map and exact bindings agree. Existing history preserved.')
 
 
 if __name__ == '__main__':

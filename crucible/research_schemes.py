@@ -5,22 +5,22 @@ container, not a claim that a research derivative is standard-conformant.
 """
 SCHEMES = {
     "qfesta-kem": {
-        "name": "QFESTA", "display_group": "number-theory",
-        "summary": "Recover the key shared by two people who exchange elliptic curves with marked points.",
+        "name": "QFESTA Split", "display_group": "number-theory",
+        "summary": "Recover the shared key from three curves and their marked points.",
         "construction": "The sender hides the same number on two curves. A point the recipient kept private lets them read it back.",
         "strengths": ["At the largest level, the public key and ciphertext together fit in 757 bytes."],
-        "limitations": ["The challenge gives you one exchange. Its difficulty is still open."],
+        "limitations": ["Agreement depends on the geometric and sampling assumptions for this variant."],
     },
     "csidh-kem": {
         "name": "CSIDH-KEM", "display_group": "number-theory",
-        "summary": "Recover the shared key that two people derive by following different paths between elliptic curves.",
+        "summary": "Recover the key that Alice and Bob derive by taking different paths to the same curve.",
         "construction": "Each person sends the curve they reach. Applying their own steps to the other person’s curve brings both to the same destination.",
         "strengths": ["The two paths can be followed in either order. Each public value fits in one field element."],
         "limitations": ["The challenge covers a single passive exchange. The smallest fields are deliberately easy to explore."],
     },
     "mr39": {
         "name": "MinRank (MR39)", "display_group": "codes",
-        "summary": "MR39 uses 39 binary matrices that share a hidden four-dimensional space to exchange a 32-byte key.",
+        "summary": "Recover the key hidden in 39 noisy matrix equations.",
         "construction": "The public key carries a fresh matrix seed and 39 syndromes. Encapsulation masks a Gabidulin codeword with a second shared support. The receiver cancels the syndromes and decodes the word.",
         "strengths": ["The common supports bound honest error rank by 16, the inclusive decoding radius."],
         "limitations": ["Concrete hardness is unestimated. The security argument covers a single passive instance in the classical random-oracle model."],

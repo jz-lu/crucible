@@ -260,7 +260,7 @@ DESIGNS[("qfesta-kem", "qfesta-split-v1")] = {
     "correctness_bound": "Below 2⁻¹²⁸ under the stated sampler and quotient assumptions.",
     "qualification": "All 32 levels use fixed public bases. The sampler bound remains conditional.",
 }
-ENDPOINTS[("qfesta-kem", "qfesta-split-v1")] = "The 398-bit field of QFESTA-128."
+ENDPOINTS[("qfesta-kem", "qfesta-split-v1")] = "The 398-bit prime of QFESTA-128."
 SELECTIONS[("qfesta-kem", "qfesta-split-v1")] = {
     "status": "Research configurations",
     "objective": "Keep early steps close together and retain the published endpoint.",

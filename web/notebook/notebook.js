@@ -2047,6 +2047,20 @@
           else body.append(math('p', '', item.body));
         }
         block.append(top, body);
+        // Only the curated reading revision carries this illustration. Source
+        // text, quotation anchors and participant revisions remain untouched.
+        if (!reviewOnly && !reviewMode && revision.revision === 3) {
+          const placement = {
+            'curated:research-mr39': 'resources',
+            'curated:research-csidh-kem': 'overview',
+            'curated:research-qfesta-i': 'overview'
+          };
+          const context = revision.content.extensions?.scheme_context;
+          if (context && placement[note.id] === item.id) {
+            const illustration = window.CrucibleExchangeFigure?.(context.scheme_id, context.version);
+            if (illustration) block.append(illustration);
+          }
+        }
         if (!reviewOnly && !reviewMode && window.CrucibleStatementWorkflow?.decorateSection(heading, body, note, revision, item, statementContext(), block)) cite.remove();
         out.append(block);
       }

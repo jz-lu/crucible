@@ -1,0 +1,83 @@
+{
+  "research-mr39": {
+    "prior_sha256": "c9d88f270cb98f40854fc2f41862d9ceb4b53aa2ad26c15758b6a4fc3a1f87d4",
+    "title": "MinRank (MR39)",
+    "claim": "Alice can correct the noise in Bob’s message because all 39 equations share the same hidden pattern.",
+    "sections": [
+      {
+        "id": "overview",
+        "title": "How a pattern hides a key",
+        "body": "A binary matrix can contain thousands of ones and still have a simple structure. If four columns suffice to generate every column by addition modulo two, the matrix has **rank** at most four.\n\nAlice publishes 39 equations made from binary matrices. She adds a different error to each one, always using the same four hidden columns. Bob encodes a random message, mixes it with Alice’s equations and adds errors built from four hidden rows. The first 32 bytes of his message are their shared key."
+      },
+      {
+        "id": "correctness",
+        "title": "Why Alice can correct the errors",
+        "body": "Alice uses her private key to recreate part of Bob’s ciphertext. Adding that part again cancels it, since adding a bit to itself modulo two gives zero. The errors that remain come from combining her four column directions with his four row directions. There are only \\(4\\times 4=16\\) such combinations, so the remaining error has rank at most 16.\n\nBob’s code keeps any two codewords at least 33 apart in rank distance. If both were within 16 of what Alice received, they would be at most 32 apart. Only one codeword can fit.\n\nThe code therefore recovers Bob’s message whenever the honest exchange finishes. A separate limit on drawing independent vectors can stop generation early.\n\n[[statement:honest-randomness]]\n\n[[statement:claim-correctness]]"
+      },
+      {
+        "id": "security",
+        "title": "Detecting low rank",
+        "body": "Four hidden vectors determine which columns can appear in Alice’s matrices. Each vector can be included in a sum or left out. With addition modulo two, that gives \\(2^4=16\\) possible columns, including the all-zero column. The same 16 possibilities apply across all 39 matrices.\n\nAt Level 1, an unrestricted nine-bit column has 512 possible patterns. At Level 10, an unrestricted column has \\(2^{81}\\). Alice’s hidden set stays the same size.\n\nThe columns themselves are private. The public measurements give the answers to **parity checks**. Each check selects positions in the matrix and records a single bit. An even number of ones gives zero and an odd number gives one.\n\nAn observer receives a list of random checks and a table of bits. Either the bits are the results of applying those checks to the 39 matrices or each bit was chosen independently at random. The assumption is that telling the cases apart is hard at the size and work budget under consideration.\n\n[[statement:shared-support]]\n\nMR39 uses a compact form of the checks. One part is fixed and a public seed supplies the rest through SHAKE256. The proof models this expansion as a random function and separately relates the compact form to the fully random checks above.\n\n[[statement:seed-expansion]]\n\nThe proof connects two ways of recognizing structure. A reliable way to tell the shared key from a random key would imply a way to tell the answers from random bits, up to a small allowance for guessing the seed in advance. The first levels are deliberately small, and the argument gives no numerical security rating.\n\n[[statement:claim-security]]"
+      },
+      {
+        "id": "resources",
+        "title": "Why 39 equations?",
+        "body": "Bob starts with seven message symbols. He uses them as the coefficients of a polynomial and evaluates it at 39 points. Each result mixes the message symbols. The 32 extra symbols give the code enough redundancy to correct errors of rank 16. With 38 symbols of 38 bits each, the same correction requirement would leave \\(6\\times38=228\\) message bits. With 39 symbols, we have \\(7\\times39=273\\). **39 is the smallest width in this construction that fits a 256-bit key.**\n\nThe paper uses 35 equations for a different message space. MR39 keeps its own code fixed across all ten levels. What grows is the side of each binary matrix, from 9 to 81. The paper’s estimates of difficulty need fresh justification for this variant."
+      }
+    ]
+  },
+  "research-csidh-kem": {
+    "prior_sha256": "dfe686b24697f0689437eeba3627cb0170a7f404113f206d570a1eb1a2ddd1cd",
+    "title": "CSIDH-KEM",
+    "claim": "Alice and Bob each publish an elliptic curve. Either order of their private moves leads to the same final curve, from which they derive a shared key.",
+    "sections": [
+      {
+        "id": "overview",
+        "title": "Two paths to the same curve",
+        "body": "In ordinary elliptic-curve Diffie–Hellman, Alice and Bob move points on a fixed curve. In CSIDH, they change the curve itself. An **isogeny** is a map between curves that preserves the way points add.\n\nAlice starts on a public curve and follows a secret sequence of moves. The curve she reaches is her public key.\n\nBob chooses his own sequence and follows it twice. Starting from the public curve gives him the curve he sends to Alice. Starting from Alice’s curve gives him the shared destination."
+      },
+      {
+        "id": "correctness",
+        "title": "Why the keys agree",
+        "body": "Alice applies her secret moves to the curve Bob sent. She reaches the same destination as Bob because the two actions commute. If the starting curve is \\(E_0\\) and their actions are \\(a\\) and \\(b\\), then\n\n\\[\na\\cdot(b\\cdot E_0)=b\\cdot(a\\cdot E_0).\n\\]\n\nBoth parties encode the final curve in the same way. They hash it together with the two public curves and the setting identifier to obtain a 32-byte key.\n\nThe implementation limits the number of random draws it will try. Under the action and randomness assumptions in the research details, an honest exchange runs out of draws with probability below \\(2^{-198}\\)."
+      },
+      {
+        "id": "security",
+        "title": "One rule applied to two curves",
+        "body": "Each prime in the public list defines a reversible step between elliptic curves. A step is an **isogeny**, a map that preserves addition. A private rule specifies a number of steps from −5 to 5 for each prime. A negative count reverses the direction.\n\nThe crucial property is that the rule can start on different curves. Alice publishes its result on the starting curve \\(E\\). To obtain the shared curve, she applies exactly the same rule to Bob’s curve.\n\nWrite \\(A\\) and \\(B\\) for the private rules. Their actions commute, so\n\n\\[A(B(E))=B(A(E)).\\]\n\nThe public information gives three corners of a square, \\(E\\), \\(A(E)\\) and \\(B(E)\\). The **computational Diffie–Hellman problem for this action** is to find the fourth. Several rules can have the same effect. A method that computes the fourth curve directly would suffice even if it never identified the original rules.\n\nThe fourth curve is the only private input to the final hash. In the random-function model for SHA3-256, an observer who never queries that input can only guess the key. The difficulty of finding the curve depends on the level and the work allowed. The first levels are deliberately small."
+      },
+      {
+        "id": "parameters",
+        "title": "What changes each level",
+        "body": "Each odd prime gives Alice and Bob one more choice of how far to move and in which direction. Level 1 uses 11 primes. Each level adds one, up to 74 at Level 64. Different choices can lead to the same curve.\n\nWe choose the last prime afresh to keep the field size prime. Nearby levels can still need the same number of bytes. Levels 2 and 3, for example, both send seven bytes per public curve.\n\nThe last level uses the field and exponent range of **CSIDH-512**. The field prime has 511 bits, so one curve fits in 64 bytes."
+      }
+    ]
+  },
+  "research-qfesta-i": {
+    "prior_sha256": "6d827cb8a818467e84fcf4b9dd67b66c63817a6c5eda694488c059615ce5b573",
+    "title": "QFESTA Split",
+    "claim": "Bob hides a number in two pairs of marked points. Alice uses a point she saved on a third curve to read the number and derive their shared key.",
+    "sections": [
+      {
+        "id": "overview",
+        "title": "One number on two curves",
+        "body": "Alice starts with an elliptic curve and two marked points. She moves them along a path of curves. Each move is an **isogeny**, a map that preserves addition. On an intermediate curve she saves a point and keeps it private. On the final curve she masks the two marks with a private number and its inverse, then publishes the curve and its marks.\n\nBob encodes a fresh random message as an odd number. He takes two paths. One begins on the starting curve and one begins on Alice’s public curve. At both destinations he multiplies the first mark by the same hidden number and the second by its inverse. He sends the two new curves and their marks to Alice."
+      },
+      {
+        "id": "correctness",
+        "title": "How Alice reads the number",
+        "body": "Alice first undoes the change she made to the marks on her public curve. She can then combine Bob’s two paths. One of the results brings her back to the curve where she saved her private point.\n\nThere she recognizes a multiple of her saved point. Two factors determine that multiple. One comes from the path lengths, which Alice knows. The other is Bob’s hidden number. Removing the known factor lets her read the number and turn it back into the message.\n\nAlice reconstructs Bob’s ciphertext and checks that every byte matches. They both hash the underlying message and the public exchange to obtain the same 49-byte key."
+      },
+      {
+        "id": "security",
+        "title": "What the pairing conceals",
+        "body": "Bob encodes his message \\(m\\) as the odd number \\(u=2m+1\\). The marked points have order a power of two, so every odd multiplier has an inverse. Multiplication by \\(u^{-1}\\) undoes multiplication by \\(u\\).\n\nBob follows two paths, one from the starting curve and one from Alice’s public curve. At each destination he has a pair of points \\(P,Q\\). He publishes the new curve with the points \\(uP\\) and \\(u^{-1}Q\\). The same number masks both pairs.\n\nThe **Weil pairing** combines two points into one value. Scaling the points raises that value to the product of the two multipliers. Since the multipliers are inverses,\n\n\\[e(uP,u^{-1}Q)=e(P,Q).\\]\n\nThis calculation accounts for just one public check. An observer also has the coordinates of all four points. The assumption is that even with both pairs and Alice’s public key, recovering the message requires substantial work at the largest level. Alice has an extra reference point on an intermediate curve that enables her to recover the multiplier.\n\nThe key binds the message to the public exchange. The multiplier determines Bob’s message, and that message is the only private input to the final hash. In the random-function model for SHAKE256, an observer who never queries that input can only guess the key. The smaller levels have no claimed work factor."
+      },
+      {
+        "id": "parameters",
+        "title": "Why Split, and what changes each level?",
+        "body": "When Alice combines the paths, the calculation can separate into two curves earlier than expected. **Split keeps both curves and continues from there.** Checking that every possible separation carries the right points forward is part of the mathematical review.\n\nA single scale sets the lengths of the paths. The first eight levels take small steps. Later groups take larger ones, reaching the arithmetic of QFESTA-128 at Level 32. This version specifies its own sampling and encoding rules.\n\nA fresh exchange sends 97 bytes at Level 1 and 757 at Level 32, with the public setup already installed. The provisional timings come from local tests of honest exchanges. They tell us how long Alice and Bob take. The cost of solving each level is still open."
+      }
+    ]
+  }
+}

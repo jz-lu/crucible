@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           artifact_id=$(python3 - <<'PY'
           from deploy import release
-          layer = release.csidh_native_addition(release.policy())
+          layer = release.research_native_addition(release.policy(), 'csidh')
           print(layer['archive']['artifact_id'] if layer else '')
           PY
           )
@@ -107,6 +107,27 @@ jobs:
                 "repos/jz-lu/crucible/actions/artifacts/$artifact_id/zip" > "$archive"
             )
             python3 -B deploy/release.py stage-csidh-native --output "$RELEASE_OUTPUT" --native-archive "$archive"
+          fi
+      - name: Stage the reviewed QFESTA Split worker if selected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=$(python3 - <<'PY'
+          from deploy import release
+          layer = release.research_native_addition(release.policy(), 'qfesta')
+          print(layer['archive']['artifact_id'] if layer else '')
+          PY
+          )
+          if [ -n "$artifact_id" ]; then
+            archive="$RUNNER_TEMP/crucible-qfesta-worker.zip"
+            trap 'rm -f -- "$archive"' EXIT
+            (
+              ulimit -f 16384
+              timeout 90 gh api --hostname github.com --method GET \
+                "repos/jz-lu/crucible/actions/artifacts/$artifact_id/zip" > "$archive"
+            )
+            python3 -B deploy/release.py stage-qfesta-native --output "$RELEASE_OUTPUT" --native-archive "$archive"
           fi
       - name: Stage the exact reviewed code-family generators
         env:
@@ -251,6 +272,7 @@ jobs:
             ${{ runner.temp }}/crucible-release/native-addition.json
             ${{ runner.temp }}/crucible-release/code-native-addition.json
             ${{ runner.temp }}/crucible-release/csidh-native-addition.json
+            ${{ runner.temp }}/crucible-release/qfesta-native-addition.json
             ${{ runner.temp }}/crucible-release/verified.json
             ${{ runner.temp }}/crucible-release/startup-verified.json
             ${{ runner.temp }}/crucible-release/published.json

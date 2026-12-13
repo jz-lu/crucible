@@ -1,6 +1,9 @@
 # QFESTA-I · research candidate
 
-Crucible’s map describes one finite instance of QFESTA-128. The [proposal by jzlu](https://crucible.fail/#notebook?note=cb419553-1da8-45ee-b469-0c416f90acdb&revision=3&sha256=84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474) selects the published setting and proposes an argument for honest agreement. The [implementation by countableclouds](https://crucible.fail/#notebook?note=070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02) supplies the finite choices, working code, setup, test vectors and small counterexamples to unrestricted extrapolation. Cite the exact revision of each. The map companion includes additional editorial work and a proposed geometric argument that requires independent checking.
+This review covers revision 1 of the original map note. See the
+[QFESTA Split release review](../qfesta-release.md) for the later 32-level candidate.
+
+The original map entry described one finite instance of QFESTA-128. The [proposal by jzlu](https://crucible.fail/#notebook?note=cb419553-1da8-45ee-b469-0c416f90acdb&revision=3&sha256=84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474) selects the published setting and proposes an argument for honest agreement. The [implementation by countableclouds](https://crucible.fail/#notebook?note=070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02) supplies the finite choices, working code, setup, test vectors and small counterexamples to unrestricted extrapolation. Cite the exact revision of each. The map companion includes additional editorial work and a proposed geometric argument that requires independent checking.
 
 ## What the row measures
 

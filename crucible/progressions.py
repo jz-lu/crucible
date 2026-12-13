@@ -37,7 +37,7 @@ _DEFAULTS = {
         tuple(f"qfesta-t{t}" for t in _QFESTA_SIZES),
         "Higher levels use longer paths between curves.",
         "The scale t runs from 10 to 128.",
-        "Level 32 uses the 398-bit field of QFESTA-128.",
+        "Level 32 uses the 398-bit prime of QFESTA-128.",
         "All 32 settings use the same construction.",
         "Scale controls path length. Recovery difficulty is open.",
         instance_sizes=_QFESTA_SIZES,

@@ -6186,11 +6186,11 @@ function applySchemeNoteLink(scheme) {
   renderOverviewAssumptions(scheme);
   renderOverviewIntroduction(scheme);
 }
-function renderOverviewAssumptions(scheme) {
+function renderOverviewAssumptions(scheme, profile = overviewSelectedProfile(scheme)) {
   const target = $('#overview-security-assumptions');
   target.replaceChildren();
   const argument = schemeArgument(graphNoteSource(scheme), 'security');
-  const profile = overviewSelectedProfile(scheme), stage = instanceSize(profile);
+  const stage = instanceSize(profile);
   const origin = {href: overviewRoute(scheme, profile), label: scheme.name + (profile ? ' · ' + profileLabel(profile, scheme) : '')};
   if (!Array.isArray(argument?.dependencies)) {
     target.append(node('p', noteJustifications.get(releaseKey(scheme.id, scheme.version))?.unavailable ? 'The supporting statements could not be loaded.' : 'Supporting statements are loading.', 'overview-assumptions-status'));
@@ -6207,6 +6207,7 @@ function renderOverviewAssumptions(scheme) {
       link.href = exactNoteRoute(schemeReadingSource(argument)) || link.href;
       link.setAttribute('aria-haspopup', 'dialog');
       link.setAttribute('aria-controls', 'scheme-assumptions-dialog');
+      link.dataset.statementId = premise.id;
       link.addEventListener('click', event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
         event.preventDefault(); openSchemeAssumptions(link, 'security', premise.id);
@@ -6227,6 +6228,7 @@ function clearSchemeAssumptions() {
   delete schemeAssumptionsDialog.dataset.release;
   delete schemeAssumptionsDialog.dataset.route;
   delete schemeAssumptionsDialog.dataset.category;
+  delete schemeAssumptionsDialog.dataset.statementId;
 }
 function assumptionTitle(premise) {
   const title = typeof premise.title === 'string' ? premise.title.trim() : '';
@@ -6302,6 +6304,8 @@ function openSchemeAssumptions(trigger, category, statementId = null) {
   schemeAssumptionsDialog.dataset.release = releaseKey(scheme.id, scheme.version);
   schemeAssumptionsDialog.dataset.route = window.location.hash;
   schemeAssumptionsDialog.dataset.category = category;
+  if (selectedUse) schemeAssumptionsDialog.dataset.statementId = statementId;
+  else delete schemeAssumptionsDialog.dataset.statementId;
   const origin = {href: window.location.hash || overviewRoute(scheme), label: scheme.name};
   {
     const section = node('section', undefined, 'scheme-assumptions-category'); section.dataset.assumptionCategory = category;
@@ -6360,7 +6364,7 @@ function openSchemeAssumptions(trigger, category, statementId = null) {
       content.append(section); openDialog(schemeAssumptionsDialog, trigger); return;
     }
     const assumptions = correctnessView ? disclosure('What this relies on', 'scheme-argument-premises') : node('div', undefined, 'scheme-argument-premises');
-    if (!correctnessView) assumptions.setAttribute('aria-label', 'Security assumption uses');
+    if (!correctnessView) assumptions.setAttribute('aria-label', selectedUse ? 'Security assumption' : 'Security assumption uses');
     if (!Array.isArray(argument.dependencies)) assumptions.append(node('p', correctnessView ? 'The assumptions have not been recorded.' : 'Premises have not been recorded.', 'scheme-assumptions-empty'));
     else {
       const list = node('ul', undefined, 'scheme-assumptions-list' + (correctnessView ? '' : ' scheme-assumption-uses'));
@@ -6368,14 +6372,27 @@ function openSchemeAssumptions(trigger, category, statementId = null) {
         .sort((a,b) => String(a.statement.label).localeCompare(String(b.statement.label), undefined, {numeric:true}));
       for (const use of uses) {
         const premise = {...use.statement, formal_statement:use.statement.definition, stages:use.stages};
+        const guide = !correctnessView && overviewAssumptionGuide(scheme, category, argument, use);
+        const reviewed = guide?.definitions?.[premise.id];
+        if (reviewed) {
+          premise.title = guide.titles[premise.id];
+          // Keep the range when the premise only applies to some levels.
+          const profiles = overviewProfiles(scheme);
+          if (profiles.length && Array.isArray(use.stages) && use.stages.length === profiles.length &&
+              profiles.every(profile => use.stages.includes(stagePosition(profile)))) premise.stages = [];
+        }
         const link = assumptionLink(premise, origin, {expanded:true, definition:false, readingSource:source});
         if (link) {
           const item = node('li');
+          if (reviewed) item.classList.add('scheme-reviewed-premise');
           if (!selectedUse) item.append(link);
-          const application = overviewAssumptionUse(scheme, category, argument, use);
-          if (typeof application === 'string' && application.trim()) {
-            item.append(prose(application, 'scheme-premise-use-text'));
-          } else if (!correctnessView) item.append(node('p', 'How this assumption is used has not been recorded yet.', 'scheme-premise-use-text'));
+          const explanation = selectedUse
+            ? overviewAssumptionDefinition(selectedGuide, use)
+            : overviewAssumptionUse(scheme, category, argument, use);
+          if (typeof explanation === 'string' && explanation.trim()) {
+            item.append(prose(explanation, 'scheme-premise-use-text'));
+          } else if (!correctnessView) item.append(node('p', selectedUse ? 'The assumption has not been recorded yet.' :
+            'How this assumption is used has not been recorded yet.', 'scheme-premise-use-text'));
           list.append(item);
         }
       }
@@ -6409,8 +6426,13 @@ async function loadNoteJustifications(scheme) {
       applySchemeNoteLink(current);
       if (changed) { renderOverviewChart(current, 'security'); redrawResourceCharts(current); }
       if (changed && schemeAssumptionsDialog.open && schemeAssumptionsDialog.dataset.release === key) {
-        const category = schemeAssumptionsDialog.dataset.category;
-        if (['security', 'correctness'].includes(category)) openSchemeAssumptions($('#overview-' + category + '-button'), category);
+        const {category, statementId} = schemeAssumptionsDialog.dataset;
+        const trigger = statementId && Array.from($('#overview-security-assumptions').querySelectorAll('a'))
+          .find(link => link.dataset.statementId === statementId);
+        if (statementId && !trigger) clearSchemeAssumptions();
+        else if (['security', 'correctness'].includes(category)) {
+          openSchemeAssumptions(trigger || $('#overview-' + category + '-button'), category, statementId);
+        }
       }
     }
   } catch (_) { if (noteJustifications.get(key) === entry) {
@@ -6524,35 +6546,38 @@ const OVERVIEW_CARDS = {
 };
 const OVERVIEW_EXCHANGES = {
   'qfesta-kem/qfesta-split-v1': {
-    intro: 'Alice and Bob use elliptic curves with two marked points. They carry those points between curves using isogenies, maps that preserve addition.',
+    intro: 'Bob hides a number in two pairs of points on elliptic curves. Alice can read it using a point she saved along the way.',
+    levels: 'Higher levels use longer paths between curves.',
     steps: [
-      'Alice moves the points along a path of curves. She saves one point along the way and publishes the final curve with its two marks.',
-      'Bob picks a random number. He hides it in the marks on two new curves, one reached from the starting curve and one from Alice’s public curve. He sends both as the ciphertext.',
-      'Alice combines the two curves to get back to the one where she saved her point. Comparing the marks gives her Bob’s number. They hash it with the public exchange to get the same 49-byte key.'
+      'Alice moves two marked points along a path of curves. She saves a point on an intermediate curve, masks the final pair of marks and publishes them with the last curve.',
+      'Bob starts one path on the original curve and another on Alice’s public curve. He uses the same secret number to change the marks on both paths and sends the two results.',
+      'Alice undoes her mask and combines the two paths. She reads Bob’s number, checks his ciphertext and derives the same 49-byte key as Bob.'
     ],
-    agreement: 'The paths have carefully chosen degrees. Combining them brings a marked point back to Alice’s curve with a known multiplier she can remove.',
+    agreement: 'On the intermediate curve, Alice sees a multiple of her saved point. The path lengths tell her which factor to remove to read Bob’s number. If the calculation separates into two curves early, Split continues on both.',
     failureMeaning: 'An exchange fails if a required sample is missing or the two parties derive different keys.',
     failureBound: 'Below \\(2^{-128}\\) under the stated sampling and geometric assumptions.',
   },
   'csidh-kem/csidh-action-v1': {
-    intro: 'Alice and Bob agree on a 32-byte key by moving between elliptic curves. Each move is a map called an isogeny.',
+    intro: 'In CSIDH, each move changes the elliptic curve itself. The map from one curve to the next is called an isogeny.',
+    levels: 'Each level adds one odd prime to the calculation.',
     steps: [
-      'Alice starts on a public curve, follows a secret sequence of moves and sends Bob the curve she reaches. This is her public key.',
-      'Bob starts on the same curve and follows his own secret sequence. He sends his result as the ciphertext. He then repeats his moves from Alice’s public curve.',
-      'Alice follows her moves from Bob’s curve. Both hash their shared destination together with the public key and ciphertext to get the key.'
+      'Alice starts on a public curve and makes a secret sequence of moves. The curve she reaches is her public key.',
+      'Bob chooses his own moves. From the starting curve they give him the curve he sends to Alice. From Alice’s curve they give him the shared destination.',
+      'Alice makes her moves from Bob’s curve. They hash the shared destination with both public curves and the setting identifier to get a 32-byte key.'
     ],
-    agreement: 'The moves commute. Alice’s steps followed by Bob’s lead to the same curve as Bob’s steps followed by Alice’s.',
+    agreement: 'Alice’s moves and Bob’s commute. Either order takes them from the same starting curve to the same final curve.',
     failureMeaning: 'An honest exchange can stop if it runs out of random draws.',
     failureBound: 'Below \\(2^{-198}\\) under the stated assumptions.',
   },
   'mr39/mr39-ladder-v1': {
-    intro: 'MR39 exchanges a 32-byte key using an error-correcting code. The recipient and sender each use 39 binary matrices with a shared four-dimensional space.',
+    intro: 'MR39 hides a message in noisy matrix equations. The errors share a pattern that lets the recipient correct them.',
+    levels: 'The matrices grow while the code stays fixed.',
     steps: [
-      'The recipient chooses 39 secret matrices whose columns lie in the same hidden space. The public key contains a seed and a set of linear measurements of those matrices, called syndromes.',
-      'The sender encodes a random message and masks it using the public key and fresh matrices whose rows share a second space. The first 32 bytes of the message form the shared key.',
-      'The recipient combines the ciphertext with the private key and decodes the resulting word to recover the message and its first 32 bytes.'
+      'Alice publishes measurements of 39 binary matrices. Every column of these matrices is built from the same four hidden columns.',
+      'Bob encodes a random message and masks it with Alice’s public key and his own matrices. His matrices share four hidden rows.',
+      'Alice uses her private key to cancel matching terms in the ciphertext. She corrects the remaining errors and takes the first 32 bytes of Bob’s message as their shared key.'
     ],
-    agreement: 'After cancellation, the two four-dimensional spaces bound the remaining error rank by 4 × 4 = 16. The Gabidulin code corrects rank 16, so completed honest exchanges agree. A bounded random draw can also stop generation before an exchange completes.',
+    agreement: 'The four column directions and four row directions give at most 16 combinations. The remaining error has rank at most 16, exactly the limit the code can correct.',
     failureMeaning: 'A key exchange fails if generation stops or the two parties derive different keys.',
     failureBound: 'Less than \\(2^{-149}\\), including sampling aborts, under the stated conditions.',
   },
@@ -6633,6 +6658,53 @@ const OVERVIEW_EXCHANGES = {
 // A changed argument falls back to its authored use text; a familiar premise ID
 // alone must never attach an old explanation to a new or external statement.
 const OVERVIEW_ASSUMPTION_USES = {
+  'mr39/mr39-ladder-v1': {
+    content_sha256: 'c5d573fafaf01b664e959b86d10eb10bd9bdb4da3a36dc0a5ad3dcbef05a7898',
+    titles: {'shared-support': 'Shared column space', 'seed-expansion': 'Seed expansion', 'honest-randomness': 'Random draws'},
+    definitions: {
+      'shared-support': 'The 39 hidden binary matrices share a four-dimensional column space. Only 16 distinct columns can occur across the entire collection.\n\nA public mask selects the same random positions in every matrix. Adding the selected bits modulo two gives one bit per matrix.\n\n\\[(1,0,1)\\mapsto 0,\\quad (1,1,1)\\mapsto 1.\\]\n\nEach mask gives one row of 39 bits. At larger sizes, the assumption is that this table is hard to distinguish from one filled with independent coin flips, even when every mask is known.',
+      'seed-expansion': 'The model treats SHAKE256 as a random function. Each new combination of a setting and a 256-bit seed gives a matrix of independent, uniformly random bits. Reusing that combination gives exactly the same matrix. The model counts queries made before the seed is chosen.'
+    },
+    security: {
+      'shared-support': 'Transposing Bob’s matrices turns their shared rows into shared columns. That lets the proof use the same assumption twice. It replaces Alice’s public measurements with random bits, then replaces Bob’s mask with random bits. With the message hidden by that mask, the exchange looks the same whether the proposed key is genuine or random.',
+      'seed-expansion': 'Alice sends a short seed in place of a large matrix. Bob expands it to reconstruct the checks. Part of each check is fixed by the format. The model supplies the random part, and the proof relates these checks to the fully random ones in the assumption. It accounts separately for an observer who queried Alice’s seed in advance.'
+    },
+    correctness: {
+      'honest-randomness': 'To build each basis we need independent vectors. With fresh random bits we can bound the chance of running out of attempts across all 80 basis selections.'
+    }
+  },
+  'csidh-kem/csidh-action-v1': {
+    content_sha256: 'a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de',
+    titles: {'joint-curve': 'Composing curve moves', 'hash-model': 'Key derivation', 'commuting-actions': 'Order of the moves', 'honest-draws': 'Random draws'},
+    definitions: {
+      'joint-curve': 'Alice and Bob choose private rules for moving between curves, \\(A\\) and \\(B\\). The starting curve \\(E\\) and the two endpoints \\(A(E)\\) and \\(B(E)\\) are public. The shared curve is\n\n\\[A(B(E))=B(A(E)).\\]\n\nAlice can compute the left side and Bob the right. The Diffie–Hellman problem here is to compute that same curve from the three public curves alone.',
+      'hash-model': 'The model treats SHA3-256 as a random function. Each distinct input receives an independent, uniformly random 256-bit answer. Repeating an input gives the same answer. All queries count, including any made before the exchange.'
+    },
+    security: {
+      'joint-curve': 'Bob applies his private moves to Alice’s public curve. Alice reaches the same destination by applying her moves to Bob’s curve. That destination is the only missing input to the key calculation. An observer who finds it can derive the key without reconstructing either route.',
+      'hash-model': 'Alice and Bob hash the shared curve with the two public curves and the setting. A query on that input contains the shared curve itself. Without such a query, a single guess at the key succeeds with probability \\(2^{-256}\\).'
+    },
+    correctness: {
+      'commuting-actions': 'Each move must implement the intended action. The two actions commute, and both parties must encode the shared curve identically.',
+      'honest-draws': 'The sampling calculation uses fresh, independent randomness. If an action runs out of draws, the second attempt starts from the same inputs.'
+    }
+  },
+  'qfesta-kem/qfesta-split-v1': {
+    content_sha256: 'b1398cf856fa4504fd7a147e3027b15552c9efd68399066b0d27cd3e97e934f8',
+    titles: {'hidden-number': 'Reciprocal masks', 'transcript-hash': 'Key derivation', 'split-quotient': 'Combining curves', 'bounded-sampling': 'Sampling limits'},
+    definitions: {
+      'hidden-number': 'On each of two curves, Bob starts with points \\(P,Q\\) and publishes \\(uP,u^{-1}Q\\). The Weil pairing combines two points into one value. Because the multipliers have product one,\n\n\\[e(uP,u^{-1}Q)=e(P,Q).\\]\n\nThe pairing alone loses the multiplier. An observer still sees all four points and Alice’s public key. The assumption is that these together leave \\(u\\) hard to recover at the largest level.',
+      'transcript-hash': 'The model treats SHAKE256 as a random function. The inputs carry a label that distinguishes key derivation from the other calculations. Each distinct key input gets an independent, uniformly random 49-byte answer. Repeating the input gives the same answer.'
+    },
+    security: {
+      'hidden-number': 'Bob uses the same odd multiplier \\(u=2m+1\\) on both paths. Alice combines the two results and compares a returned point with the one she kept private. That comparison gives her \\(u\\), and hence the message \\(m\\). The assumption concerns an observer who has both results but lacks that reference point.',
+      'transcript-hash': 'Bob hashes the message together with Alice’s public key and his ciphertext. The only missing input is the message. A query that produces the key on the correct input therefore contains the message. Without that query, a single guess at the 49-byte key succeeds with probability \\(2^{-392}\\).'
+    },
+    correctness: {
+      'split-quotient': 'When the calculation separates into two curves, the code must keep the marks and their relative signs consistent. This has to work even if separation happens before the last step.',
+      'bounded-sampling': 'The original argument gives integer bounds for 28 of the 64 searches. Two further checks cover 30 in total. For the other 34, the bound still assumes that each trial succeeds often enough.'
+    }
+  },
   'teaching-dh-kem/7': {
     reviewed_sha256: ['8eea9c46e97e57e8c6c33344dc08a858e23e50a24eb017612639afd01221ce6d'],
     titles: {"interval-cdh": "Diffie–Hellman", "hash-transfer": "SHA-256"},
@@ -6733,6 +6805,12 @@ function overviewAssumptionGuide(scheme, category, argument, use) {
       linked.statement === premise.id && guide[category]?.[premise.id]) return guide;
   return null;
 }
+function overviewAssumptionDefinition(guide, use) {
+  const {id, definition} = use.statement;
+  // Older reviewed guides use one short explanation for both views.
+  if (guide) return guide.definitions?.[id] || guide.security[id];
+  return definition;
+}
 function overviewAssumptionUse(scheme, category, argument, use) {
   const guide = overviewAssumptionGuide(scheme, category, argument, use);
   if (guide) return guide[category][use.statement.id];
@@ -6744,7 +6822,33 @@ function overviewExchange(scheme) {
 }
 let overviewSelectionUnsubscribe = null;
 let overviewChartObserver = null;
+let overviewRouteTimer = null;
+let overviewLastWrite = 0;
+function saveOverviewLevel(scheme, profile) {
+  // Keep plots and links synchronous. A held arrow key can send a burst of
+  // changes. Save the first, then the last after the repeat stops. Leave
+  // room for other navigations under browser history write rate limits.
+  const pending = overviewRouteTimer !== null;
+  if (pending) window.clearTimeout(overviewRouteTimer);
+  overviewRouteTimer = null;
+  const previous = window.location.hash, next = overviewRoute(scheme, profile);
+  if (previous === next) return;
+  const commit = () => {
+    overviewRouteTimer = null;
+    const slider = $('#overview-stage-slider');
+    if (documentRetired || state.screen !== 'overview' || window.location.hash !== previous ||
+        slider.dataset.release !== releaseKey(scheme.id, scheme.version) ||
+        slider.dataset.profile !== profileId(profile)) return;
+    history.replaceState(null, '', next);
+    overviewLastWrite = Date.now();
+  };
+  const remaining = 500 - (Date.now() - overviewLastWrite);
+  if (pending || remaining > 0) overviewRouteTimer = window.setTimeout(commit, Math.max(200, remaining));
+  else commit();
+}
 function clearOverviewCharts() {
+  if (overviewRouteTimer !== null) window.clearTimeout(overviewRouteTimer);
+  overviewRouteTimer = null;
   overviewSelectionUnsubscribe?.(); overviewSelectionUnsubscribe = null;
   overviewChartObserver?.disconnect(); overviewChartObserver = null;
   $('#overview-security-chart').replaceChildren();
@@ -6760,9 +6864,61 @@ function overviewSelectedProfile(scheme) {
   const id = window.CrucibleGraphPoints?.selected(key) || (slider.dataset.release === key ? slider.dataset.profile : null);
   return overviewProfiles(scheme).find(profile => profileId(profile) === id) || null;
 }
+// Use only static artwork attached to the exact construction. A cached older
+// document without the template still has the complete text explanation.
+function exchangeFigure(schemeId, version) {
+  const slug = ({
+    'mr39/mr39-ladder-v1': 'mr39',
+    'csidh-kem/csidh-action-v1': 'csidh',
+    'qfesta-kem/qfesta-split-v1': 'qfesta'
+  })[schemeId + '/' + version];
+  return slug && document.getElementById('exchange-figure-' + slug)?.content?.firstElementChild?.cloneNode(true);
+}
+window.CrucibleExchangeFigure = exchangeFigure;
+
+function overviewParameterFacts(scheme, profile) {
+  const p = profile.parameters || {};
+  const count = value => Number.isSafeInteger(value) && value > 0 ? value.toLocaleString('en-US') : null;
+  // Keep source digests and the full basis matrices in the downloadable
+  // protocol. The reading view compares the actual sizes at this level.
+  switch (scheme.id + '/' + scheme.version) {
+    case 'mr39/mr39-ladder-v1':
+      if ([p.m, p.k, p.h, p.radius, p.basis_attempts].every(count)) return [
+        ['Binary matrices', count(p.m) + ' × ' + count(p.m)],
+        ['Public measurement matrix', count(p.k) + ' × ' + count(p.h)],
+        ['Code', '7 message symbols encoded as 39'],
+        ['Correctable error rank', count(p.radius)],
+        ['Maximum draws per basis step', count(p.basis_attempts)]
+      ];
+      break;
+    case 'csidh-kem/csidh-action-v1':
+      if (Array.isArray(p.primes) && p.primes.length === p.n &&
+          [p.n, p.field_bits, p.coefficient_bytes, p.exponent_bound, p.primes.at(-1)].every(count)) return [
+        ['Field size', count(p.field_bits) + ' bits'],
+        ['Odd primes', count(p.n)],
+        ['Last prime', count(p.primes.at(-1))],
+        ['Exponent range', '−' + count(p.exponent_bound) + ' to ' + count(p.exponent_bound)],
+        ['One public curve', count(p.coefficient_bytes) + ' bytes']
+      ];
+      break;
+    case 'qfesta-kem/qfesta-split-v1':
+      if ([p.scale, p.field_bits, p.binary_steps, p.ternary_steps, p.message_bits].every(count)) return [
+        ['Scale', 't = ' + count(p.scale)],
+        ['Field prime', count(p.field_bits) + ' bits'],
+        ['Binary steps per chain', count(p.binary_steps)],
+        ['Ternary steps across both walks', count(p.ternary_steps)],
+        ['Message size', count(p.message_bits) + ' bits']
+      ];
+      break;
+  }
+  return Object.entries(p).map(([name,value]) => [name, configurationProse(value)]);
+}
 function overviewParameterLabel(scheme, profile) {
   const p = profile.parameters || {}, count = value => Number.isSafeInteger(value) && value > 0 ? value.toLocaleString('en-US') : null;
   if (overviewExchange(scheme)) {
+    if (scheme.id === 'mr39' && count(p.m)) return count(p.m) + ' × ' + count(p.m) + ' binary matrices';
+    if (scheme.id === 'csidh-kem' && count(p.n) && count(p.field_bits)) return count(p.n) + ' primes · ' + count(p.field_bits) + '-bit field';
+    if (scheme.id === 'qfesta-kem' && count(p.scale) && count(p.field_bits)) return 't = ' + count(p.scale) + ' · ' + count(p.field_bits) + '-bit prime';
     if (scheme.id === 'ml-kem' && count(p.n)) return count(p.n) + ' coefficients per polynomial';
     if (scheme.id === 'frodokem' && count(p.n)) return count(p.n) + ' × ' + count(p.n) + ' base matrix';
     if (scheme.id === 'sntrup' && count(p.p) && count(p.w)) return count(p.p) + ' coefficients · ' + count(p.w) + ' nonzero';
@@ -6783,14 +6939,14 @@ function updateOverviewSelection(scheme, profile, {route = false} = {}) {
   setText('#overview-stage-native', native);
   slider.setAttribute('aria-valuetext', [label,native].filter(Boolean).join(' · '));
   const parameters = $('#overview-stage-parameters'); parameters.replaceChildren();
-  for (const [name,value] of Object.entries(profile.parameters || {})) addFact(parameters, name, configurationProse(value));
+  for (const [name,value] of overviewParameterFacts(scheme, profile)) addFact(parameters, name, value);
   parameters.closest('details').hidden = !parameters.childElementCount;
   $('#overview-challenges').href = schemeRoute(scheme, profile, 'challenge');
   $('#overview-assumptions').href = assumptionsRoute(scheme, profile);
   mathText($('#overview-agreement-description'), overviewExchange(scheme)?.agreement || profile.correctness?.argument || scheme.protocol?.correctness || 'The correctness argument explains when an honest sender and recipient get the same key.');
   renderOverviewCorrectness(scheme, profile);
-  renderOverviewAssumptions(scheme);
-  if (route) history.replaceState(null, '', overviewRoute(scheme, profile));
+  renderOverviewAssumptions(scheme, profile);
+  if (route) saveOverviewLevel(scheme, profile);
 }
 function renderOverviewStageControl(scheme, entry, contextProfile = null) {
   const profiles = overviewProfiles(scheme), slider = $('#overview-stage-slider');
@@ -6807,6 +6963,9 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
   const selected = contextProfile || overviewSelectedProfile(scheme) || entry;
   if (selected && !window.CrucibleGraphPoints?.selected(key)) window.CrucibleGraphPoints?.select(key, profileId(selected));
   overviewSelectionUnsubscribe = window.CrucibleGraphPoints?.subscribe(key, id => {
+    // A slider input already updated the panel before notifying the plots.
+    // Its change event commits the level when the user releases the thumb.
+    if (slider.dataset.release === key && slider.dataset.profile === id) return;
     const profile = overviewProfiles(scheme).find(item => profileId(item) === id);
     if (profile) updateOverviewSelection(scheme, profile, {route:true});
   }) || null;
@@ -6818,9 +6977,9 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
 }
 function renderOverviewIntroduction(scheme) {
   const introductions = {
-    "qfesta-kem/qfesta-split-v1": "Bob hides one number on two elliptic curves. Alice can read it using a point she kept private. How hard is it to recover the shared key from the public curves alone?",
-    "csidh-kem/csidh-action-v1": "Alice and Bob each reveal a curve. The central assumption is that seeing those two curves still leaves their shared destination hard to find.",
-    "mr39/mr39-ladder-v1": "MR39 hides a message in noisy matrix equations. Its security argument assumes that public measurements of matrices with a shared hidden space are hard to distinguish from random data.",
+    "qfesta-kem/qfesta-split-v1": "Bob uses the same secret number on two curves. On each, he multiplies one point by the number and the other by its inverse. The factors cancel in the Weil pairing. At full size, recovering the number from all four points is assumed hard.",
+    "csidh-kem/csidh-action-v1": "Alice’s public key shows where her secret sequence of moves sends one known elliptic curve. CSIDH relies on the difficulty of predicting where those same moves send Bob’s public curve. Bob can compute the result because the moves commute.",
+    "mr39/mr39-ladder-v1": "Low rank lets Alice correct errors even when many bits change. In MR39, every column of her 39 error matrices is a combination of the same four secret vectors. The assumption is that even detecting this shared pattern in the public measurements is hard.",
     "teaching-dh-kem/7": "Diffie–Hellman uses powers of numbers modulo a prime. Its central assumption is that the public values \\(g^a\\) and \\(g^b\\) leave the shared value \\(g^{ab}\\) hard to find, for the chosen range of secret exponents.",
     "rsa-kem/4": "RSA hides a random number by raising it to a public exponent, modulo the product of two secret primes. Its central assumption is that reversing this operation is hard without the private key; factoring the product is one way to do it.",
     "dhkem-x25519/curve-compressed-v2": "Elliptic-curve Diffie–Hellman uses repeated addition of points on a curve. Its central assumption is that the public points \\(aG\\) and \\(bG\\) leave the shared point \\(abG\\) hard to find without either secret number.",
@@ -6835,6 +6994,12 @@ function renderOverviewIntroduction(scheme) {
     'An attacker sees the public key and ciphertext, but should not be able to recover the shared key. The supporting statements explain which mathematical problems and assumptions this depends on.');
   const exchange = overviewExchange(scheme), steps = $('#overview-exchange-steps');
   mathText($('#overview-construction-description'), exchange?.intro || scheme.protocol?.construction_math || configurationProse(scheme.protocol?.construction) || scheme.summary || 'Consult the implementation and specification for this construction.');
+  const figure = $('#overview-exchange-figure');
+  if (figure) {
+    const illustration = exchangeFigure(scheme.id, scheme.version);
+    figure.replaceChildren(...(illustration ? [illustration] : []));
+    figure.hidden = !illustration;
+  }
   steps.replaceChildren(); steps.hidden = !exchange;
   for (const [index, text] of (exchange?.steps || []).entries()) {
     const item = node('li'), description = node('p');
@@ -7191,12 +7356,14 @@ function renderOverview(scheme, contextProfile = null) {
   const challengeLink = $('#overview-challenges');
   const locked = participationLocked(scheme);
   challengeLink.hidden = !entry || locked;
+  const unavailable = generationUnavailable(scheme);
+  challengeLink.textContent = unavailable ? 'View challenge details' : 'Solve a challenge';
   $('#overview-agent-entry').hidden = locked;
   $('#overview-safety').hidden = !locked;
   if (locked) renderParticipationNotice($('#overview-safety'), scheme);
   challengeLink.href = entry ? schemeRoute(scheme, entry, 'challenge') : '#challenge';
-  $('#overview-generation-status').hidden = locked || archived || !generationUnavailable(scheme);
-  setText('#overview-generation-status', generationUnavailable(scheme) ? generationMessage(scheme) : '');
+  $('#overview-generation-status').hidden = locked || archived || !unavailable;
+  setText('#overview-generation-status', unavailable ? generationMessage(scheme) : '');
   const record = !historyRetired(scheme) && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
   setText('#overview-progress', record ? `${namedParameters(scheme) ? 'Recovered parameter set' : 'Largest recovery'} · ${profileLabel(record, scheme)}` : '');
   $('#overview-progress').hidden = !record;
@@ -8238,6 +8405,8 @@ for (const dialog of document.querySelectorAll('dialog')) {
       $('#scheme-assumptions-content').replaceChildren();
       delete schemeAssumptionsDialog.dataset.release;
       delete schemeAssumptionsDialog.dataset.route;
+      delete schemeAssumptionsDialog.dataset.category;
+      delete schemeAssumptionsDialog.dataset.statementId;
     }
     if (dialog === authDialog) {
       registrationController?.closed();
@@ -10690,7 +10859,7 @@ $('#overview-stage-slider').addEventListener('change', () => {
   const scheme = selectedScheme();
   if (hasAccess() && state.screen === 'overview' && scheme) {
     const profile = overviewSelectedProfile(scheme);
-    if (profile) history.replaceState(null, '', overviewRoute(scheme, profile));
+    if (profile) saveOverviewLevel(scheme, profile);
   }
 });
 for (const category of ['security', 'correctness']) $('#overview-' + category + '-button').addEventListener('click', event => {

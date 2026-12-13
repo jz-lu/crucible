@@ -484,8 +484,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-csidh-kem",
-        "revision": 2,
-        "content_sha256": "dfe686b24697f0689437eeba3627cb0170a7f404113f206d570a1eb1a2ddd1cd"
+        "revision": 3,
+        "content_sha256": "a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de"
       },
       "implementation_notes": {
         "author": "jzlu",
@@ -604,8 +604,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-qfesta-i",
-        "revision": 2,
-        "content_sha256": "6d827cb8a818467e84fcf4b9dd67b66c63817a6c5eda694488c059615ce5b573"
+        "revision": 3,
+        "content_sha256": "b1398cf856fa4504fd7a147e3027b15552c9efd68399066b0d27cd3e97e934f8"
       },
       "implementation_notes": {
         "author": "countableclouds",

@@ -1,8 +1,13 @@
 # CSIDH-KEM release review
 
 The candidate exposes 64 levels locally. Hosted issuance of
-`csidh-kem@csidh-action-v1` remains off. The MinRank release and its existing
-measurements keep their identities. QFESTA appears only on the research map.
+`csidh-kem@csidh-action-v1` remains off. MinRank keeps its existing protocol and
+profile mapping. The new shared producer input changes measurement
+fingerprints across the catalogue. Install receiver support for both new
+schemes before the registry additions. Select `all` for the first published
+measurement run and check 17 bindings and 501 configurations. Even a single
+live publishing request can move the other reports into history. The [QFESTA Split candidate](qfesta-release.md) has its own review and
+worker selection.
 
 ## What to review
 

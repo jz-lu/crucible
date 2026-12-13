@@ -18,7 +18,7 @@ const other = {id:'named-fixture',version:'2',name:'Named fixture',selection_kin
 const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,version:'1',
   scheme_arguments:{security:{title:'A scoped recovery argument',status:'conditional',source:source('conclusion'),reasoning_source:readingSource,
     dependencies:[{statement:{id:'first',label:'A-1',title:'First setting premise',source:source('first')},stages:[1]},
-      {statement:{id:'larger',label:'A-2',title:'Larger setting premise',source:source('larger')},stages:[2,3]}]},
+      {statement:{id:'larger',label:'A-2',title:'Larger setting premise',definition:'The larger premise itself.',source:source('larger')},use:'Its part in the proof.',stages:[2,3]}]},
     correctness:{source:source('agreement'),status:'conditional',dependencies:[]}},graph_models:{}};
 (async () => {
   const app = await createApp({schemes:[scheme,other],hash:'#about',responder:(url,options,envelope)=>{
@@ -56,7 +56,7 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   assert.match(app.$('#overview-security-assumptions').textContent,/First setting premise/);
   assert.doesNotMatch(app.$('#overview-security-assumptions').textContent,/Larger setting premise/);
   app.$('#overview-resources').open=true;
-  const reads=app.requests.length;
+  const reads=app.requests.length, atDragStart=app.location.hash;
   for(const index of [1,2,1,0,2]) {
     range.value=String(index);range.dispatchEvent({type:'input'});
     assert.equal(app.$('#overview-stage-slider'),range,'drag must retain the native control');
@@ -67,6 +67,8 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
     assert.match(app.$('#overview-challenges').href,new RegExp('profile=p'+(index+1)));
     assert.equal(app.$('#overview-resources').open,true);
   }
+  assert.equal(app.location.hash,atDragStart,'dragging changes the panel without repeated address bar writes');
+  assert.match(app.$('#overview-security-assumptions').textContent,/Larger setting premise/);
   range.dispatchEvent({type:'change'});
   assert.equal(app.requests.length,reads,'stage selection only reads already-loaded data');
   assert.match(app.location.hash,/profile=p3/);
@@ -95,6 +97,9 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   assert.equal(app.location.hash,overviewHash,'an assumption opens its readable explanation without leaving the scheme');
   assert.equal(app.$('#scheme-assumptions-dialog').open,true);
   assert.match(app.$('#scheme-assumptions-title').textContent,/Larger setting premise/);
+  assert.equal(app.$('#scheme-assumptions-dialog').dataset.statementId,'larger');
+  assert.match(app.$('#scheme-assumptions-content').textContent,/The larger premise itself/);
+  assert.doesNotMatch(app.$('#scheme-assumptions-content').textContent,/Its part in the proof/);
   assert.equal(app.$('#scheme-assumptions-content').querySelectorAll('.scheme-assumption-uses li').length,1);
   assert.equal(app.$('#scheme-assumptions-content').querySelector('.scheme-assumption-technical-link'),null);
   assert.doesNotMatch(app.$('#scheme-assumptions-content').textContent,/Technical details/);
@@ -127,6 +132,35 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   assert.equal(selected(),'p1','the other release retains its own selection');
   await app.navigate('#scheme/overview-fixture/1?profile=p3');
   assert.equal(range.value,'2');assert.equal(selected(),'p3');
+  // A burst of keyboard changes must update the chart immediately, retain only
+  // the last URL and never push a delayed write through a navigation.
+  let timer, scheduledAt, now=100000;
+  const clock=app.sandbox.Date;
+  app.sandbox.Date=class extends Date { static now(){return now;} };
+  vm.runInContext('overviewLastWrite=Date.now()',app.sandbox);
+  const schedule=app.window.setTimeout, cancel=app.window.clearTimeout;
+  app.window.setTimeout=(cb,delay)=>{timer=cb;scheduledAt=now+delay;return 99;};
+  app.window.clearTimeout=()=>{timer=null;};
+  const quickChange=i=>{
+    now+=125;
+    assert.ok(!timer || scheduledAt>now,'the timer must wait until a sustained repeat stops');
+    range.value=String(i);
+    range.dispatchEvent({type:'input'});
+    range.dispatchEvent({type:'change'});
+    assert.equal(selected(),'p'+(i+1));
+    assert.match(app.$('#overview-security-assumptions').textContent,i?/Larger setting premise/:/First setting premise/);
+  };
+  for(let i=0;i<240;i++)quickChange(i%2);
+  assert.match(app.location.hash,/profile=p3/);
+  now=scheduledAt; timer(); timer=null;
+  assert.match(app.location.hash,/profile=p2/);
+  quickChange(0);
+  app.location.hash='#about';
+  timer();
+  assert.equal(app.location.hash,'#about');
+  app.sandbox.Date=clock;
+  app.window.setTimeout=schedule;
+  app.window.clearTimeout=cancel;
   assert(app.requests.every(r=>!r.options.method||r.options.method==='GET'));
   console.log('PASS scheme layout, communication tabs, continuous slider drag, graph selection, exact statement links, missing estimates, named sets, release isolation and deep links');
 })().catch(error=>{console.error(error);process.exitCode=1;});

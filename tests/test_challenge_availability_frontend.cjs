@@ -120,6 +120,9 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
     const app=await boot();await app.navigate('#scheme/fixture/2');
     assert.equal(app.$('#overview-generation-status').hidden,false);assert.match(app.$('#overview-generation-status').textContent,/not enabled/);
     assert.equal(app.$('#overview-challenges').hidden,false);assert.equal(reads(app).length,0);
+    assert.equal(app.$('#overview-challenges').textContent,'View challenge details');
+    const active=await boot({admission:yes});await active.navigate('#scheme/fixture/2');
+    assert.equal(active.$('#overview-challenges').textContent,'Solve a challenge');
   });
   await test('malformed explicit exact admission fails closed rather than authorizing a POST',async()=>{
     const app=await boot({admission:yes,exact:{admitted:'true'},view:'challenge',started:true});

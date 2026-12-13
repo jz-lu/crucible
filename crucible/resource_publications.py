@@ -23,7 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, defer, mapped_column
 from starlette.concurrency import run_in_threadpool
 
-from . import registry, resource_identity, resource_state, reference_resources
+from . import registry, resource_identity, resource_state, reference_resources, timing_quality
 from .db import Base
 from .public_json import catalogue_response
 
@@ -197,6 +197,8 @@ def validate_bundle(raw, identity):
                 and job["run_id"] == identity["run_id"] and job["run_attempt"] == identity["run_attempt"]
                 and job["status"] == "completed" and job["conclusion"] in
                     {"success", "failure", "cancelled", "timed_out", "skipped", "neutral", "action_required", "stale"}, "Measurement job differs")
+        if failure["reason"] == "timing_unstable":
+            require(outcome == "failed" and job["conclusion"] == "success", "Unstable timing needs a completed collection")
         if outcome in {"cancelled", "timed_out"}:
             require(outcome == job["conclusion"], "Unsupported terminal outcome")
         elif outcome == "incomplete":
@@ -204,7 +206,7 @@ def validate_bundle(raw, identity):
         else:
             require(job["conclusion"] in {"failure", "skipped", "neutral", "action_required", "stale"}
                     or (job["conclusion"] == "success" and failure["reason"] in
-                        {"artifact_unavailable", "archive_audit_failed", "archive_capacity"}), "Unsupported failed outcome")
+                        {"artifact_unavailable", "archive_audit_failed", "archive_capacity", "timing_unstable"}), "Unsupported failed outcome")
         require(failure["partial_status"] in {"retained", "unavailable", "omitted_capacity"}
                 and type(failure["files"]) is list, "Invalid partial evidence status")
         expected_files = {"publication.json", "failure.json"}
@@ -256,9 +258,11 @@ def validate_bundle(raw, identity):
             evidence = row[field][0]
             require(evidence["implementation"] == binding["implementation"] and SHA.fullmatch(evidence["comparison_profile"]), "Measured implementation or comparison profile differs")
             if field == "native_evidence":
+                # Recheck the process medians on ingest. A supplied dashboard
+                # summary has no authority to mark a noisy run as acceptable.
+                require(timing_quality.standard_workers(evidence), "Expected a measured five-worker timing profile")
+                require(not timing_quality.timing_issues(evidence["computation"]), "Unstable worker timing")
                 for op in ("keygen", "encapsulate", "decapsulate"):
-                    v = evidence["computation"][op]
-                    require(v["complete"] is True and v["duration_ns"]["n"] == v["recorded"] == v["planned"] == 100, "Incomplete standard timing schedule")
                     rss = evidence["memory_components"][op + ":rss"]
                     require(rss["complete"] is True and rss["values"]["n"] == 5, "Incomplete process memory schedule")
             else:

@@ -16,7 +16,7 @@ from .db import Base
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 PHASES = {"queued", "failed", "cancelled", "timed_out"}
 REASONS = {"scheduled", "measurement_failed", "measurement_timeout", "measurement_cancelled",
-           "measurement_incomplete", "artifact_unavailable", "archive_audit_failed", "archive_capacity", "publication_failed"}
+           "measurement_incomplete", "timing_unstable", "artifact_unavailable", "archive_audit_failed", "archive_capacity", "publication_failed"}
 MAX_CONTROL = 2 * 1024 * 1024
 
 
@@ -225,6 +225,7 @@ def ingest_control(db, document, identity, now, validate_binding):
             require(document["phase"] in PHASES)
             require(document["reason"] in REASONS and
                     (document["phase"] == "queued") == (document["reason"] == "scheduled"))
+            require(document["reason"] != "timing_unstable" or document["phase"] == "failed")
             validate_expected(document["expected"])
             event_kind, scheme, version = document["phase"], document["scheme_id"], document["version"]
             require(type(scheme) is str and 0 < len(scheme) <= 100 and type(version) is str and 0 < len(version) <= 80)

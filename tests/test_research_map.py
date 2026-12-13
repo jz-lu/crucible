@@ -95,10 +95,11 @@ def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate(
     entry = next(item for item in projected['schemes'] if item['id'] == 'csidh-kem')
     assert entry['name'] == 'CSIDH-KEM' and entry['scoring_admission'] is None
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 2)
+    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 3)
     history = next(note for note in workspace['notes'] if note['id'] == ref['note_id'])['revisions']
     assert builder.content_hash(history[0]) == '9b0eb4f771d0d76c104752164c43a382b1a99b9c612098e52ed4c43f0f0253ec'
-    article = history[1]
+    assert builder.content_hash(history[1]) == 'dfe686b24697f0689437eeba3627cb0170a7f404113f206d570a1eb1a2ddd1cd'
+    article = history[2]
     assert article['extensions']['scheme_context'] == {'scheme_id': 'csidh-kem', 'version': 'csidh-action-v1'}
     assert all([d['configuration_ids'] == [f'csidh-n{n}' for n in range(11, 75)]
                 for arg in article['arguments'] for d in arg['dependencies']])
@@ -130,7 +131,7 @@ def test_qfesta_preserves_source_pins_and_adds_a_separate_research_version():
     builder, catalogue, workspace = map_inputs()
     projected = builder.project(catalogue, workspace)
     entry = next(item for item in projected['schemes'] if item['id'] == 'qfesta-kem')
-    assert entry['name'] == 'QFESTA'
+    assert entry['name'] == 'QFESTA Split'
     assert entry['scoring_admission'] is None and 'qfesta-i' not in registry.CURRENT
     assert not any(scheme == 'qfesta-i' for scheme, _ in registry.ADAPTERS)
     x, y = 2**130, 3**81
@@ -149,9 +150,10 @@ def test_qfesta_preserves_source_pins_and_adds_a_separate_research_version():
     assert end['encoding']['public_key_bytes'] == record + 8
     assert end['encoding']['ciphertext_bytes'] == 2 * record + 8
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 2)
-    article, companion = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions']
+    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 3)
+    article, prior, companion = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions']
     assert builder.content_hash(article) == '577ea6598b335e5c0f0408604faf859422eb2a3ff81d8b655ec19523d7ba886b'
+    assert builder.content_hash(prior) == '6d827cb8a818467e84fcf4b9dd67b66c63817a6c5eda694488c059615ce5b573'
     assert builder.content_hash(companion) == ref['content_sha256']
     assert companion['extensions']['scheme_context'] == {'scheme_id': 'qfesta-kem', 'version': version}
     assert all(dep['configuration_ids'] == [row['id'] for row in profiles]
