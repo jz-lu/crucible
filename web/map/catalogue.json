@@ -585,10 +585,10 @@
       }
     },
     {
-      "id": "qfesta-i",
+      "id": "qfesta-kem",
       "family": "masked-torsion",
       "kind": "kem",
-      "origin": "literature",
+      "origin": "local_baseline",
       "status": "research",
       "assumptions": [
         "qfesta-message"
@@ -604,8 +604,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-qfesta-i",
-        "revision": 1,
-        "content_sha256": "577ea6598b335e5c0f0408604faf859422eb2a3ff81d8b655ec19523d7ba886b"
+        "revision": 2,
+        "content_sha256": "6d827cb8a818467e84fcf4b9dd67b66c63817a6c5eda694488c059615ce5b573"
       },
       "implementation_notes": {
         "author": "countableclouds",
@@ -624,22 +624,6 @@
           "content_sha256": "84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474",
           "proposer": "jzlu"
         }
-      },
-      "parameter_table": {
-        "caption": "QFESTA-I candidate parameters",
-        "description": "The public key and ciphertext each include an eight-byte header. The 4,351-byte setup is reused.",
-        "columns": [
-          "Bits in p",
-          "Public key (B)",
-          "Ciphertext (B)"
-        ],
-        "rows": [
-          [
-            398,
-            255,
-            502
-          ]
-        ]
       }
     }
   ],
@@ -735,7 +719,7 @@
       ]
     },
     {
-      "from": "qfesta-i",
+      "from": "qfesta-kem",
       "to": "csidh-kem",
       "type": "contrast",
       "label": "What travels with the curve",

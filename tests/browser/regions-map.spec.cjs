@@ -233,19 +233,18 @@ for (const width of [1440, 390, 320]) test('All schemes map entry explains its s
   await expect(page.locator('#show-connections')).toHaveAttribute('aria-pressed','true');
 });
 
-for (const width of [1440, 390, 320]) test('QFESTA shows a candidate, sources and readable math at '+width+'px', async ({page}) => {
+for (const width of [1440, 390, 320]) test('QFESTA retains its sources and readable math at '+width+'px', async ({page}) => {
   await page.setViewportSize({width,height:width > 600 ? 940 : 820});
   await page.goto('/#challenge?view=map');
   await signIn(page,'alice',{navigate:false});
-  const point=page.locator('.region-board [data-scheme="qfesta-i"]');
+  const point=page.locator('.region-board [data-scheme="qfesta-kem"]');
   const card=page.locator('#mobile-details');
   await point.focus(); await page.keyboard.press('Enter');
-  await expect(card.locator('.detail-card h2')).toHaveText('QFESTA-I');
+  await expect(card.locator('.detail-card h2')).toHaveText('QFESTA');
   await expect(card.locator('.scheme-action,.challenge-policy')).toHaveCount(0);
   await expect(card.locator('.map-credits')).toContainText('Reference code by countableclouds');
   await expect(card.getByRole('link',{name:'jzlu'})).toHaveAttribute('href',/cb419553-1da8-45ee-b469-0c416f90acdb&revision=3&sha256=[a-f0-9]{64}$/);
-  await card.locator('.parameter-toggle').click();
-  await expect(card.locator('tbody td')).toHaveText(['398','255','502']);
+  await expect(card.locator('.parameter-toggle')).toHaveCount(0);
   await card.locator('.map-review summary').click();
   await expect(card.locator('.map-review a')).toHaveAttribute('href',/070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=[a-f0-9]{64}$/);
   expect(await card.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
@@ -254,10 +253,10 @@ for (const width of [1440, 390, 320]) test('QFESTA shows a candidate, sources an
   await page.keyboard.press('Escape'); await expect(point).toBeFocused();
   await point.click(); await card.getByRole('link',{name:'Read research note'}).click();
   const reader=page.locator('[data-nb="full"]');
-  await expect(reader.locator('.nb-full-title')).toHaveText('QFESTA-I');
-  await expect(reader.locator('#nb-readable-view')).toContainText('Why there is one parameter set');
+  await expect(reader.locator('.nb-full-title')).toHaveText('QFESTA');
+  await expect(reader.locator('#nb-readable-view')).toContainText('How the levels grow');
   await reader.getByRole('button',{name:'Research details',exact:true}).click();
-  await expect(reader).toContainText('Agreement and exceptional cases');
+  await expect(reader).toContainText('When a product appears early');
   await expect(reader.locator('.katex-display').first()).toBeVisible();
   await expect(reader.locator('.katex-error')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

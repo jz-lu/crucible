@@ -6523,6 +6523,17 @@ const OVERVIEW_CARDS = {
   security: ['ram', 'quantum']
 };
 const OVERVIEW_EXCHANGES = {
+  'qfesta-kem/qfesta-split-v1': {
+    intro: 'Alice and Bob use elliptic curves with two marked points. They carry those points between curves using isogenies, maps that preserve addition.',
+    steps: [
+      'Alice moves the points along a path of curves. She saves one point along the way and publishes the final curve with its two marks.',
+      'Bob picks a random number. He hides it in the marks on two new curves, one reached from the starting curve and one from Alice’s public curve. He sends both as the ciphertext.',
+      'Alice combines the two curves to get back to the one where she saved her point. Comparing the marks gives her Bob’s number. They hash it with the public exchange to get the same 49-byte key.'
+    ],
+    agreement: 'The paths have carefully chosen degrees. Combining them brings a marked point back to Alice’s curve with a known multiplier she can remove.',
+    failureMeaning: 'An exchange fails if a required sample is missing or the two parties derive different keys.',
+    failureBound: 'Below \\(2^{-128}\\) under the stated sampling and geometric assumptions.',
+  },
   'csidh-kem/csidh-action-v1': {
     intro: 'Alice and Bob agree on a 32-byte key by moving between elliptic curves. Each move is a map called an isogeny.',
     steps: [
@@ -6807,6 +6818,7 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
 }
 function renderOverviewIntroduction(scheme) {
   const introductions = {
+    "qfesta-kem/qfesta-split-v1": "Bob hides one number on two elliptic curves. Alice can read it using a point she kept private. How hard is it to recover the shared key from the public curves alone?",
     "csidh-kem/csidh-action-v1": "Alice and Bob each reveal a curve. The central assumption is that seeing those two curves still leaves their shared destination hard to find.",
     "mr39/mr39-ladder-v1": "MR39 hides a message in noisy matrix equations. Its security argument assumes that public measurements of matrices with a shared hidden space are hard to distinguish from random data.",
     "teaching-dh-kem/7": "Diffie–Hellman uses powers of numbers modulo a prime. Its central assumption is that the public values \\(g^a\\) and \\(g^b\\) leave the shared value \\(g^{ab}\\) hard to find, for the chosen range of secret exponents.",

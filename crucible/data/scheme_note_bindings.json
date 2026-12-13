@@ -427,6 +427,24 @@
         "correctness": "scheme-correctness"
       },
       "graph_models": {}
+    },
+    {
+      "scheme_id": "qfesta-kem",
+      "version": "qfesta-split-v1",
+      "note": {
+        "id": "curated:research-qfesta-i",
+        "revision": 2,
+        "content_sha256": "6d827cb8a818467e84fcf4b9dd67b66c63817a6c5eda694488c059615ce5b573"
+      },
+      "sections": {
+        "security": "security",
+        "correctness": "correctness"
+      },
+      "arguments": {
+        "security": "scheme-security",
+        "correctness": "scheme-correctness"
+      },
+      "graph_models": {}
     }
   ]
 }

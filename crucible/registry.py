@@ -20,7 +20,7 @@ from . import lattice_module_v2, code_hqc_v2, ladder_designs
 from . import dh_v7, rsa_v4, rsa_v5, ec_compressed, lattice_module_v3, lattice_frodo_v2, ntru_frontier, lattice_frodo_v3
 from . import progressions
 from . import lattice_module_v4, code_hqc_v3
-from . import ntru_natural, mr39, csidh
+from . import ntru_natural, mr39, csidh, qfesta
 from . import code_hqc_v4, code_mceliece_v2
 from . import security_references, display_notes
 
@@ -69,6 +69,8 @@ ADAPTERS[(mr39.SCHEME_ID, mr39.SCHEME_VERSION)] = mr39
 CURRENT[mr39.SCHEME_ID] = mr39.SCHEME_VERSION
 ADAPTERS[(csidh.SCHEME_ID, csidh.SCHEME_VERSION)] = csidh
 CURRENT[csidh.SCHEME_ID] = csidh.SCHEME_VERSION
+ADAPTERS[(qfesta.SCHEME_ID, qfesta.SCHEME_VERSION)] = qfesta
+CURRENT[qfesta.SCHEME_ID] = qfesta.SCHEME_VERSION
 INITIAL_SECURITY_MODELS = {
     lattice_frodo_v3.INITIAL_SECURITY_MODEL["id"]: lattice_frodo_v3.INITIAL_SECURITY_MODEL,
     ntru_frontier.INITIAL_SECURITY_MODEL["id"]: ntru_frontier.INITIAL_SECURITY_MODEL,
@@ -416,6 +418,8 @@ def _native_parameter_label(profile):
     params, scheme = profile.get("parameters", {}), profile["scheme_id"]
     if scheme == "ml-kem":
         return f"n={params['n']}, rank={params['rank']}, q={params['q']}"
+    if scheme == "qfesta-kem":
+        return f"t={params['scale']}"
     if scheme in ("frodokem", "csidh-kem"):
         return f"n={params['n']}"
     if scheme == "sntrup":

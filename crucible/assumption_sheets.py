@@ -59,6 +59,37 @@ _SHEETS = {}
 _REVISIONS = {}
 _PRESENTATIONS = {}
 
+_QFESTA_PAPER = _source("QFESTA, §§3–5", "https://opencryptology.org/2023/1468/versions/20260428T172000Z.pdf")
+_QFESTA_THETA = _source("Dimension-two isogenies, Appendix A", "https://opencryptology.org/2023/1747/versions/20260428T172000Z.pdf#page=29")
+_QFESTA_SETUP = _source("Public setup, revision 10", "https://crucible.fail/#notebook?note=070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02")
+_SHEETS[("qfesta-kem", "qfesta-split-v1")] = [
+    _claim("hidden-number", "Recovering the hidden number", "hardness", ["security"],
+        "The sender uses the same hidden number on two curves. How much can an observer learn from the two pairs of points?",
+        "Given a fresh public key and ciphertext at scale t, recover the sampled integer m. Each pair was scaled by β = 2m + 1 and its inverse.",
+        "One completed exchange at the selected level, with the exact public basis and bounded sampler.",
+        "How does recovery cost change as the paths grow?", [_QFESTA_PAPER, _QFESTA_SETUP],
+        ["The first message has 34 bits. The last setting has no measured security rating."]),
+    _claim("transcript-hash", "Deriving the shared key", "model", ["security"],
+        "Both parties hash the hidden number and the public exchange to obtain the same 49 bytes.",
+        "Model the domain-separated SHAKE256 blocks as a classical random oracle and count every query, including preprocessing.",
+        "The observer receives a single transcript and has no access to decapsulation.",
+        "Can an observer predict the key without querying that exact input?", [_QFESTA_PAPER],
+        ["The claim is limited to passive classical recovery."]),
+    _claim("split-quotient", "When the curves separate", "derived", ["correctness"],
+        "The calculation can separate into two curves before the last step. It continues with the same marked points.",
+        "The two degrees add to N after composition. Their distinct Weil pairings identify the correct output even if the curves look alike.",
+        "Every intermediate product must preserve the ordered images and their relative signs.",
+        "Does the quotient preserve the marks through each return to a product?", [_QFESTA_PAPER, _QFESTA_THETA],
+        ["The geometric argument still needs independent review."]),
+    _claim("bounded-sampling", "Finding a valid sample", "implementation", ["correctness"],
+        "Both parties have a finite budget for finding the integers that define a path.",
+        "For each of the 64 norms, one ideal trial is assumed to succeed with probability at least 2⁻¹⁴. Each search has at most 2²¹ trials.",
+        "The claim counts draw exhaustion and disagreement on the whole exchange.",
+        "Can the lower bound be proved for all 32 settings?", [_QFESTA_SETUP],
+        ["Fixed-count trials support this premise. They do not prove the tail bound."]),
+]
+
+
 _CSIDH_PAPER = _source("CSIDH (2018)", "https://joostrenes.nl/publications/csidh.pdf")
 _CSIDH_NOTE = _source("CSIDH-KEM proposal, revision 2", "https://crucible.fail/#notebook?note=1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=2dd2a4f68608575a3891ac79d19faf115aa0b26111e21070168d9285cbd97434")
 _SHEETS[("csidh-kem", "csidh-action-v1")] = [

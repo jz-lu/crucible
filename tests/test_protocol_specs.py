@@ -105,6 +105,27 @@ def test_every_builtin_is_valid_uniform_and_preserves_exact_source_provenance(id
             spec = builtin_spec(*identity)
     assert spec == canonical_spec(ProtocolSpec.model_validate(spec))
     assert spec["format"] == SPEC_FORMAT
+    authored = {("mr39", "mr39-ladder-v1"): ("MinRank shared-support passive KEM (MR39)", "analytical-bound"),
+                ("csidh-kem", "csidh-action-v1"): ("CSIDH-KEM", "analytical-bound"),
+                ("qfesta-kem", "qfesta-split-v1"): ("QFESTA", "conjectural-claim")}
+    if identity in authored:
+        # Preserve the full reviewed or proposed text of a direct specification.
+        assert spec == adapter.specification()
+        assert spec["version"] == identity[1]
+        assert (spec["name"], spec["correctness"]["justification"]["kind"]) == authored[identity]
+        assert set(spec["algorithms"]) == {"setup", "keygen", "encapsulate", "decapsulate"}
+        assert spec["encoding"]["private_key"].strip()
+        assert spec["implementation"]["sha256"] == hashlib.sha256(source_before).hexdigest()
+        assert spec["implementation"]["artifact_sha256"] == adapter.artifact_manifest()["artifact_sha256"]
+        tiers = spec["parameters"]["supported_tiers"]
+        values = tiers["values"] if tiers["kind"] == "list" else list(range(tiers["min"], tiers["max"] + 1, tiers["step"]))
+        assert values == [row["instance_size"] for row in before]
+        for row in before:
+            assert row["implementation"]["artifact_sha256"] == spec["implementation"]["artifact_sha256"]
+            assert row["correctness"]["failure_bound"] == spec["correctness"]["failure_bound"]
+        assert adapter.manifests() == before
+        assert Path(inspect.getfile(adapter)).read_bytes() == source_before
+        return
     assert spec["name"] == registry.research_schemes.details_for(adapter, registry.DETAILS[identity[0]])["name"]
     assert spec["version"] == identity[1]
     assert set(spec["algorithms"]) == {"setup", "keygen", "encapsulate", "decapsulate"}

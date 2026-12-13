@@ -254,6 +254,21 @@ SELECTIONS[("hqc", "modeled-research-v3")] = {
 ENDPOINTS[("hqc", "modeled-research-v3")] = "Exact August 2025 HQC-1 reference at n=17669 and weights 66/75/75. Historical category-1 submission; October 2026 parameters differ and current security calibration is pending."
 
 
+DESIGNS[("qfesta-kem", "qfesta-split-v1")] = {
+    "progression": "The binary path grows from 36 to 390 steps.",
+    "cost": "A public key carries one compressed curve record. A ciphertext carries two.",
+    "correctness_bound": "Below 2⁻¹²⁸ under the stated sampler and quotient assumptions.",
+    "qualification": "All 32 levels use fixed public bases. The sampler bound remains conditional.",
+}
+ENDPOINTS[("qfesta-kem", "qfesta-split-v1")] = "The 398-bit field of QFESTA-128."
+SELECTIONS[("qfesta-kem", "qfesta-split-v1")] = {
+    "status": "Research configurations",
+    "objective": "Keep early steps close together and retain the published endpoint.",
+    "domain": "32 scales from 10 through 128.",
+    "evidence": "For each scale the least eligible cofactor gives the smallest field.",
+    "limitations": "The cost of recovering a key remains unmeasured.",
+}
+
 DESIGNS[("csidh-kem", "csidh-action-v1")] = {
     "progression": "The prime count grows from 11 to 74, one per level.",
     "cost": "The public key and ciphertext each occupy one field element, from 6 to 64 bytes.",

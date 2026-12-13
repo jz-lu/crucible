@@ -70,7 +70,7 @@ def test_real_tiers_issue_verify_and_preserve_exact_evidence(beta, monkeypatch, 
 def test_catalogue_families_with_truthful_common_contract(beta):
     _, actor = beta
     schemes = actor.client.get("/api/schemes").json()["schemes"]
-    assert len(schemes) == 10
+    assert len(schemes) == 11
     for scheme in schemes:
         assert scheme["selection_kind"] == "tier"
         spec = builtin_spec(scheme["id"])
@@ -81,7 +81,7 @@ def test_catalogue_families_with_truthful_common_contract(beta):
             continue
         assert scheme["educational"] is False
         assert scheme["review_status"] == "local-beta"
-        if scheme["id"] in {"mr39", "csidh-kem"}:
+        if scheme["id"] in {"mr39", "csidh-kem", "qfesta-kem"}:
             assert scheme["previous_releases"] == []
         else:
             assert any(old["selection_kind"] == "parameter-set" for old in scheme["previous_releases"])

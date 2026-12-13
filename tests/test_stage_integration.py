@@ -69,9 +69,9 @@ def test_current_module_challenge_download_matches_frozen_manifest_and_closure(c
 def test_api_exposes_all_current_default_stages_and_configurations(current_system):
     app, _, _ = current_system
     schemes = catalogue(app)
-    assert len(schemes) == 10
-    assert sum(s["default_progression"]["stage_count"] for s in schemes.values()) == 458
-    assert sum(len(s["profiles"]) for s in schemes.values()) == 458
+    assert len(schemes) == 11
+    assert sum(s["default_progression"]["stage_count"] for s in schemes.values()) == 490
+    assert sum(len(s["profiles"]) for s in schemes.values()) == 490
     for scheme in schemes.values():
         progression = scheme["default_progression"]
         assert progression["configuration_count"] == len(scheme["profiles"])
@@ -113,7 +113,7 @@ def test_api_exposes_all_current_default_stages_and_configurations(current_syste
     ("hqc", "hqc-growth-research-v2-tier-26", 24, 25),
 ])
 def test_intermediate_geometry_is_navigation_without_a_fake_stage_number(scheme_id, profile_id, before, after):
-    adapter = registry.adapter_for(scheme_id, {"ml-kem": "packed-research-v3", "hqc": "growth-research-v2"}.get(scheme_id))
+    adapter = registry.adapter_for(scheme_id, {"ml-kem": "packed-research-v3", "hqc": "growth-research-v2", "sntrup": "3"}[scheme_id])
     frozen = deepcopy(adapter.get_manifest(profile_id))
     descriptor = registry.descriptor(adapter)
     profile = next(p for p in descriptor["profiles"] if p["id"] == profile_id)

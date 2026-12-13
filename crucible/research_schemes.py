@@ -4,6 +4,13 @@ Published references keep their original manifests. A family page is a browsing
 container, not a claim that a research derivative is standard-conformant.
 """
 SCHEMES = {
+    "qfesta-kem": {
+        "name": "QFESTA", "display_group": "number-theory",
+        "summary": "Recover the key shared by two people who exchange elliptic curves with marked points.",
+        "construction": "The sender hides the same number on two curves. A point the recipient kept private lets them read it back.",
+        "strengths": ["At the largest level, the public key and ciphertext together fit in 757 bytes."],
+        "limitations": ["The challenge gives you one exchange. Its difficulty is still open."],
+    },
     "csidh-kem": {
         "name": "CSIDH-KEM", "display_group": "number-theory",
         "summary": "Recover the shared key that two people derive by following different paths between elliptic curves.",

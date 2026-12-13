@@ -125,12 +125,12 @@ def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate(
         builder.validate(catalogue, workspace)
 
 
-def test_qfesta_candidate_has_exact_published_sources_and_no_registered_levels():
+def test_qfesta_preserves_source_pins_and_adds_a_separate_research_version():
     from crucible import registry
     builder, catalogue, workspace = map_inputs()
     projected = builder.project(catalogue, workspace)
-    entry = next(item for item in projected['schemes'] if item['id'] == 'qfesta-i')
-    assert entry['name'] == 'QFESTA-I'
+    entry = next(item for item in projected['schemes'] if item['id'] == 'qfesta-kem')
+    assert entry['name'] == 'QFESTA'
     assert entry['scoring_admission'] is None and 'qfesta-i' not in registry.CURRENT
     assert not any(scheme == 'qfesta-i' for scheme, _ in registry.ADAPTERS)
     x, y = 2**130, 3**81
@@ -139,11 +139,25 @@ def test_qfesta_candidate_has_exact_published_sources_and_no_registered_levels()
     prime = 165 * torsion - 1
     exponent = torsion.bit_length() - 1
     record = 2 * ((prime.bit_length() + 7) // 8) + 3 * ((exponent + 7) // 8)
-    assert entry['parameter_table']['rows'] == [[prime.bit_length(), record + 8, 2 * record + 8]]
+    assert 'parameter_table' not in entry
+    version = registry.CURRENT['qfesta-kem']
+    assert version == 'qfesta-split-v1'
+    profiles = registry.adapter_for('qfesta-kem', version).manifests()
+    assert len(profiles) == 32
+    end = profiles[-1]
+    assert end['parameters']['field_bits'] == prime.bit_length()
+    assert end['encoding']['public_key_bytes'] == record + 8
+    assert end['encoding']['ciphertext_bytes'] == 2 * record + 8
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 1)
-    article = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions'][0]
-    assert builder.content_hash(article) == ref['content_sha256']
+    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 2)
+    article, companion = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions']
+    assert builder.content_hash(article) == '577ea6598b335e5c0f0408604faf859422eb2a3ff81d8b655ec19523d7ba886b'
+    assert builder.content_hash(companion) == ref['content_sha256']
+    assert companion['extensions']['scheme_context'] == {'scheme_id': 'qfesta-kem', 'version': version}
+    assert all(dep['configuration_ids'] == [row['id'] for row in profiles]
+               for arg in companion['arguments'] for dep in arg['dependencies'])
+    assert [r['url'] for r in article['references']] == [r['url'] for r in companion['references']]
+    # Keep the original map candidate and its earlier, narrower argument intact.
     assert [s['id'] for s in article['sections']] == ['overview', 'correctness', 'security', 'parameters']
     assert 'scheme_context' not in article['extensions']
     assert 'full-size' in article['sections'][-1]['body']
@@ -165,7 +179,7 @@ def test_qfesta_candidate_has_exact_published_sources_and_no_registered_levels()
         ('cb419553-1da8-45ee-b469-0c416f90acdb', 3, '84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474'),
         ('070dcc3d-047a-4ac0-ad59-49339f267a76', 10, 'a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02')]
     assert [ref['url'] for ref in article['references']] == [sources[k] for k in entry['sources']]
-    original = next(row for row in catalogue['schemes'] if row['id'] == 'qfesta-i')
+    original = next(row for row in catalogue['schemes'] if row['id'] == 'qfesta-kem')
     original['implementation_notes']['references'][0]['revision'] -= 1
     with pytest.raises(ValueError, match='exact notebook citation'):
         builder.project(catalogue, workspace)

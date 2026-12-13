@@ -288,9 +288,9 @@ def bundled_releases(catalogue):
     # The map already links these schemes to exact, published participant notes.
     published = {row["id"] for row in catalogue["schemes"]
                  if row.get("note_ref", {}).get("published_source")}
-    # The manually authored CSIDH companion has an exact scheme binding.
+    # These authored companions have exact scheme bindings.
     # Keep its participant citations and history separate from generated snapshots.
-    companions = {("csidh-kem", "csidh-action-v1")}
+    companions = {("csidh-kem", "csidh-action-v1"), ("qfesta-kem", "qfesta-split-v1")}
     return [(sid, version) for sid, version in registry.CURRENT.items()
             if sid not in published and (sid, version) not in companions]
 
