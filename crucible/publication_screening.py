@@ -39,6 +39,23 @@ def approved_clause(*, allow_development=False):
                 Publication.revision_id.not_in(notebook_visibility.hidden_ids()))
 
 
+def newer_public_clause(note_id, revision, *, allow_development=False):
+    """A strictly newer, currently readable publication of this exact note."""
+    from .notebook import NotebookPublication as Publication, NotebookRevision as Revision
+    public = select(Revision.note_id, Revision.revision).join(
+        Publication, Publication.revision_id == Revision.id
+    ).where(approved_clause(allow_development=allow_development)).subquery()
+    return select(public.c.revision).where(
+        public.c.note_id == note_id, public.c.revision > revision
+    ).correlate(Revision).exists()
+
+
+def superseded(session, revision, settings):
+    """Check after locking the note and its publication, before any new action."""
+    return session.scalar(select(newer_public_clause(revision.note_id, revision.revision,
+        allow_development=not settings.production and settings.allow_self_review)))
+
+
 def public_policy(settings):
     """Small nonsecret notice; no model calls or unpublished content reads."""
     mode = settings.publication_screening_mode
@@ -106,7 +123,7 @@ _CATEGORY_LABELS = {
     "targeted_abuse": "Targeted abuse",
     "gratuitous_hostility": "Hostile language",
     "unauthorized_harm": "Unauthorized harm",
-    "deceptive_content": "Deceptive content",
+    "deceptive_content": "Possible deceptive content",
     "spam": "Spam or off-topic content",
     "other_concrete_harm": "Other concrete harm",
 }
@@ -262,15 +279,15 @@ def _recorded_admission(policy, result):
 def _summary_findings(policy, policy_id, result, result_sha256, outcome):
     """Bounded integrity/shape checks, explicitly not a recheck of source text."""
     from .publication_screening_jobs import digest
-    from .publication_screening_policy import (INPUT_FORMAT_VERSION, MAX_CONTENT_BYTES,
+    from .publication_screening_policy import (SUPPORTED_INPUT_FORMATS, MAX_CONTENT_BYTES,
         MAX_FIELDS, MAX_VERDICT_BYTES, canonical_json)
     if (type(policy) is not dict or len(canonical_json(policy).encode()) > 8192
             or digest(policy) != policy_id or type(result) is not dict
             or len(canonical_json(result).encode()) > MAX_VERDICT_BYTES
             or digest(result) != result_sha256 or result.get("outcome") != outcome
             or outcome != "human_review_needed" or result.get("full_coverage") is not True
-            or result.get("input_format_version") != INPUT_FORMAT_VERSION
-            or policy.get("input_format_version") != INPUT_FORMAT_VERSION
+            or result.get("input_format_version") not in SUPPORTED_INPUT_FORMATS
+            or policy.get("input_format_version") != result["input_format_version"]
             or type(result.get("input_sha256")) is not str
             or re.fullmatch(r"[0-9a-f]{64}", result["input_sha256"]) is None):
         raise ValueError("Unverified screening summary")

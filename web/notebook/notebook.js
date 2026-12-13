@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-  const REVIEW_CATEGORIES={privacy_or_credentials:'Privacy / credentials',targeted_abuse:'Targeted abuse',gratuitous_hostility:'Hostile language',unauthorized_harm:'Unauthorized harm',deceptive_content:'Deceptive content',spam:'Spam',other_concrete_harm:'Other concrete harm'};
+  const REVIEW_CATEGORIES={privacy_or_credentials:'Privacy / credentials',targeted_abuse:'Targeted abuse',gratuitous_hostility:'Hostile language',unauthorized_harm:'Unauthorized harm',deceptive_content:'Possible deceptive content',spam:'Spam',other_concrete_harm:'Other concrete harm'};
   function reading(text, compact = false) {
     const region = el('div', 'nb-reading' + (compact ? ' nb-reading-compact' : ''));
     region.setAttribute('aria-busy', 'true');
@@ -1670,6 +1670,10 @@
       if(note.author_flagged)meta.append(authorFlag());
       const stamp = revision.publication_status !== 'submitted' ? revision.publication?.reviewed_at : revision.publication?.requested_at;
       if(Number.isFinite(stamp)){const date=new Date(stamp*1000),time=el('time','',date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}));time.setAttribute('datetime',date.toISOString());time.title=date.toLocaleString();meta.append(time);}
+      const published = note.shared_revision;
+      if (supersededPublication(note, revision)) {
+        meta.append(el('span', 'nb-review-revisions', 'Revision ' + published.revision + ' published'));
+      }
       content.append(heading,meta);
       const screening=revision.publication?.screening,tags=reviewTags(note,revision);
       // The queue already names the task. Show specific concerns once; retain
@@ -1905,7 +1909,7 @@
         if (reviewOnly && reviewDraft?.noteId === note.id) {
           const reviewed = note.revisions.find(item => item.revision === reviewDraft.revision &&
             item.content_sha256 === reviewDraft.hash && item.publication?.requested_at === reviewDraft.requestedAt);
-          if (!note.can_review || (reviewed && reviewed.publication_status !== 'submitted')) clearReviewDraft();
+          if (!note.can_review || supersededPublication(note, reviewed) || (reviewed && reviewed.publication_status !== 'submitted')) clearReviewDraft();
         }
         rememberRead(key, note);
         if (cached && JSON.stringify(cached) === JSON.stringify(note)) unlock();
@@ -2244,10 +2248,14 @@
           if(links.children.length)(reviewPanel || full).append(links);
         }
       }
-      if (reviewOnly && revision.publication_status === 'submitted' && note.can_review === false && accountId !== null && String(note.owner?.id) === accountId) {
+      const superseded = supersededPublication(note, revision);
+      if (superseded && canReadReviews) {
+        full.append(el('p', 'nb-hint', 'Revision ' + note.shared_revision.revision + ' is published. This earlier request is read-only.'));
+      }
+      if (reviewOnly && !superseded && revision.publication_status === 'submitted' && note.can_review === false && accountId !== null && String(note.owner?.id) === accountId) {
         full.append(el('p', 'nb-hint', 'Another reviewer must approve this request.'));
       }
-      if (!reviewOnly && note.can_review) full.append(button('Review note', () => navigate(reviewUrl('publication', {note:note.id, revision:String(revision.revision)}))));
+      if (!reviewOnly && !superseded && note.can_review) full.append(button('Review note', () => navigate(reviewUrl('publication', {note:note.id, revision:String(revision.revision)}))));
       if (note.shared_revision && note.shared_revision.revision !== revision.revision) full.append(button('Read community revision ' + note.shared_revision.revision, () => openNote(note.id, note.shared_revision.revision), 'nb-link nb-read'));
       else if (!reviewOnly && !reviewMode) {
         const newer = note.revisions.filter(item => Number.isInteger(item.revision) && item.revision > revision.revision &&
@@ -2419,7 +2427,7 @@
         if (revision.publication.test_only_self_review) publication.append(el('p', 'nb-hint', 'Development-only self-review.'));
         const screening = revision.publication.screening;
         if (screening?.revision === revision.revision && screening.content_sha256 === revision.content_sha256) {
-          if (revision.publication_status === 'submitted' && (ownsNote(note) || reviewOnly)) {
+          if (!superseded && revision.publication_status === 'submitted' && (ownsNote(note) || reviewOnly)) {
             publication.append(el('p', 'nb-screening-status', screening.message));
           }
           if (reviewOnly && note.can_moderate && screening.reviewer) publication.append(screeningPanel(screening));
@@ -2436,7 +2444,7 @@
         history.append(el('summary','','Internal flag history'),math('p','nb-review-feedback',revision.publication.internal_author_flag.reason));full.append(history);
       }
       if (revision.moderation) full.append(section('Moderation withdrawal', revision.moderation.reason), el('p', 'nb-hint', 'Restricted audit copy. This revision is no longer shared with the community; its original content and review history are preserved.'));
-      if (reviewOnly && note.can_review && revision.publication_status === 'submitted') publicationForm(note, revision, full, pageGuard());
+      if (reviewOnly && !superseded && note.can_review && revision.publication_status === 'submitted') publicationForm(note, revision, full, pageGuard());
       if (reviewOnly && note.can_moderate && revision.publication_status === 'approved') full.append(button('Withdraw community access', () => withdrawalDialog(note, revision)));
       if (!reviewOnly && params.get('from') === 'propose') {
         const actions = el('div', 'nb-form-actions');
@@ -2504,6 +2512,11 @@
       if(reviewOnly && note.can_moderate && screening?.revision===revision.revision && screening.content_sha256===revision.content_sha256 && screening.reviewer)panel.append(screeningPanel(screening));
       return panel;
     }
+    function supersededPublication(note, revision) {
+      const published = note.shared_revision;
+      return revision?.publication_status === 'submitted' && published?.publication_status === 'approved' &&
+        Number.isInteger(published.revision) && published.revision > revision.revision;
+    }
     function reviewTags(note,revision) {
       const tags=el('div','nb-review-tags'),screening=revision.publication?.screening;
       const processCode=screening?.reason_code || screening?.attention_reason;
@@ -2533,7 +2546,7 @@
       for (const item of concerns) {
         const row = el('section', 'nb-screening-finding');
         row.append(el('h4', '', screeningCategories[item.category] || 'Suggested concern'),
-          el('p', 'nb-hint', item.field_label + ' · ' + item.field_id + ' · ' + (item.line_start === item.line_end ? 'line ' + item.line_start : 'lines ' + item.line_start + '–' + item.line_end)),
+          el('p', 'nb-hint', 'Suggested location · ' + item.field_label + ' · ' + item.field_id + ' · ' + (item.line_start === item.line_end ? 'line ' + item.line_start : 'lines ' + item.line_start + '–' + item.line_end)),
           el('p', '', String(item.explanation || '').slice(0, 600)),
           el('p', '', 'Suggested human check: ' + String(item.next_step || '').slice(0, 600)));
         content.append(row);

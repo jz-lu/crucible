@@ -124,17 +124,20 @@ def test_shadow_consent_cannot_be_promoted_by_later_automatic_configuration(scre
     assert counts(screened, (AutomaticPublication,)) == {'notebook_automatic_publications': 0}
 
 
-@pytest.mark.parametrize('historical', ['v2', 'v3_byte_bound'])
+@pytest.mark.parametrize('historical', ['v2', 'v3_byte_bound', 'v3'])
 def test_new_policy_does_not_retarget_historical_publication_request(screened, monkeypatch, historical):
     current = worker.policy_for(screened.app.state.settings)
     prior_configuration = {key: value for key, value in current.model_configuration.items() if key != 'input_admission'}
-    prior = replace(current, model_configuration=prior_configuration)
+    prior = replace(current, input_format_version='crucible-publication-screen-input-v1',
+        policy_version='crucible-publication-screen-v3',
+        prompt_sha256='8df94fca677c33bf2b1a680ac9d149303df9ec9672667a7c49739748cff10c62',
+        model_configuration=current.model_configuration if historical == 'v3' else prior_configuration)
     if historical == 'v2':
         prior_configuration['output_schema_sha256'] = 'c3d4235ada5acb9978c429027927e084bcfec2d3933be22608b0aa11ae3f23b6'
         prior = replace(prior, policy_version='crucible-publication-screen-v2',
             prompt_sha256='ab624be768ba898299dad9f7fd7d47b02625efc06983dea5c55eef141a0a1126',
             model_configuration=prior_configuration)
-    assert current.policy_version == 'crucible-publication-screen-v3' and prior.id != current.id
+    assert current.policy_version == 'crucible-publication-screen-v4' and prior.id != current.id
     saved = create(screened.owner)
     with monkeypatch.context() as patch:
         # Submit normally under the exact historical policy; never rewrite a
@@ -228,8 +231,8 @@ def test_worker_callback_lock_delay_cannot_commit_an_expired_publication(screene
     saved = create(screened.owner)
     assert request(screened.owner, saved).status_code == 200
     original = worker._publish
-    def delayed(session, job, receipt, now):
-        result = original(session, job, receipt, now)
+    def delayed(session, job, receipt, now, settings):
+        result = original(session, job, receipt, now, settings)
         screened.now[0] += worker.LEASE_SECONDS
         return result
     monkeypatch.setattr(worker, '_publish', delayed)

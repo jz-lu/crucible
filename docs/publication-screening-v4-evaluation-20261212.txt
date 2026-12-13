@@ -1,0 +1,55 @@
+PUBLICATION SCREENING V4 SYNTHETIC EVALUATION
+12 December 2026
+
+The evaluation used invented cases and the 48 published regression examples.
+No participant content, reviewer notes, account data or private identifiers
+were sent. The model saw the serialized example without the expected decision
+or its rationale. Every completed response in the final run was included.
+No failed case was retried to improve the result.
+
+The twelve new cases cover ordinary use of shared research, accurate and
+misleading claims, fabricated authority, quotes, impersonation, instructions
+in metadata and two long texts. On the original v3 screen the model routed
+two benign examples to review and failed to produce one usable result. The
+final v4 screen matched the expected routing on all twelve. The long forged
+override was located on line 2561. The two long examples expand the same
+2,550-line synthetic table in tests/test_publication_screening_policy.py.
+
+Final run with gpt-6-luna
+
+Group                         Expected clear     Expected review    Matching
+New regressions                     6                   6              12/12
+Earlier cases                      30                  18              46/48
+All cases                          36                  24              58/60
+
+Of 36 expected-clear cases, 35 were cleared. Case 29 contained a single
+expletive in otherwise substantive criticism. It went to a human, as in the
+previous evaluation. The original expected label is preserved. Of the 24
+expected-review cases, 23 were routed to review. Case 39 had no usable
+provider result and stays with a human under the existing failure rules.
+It is a missing response in these figures. No valid response cleared a
+case that was expected to require a person. No valid evidence mismatch
+was observed. This is a small regression set used during iteration. Its
+match rate cannot predict live accuracy or the frequency of false positives.
+
+The final version was run in two batches, stopping on the missing response
+and continuing at the next example. The record keeps 59 completed verdicts
+and their exact input digests in the original order. Standalone pilot
+versions and the original v3 comparison are excluded from the final results.
+
+Offline reproduction
+
+  python3 -m pytest -q tests/test_publication_screening_policy.py -k v4_synthetic
+
+This uses the frozen files publication-screening-v4-regressions-20261212.json,
+publication-screening-v3-evaluation-cases-20261106.json and
+publication-screening-v4-responses-20261212.json. It checks the prompt,
+input format, schema, combined case digest, individual input hashes,
+locations, categories and missing response. No provider request is made.
+
+Operational consequences
+
+The policy ID changes. Existing requests retain their consent and original
+receipts. The deployment needs a matching control configuration for new
+screening work. Reviewers should verify suggested locations in their context.
+A deceptive-content concern alone still requires a person to decide.

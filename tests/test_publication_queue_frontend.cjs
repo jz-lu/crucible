@@ -61,6 +61,17 @@ async function test(name, run) {
   } finally {clearTimeout(timeout);}
 }
 (async()=>{
+  await test('exact older links are read-only only while a newer revision is public',async()=>{
+    for (const [revision, status, blocked] of [[3,'approved',true],[1,'approved',false],[3,'withdrawn',false]]) {
+      const note=record('Older submission',true);
+      note.shared_revision={revision,publication_status:status,summary:true};
+      const app=await boot(url=>url.startsWith('/api/notebook/notes/candidate')?{note}:undefined);
+      await app.show({note:'candidate',revision:'2'});
+      assert.equal(Boolean(app.q('full').querySelector('[name="decision"]')),!blocked);
+      assert.equal(app.q('full').textContent.includes('This earlier request is read-only.'),blocked);
+      assert.equal(app.requests.some(row=>row.body),false);
+    }
+  });
   await test('decision is mandatory and decline offers a simple internal flag',async()=>{
     let finished=false;const writes=[];
     const value=()=>{const note=record('Decision test',true);note.number=69;note.can_review=!finished;
@@ -149,6 +160,21 @@ async function test(name, run) {
       const data=page();data.notes[0].revisions[0].publication.screening={verification:'summary_only',attention_reason:'content_findings',categories:[{code,count:1}]};
       const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?data:undefined);
       assert.equal(app.q('list').querySelector('.nb-review-tag-category').classList.contains('nb-review-tag-'+(['spam','privacy_or_credentials'].includes(code)?'amber':'safety')),true,code);
+  });
+  await test('a newer publication clarifies a pending alert without changing its destination',async()=>{
+    for (const [revision, status, show] of [[3,'approved',true],[1,'approved',false],[3,'private',false]]) {
+      const data=page(), note=data.notes[0];
+      note.shared_revision={revision,publication_status:status,summary:true};
+      note.revisions[0].publication.screening={verification:'summary_only',attention_reason:'content_findings',
+        categories:[{code:'deceptive_content',count:1}]};
+      const app=await boot(url=>url.startsWith('/api/notebook/review-queue?')?data:undefined);
+      const list=app.q('list'), context=list.querySelector('.nb-review-revisions');
+      assert.equal(list.querySelector('.nb-review-tag-category').textContent,'Possible deceptive content');
+      assert.equal(Boolean(context),show);
+      if(show)assert.equal(context.textContent,'Revision 3 published');
+      assert.match(list.querySelector('.nb-review-open').href,/revision=2$/);
+      assert.equal(app.requests.some(row=>row.url.startsWith('/api/notebook/notes/')),false);
+    }
   });
   await test('manual and reviewed queues keep separate reads and reset paging when tabs change',async()=>{
     const app=await boot(url=>{
@@ -252,6 +278,7 @@ async function test(name, run) {
     assert.equal(app.q('full').querySelector('.nb-publication'),null);
     assert.equal(app.q('full').querySelector('.nb-submitted-fields').open,false);
     assert.match(app.q('full').textContent,/Synthetic spam finding/);
+    assert.match(app.q('full').textContent,/Suggested location · Body · f00003 · line 1/);
     assert.equal(app.root.querySelector('.nb-publication-review'),null);
     assert.equal(app.requests.some(row=>row.body!==undefined),false);
   });

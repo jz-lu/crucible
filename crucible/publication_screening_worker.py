@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 
 # Register the notebook FK targets before the first claim flush. A standalone
 # worker has not imported the web application, unlike in-process worker tests.
-from . import notebook, publication_screening_jobs as jobs
+from . import notebook, publication_screening, publication_screening_jobs as jobs
 from .publication_screening_models import ScreeningAttempt, ScreeningBudget, ScreeningControl, ScreeningJob
 from .publication_screening_policy import (
     DEFAULT_MAX_INPUT_TOKENS, INPUT_FORMAT_VERSION, OUTPUT_SCHEMA_SHA256, POLICY_VERSION,
@@ -93,7 +93,7 @@ class _Unavailable(Exception):
         super().__init__(code)
 
 
-def _target(session, identity):
+def _target(session, identity, settings):
     """Lock account → note → publication, as in normal notebook mutations."""
     from . import beta_access, notebook_moderation, notebook_trash, notebook_author_withdrawal
     user = beta_access.lock_user(session, identity.author_id)
@@ -119,7 +119,8 @@ def _target(session, identity):
             or publication.test_only_self_review
             or notebook_trash.active(session, note.id) is not None
             or notebook_author_withdrawal.get(session, note.id) is not None
-            or session.get(notebook_moderation.PublicationWithdrawal, revision.id) is not None):
+            or session.get(notebook_moderation.PublicationWithdrawal, revision.id) is not None
+            or publication_screening.superseded(session, revision, settings)):
         raise _Unavailable()
     try:
         actual_hash = hashlib.sha256(canonical_json(revision.content).encode()).hexdigest()
@@ -130,10 +131,10 @@ def _target(session, identity):
     return publication, revision
 
 
-def _request_changes(session, job, attempt, now):
+def _request_changes(session, job, attempt, now, settings):
     """Return a failed automatic screen to its author, with exact audit evidence."""
     try:
-        publication, _revision = _target(session, job)
+        publication, _revision = _target(session, job, settings)
     except _Unavailable:
         return False
     if job.policy.get('model_configuration', {}).get('publication_mode') != 'automatic':
@@ -152,9 +153,9 @@ def _request_changes(session, job, attempt, now):
     return True
 
 
-def _publish(session, job, receipt, now):
+def _publish(session, job, receipt, now, settings):
     try:
-        publication, _revision = _target(session, job)
+        publication, _revision = _target(session, job, settings)
     except _Unavailable:
         return False
     if (receipt.revision_id != job.revision_id or receipt.content_sha256 != job.content_sha256
@@ -210,7 +211,7 @@ def run_once(db, settings, provider, *, clock=time.time):
     def authorize_dispatch():
         # Repeat after counting: a token count grants no publication authority.
         with db.transaction(write=True) as session:
-            _target(session, lease)
+            _target(session, lease, settings)
             control = session.get(ScreeningControl, 1, populate_existing=True)
             now = clock()
             if (control is None or control.active_job_id != lease.job_id
@@ -240,7 +241,7 @@ def run_once(db, settings, provider, *, clock=time.time):
                 raise _Unavailable('policy_changed')
             if control.active_job_id != lease.job_id or control.lease_token != lease.token:
                 raise _Unavailable()
-            _publication, revision = _target(session, lease)
+            _publication, revision = _target(session, lease, settings)
             content = revision.content
         prepared = prepare_input(content, max_input_tokens=policy.max_input_tokens, allow_token_count=True)
         if prepared.content_sha256 != lease.content_sha256:
@@ -306,17 +307,20 @@ def run_once(db, settings, provider, *, clock=time.time):
             from fastapi import HTTPException
             from .notebook_link_policy import validate
             try:
-                _, revision = _target(session, job)
+                _, revision = _target(session, job, settings)
                 validate(session, settings, revision.content, author_id=job.author_id)
             except (_Unavailable, HTTPException):
                 return False
-            return _publish(session, job, receipt, now)
+            return _publish(session, job, receipt, now, settings)
+
+        def request_changes(session, job, attempt, now):
+            return _request_changes(session, job, attempt, now, settings)
 
         status = jobs.finish(db, lease, verdict=verdict['outcome'], result=result,
             model_id=response.model, actual_cost_micro_usd=actual_cost, policy=policy,
             enabled=enabled, automatic=(settings.publication_screening_mode == 'automatic'),
             now=clock(), publish=publish, content_sha256=prepared.content_sha256,
-            full_coverage=True, clock=clock, request_changes=_request_changes,
+            full_coverage=True, clock=clock, request_changes=request_changes,
             manual_review=verdict['outcome'] == 'human_review_needed' and not auto_return)
         return {'status': status, 'job_id': lease.job_id}
     except Exception:
