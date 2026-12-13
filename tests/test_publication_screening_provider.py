@@ -172,6 +172,10 @@ def test_missing_key_is_explicit_and_no_env_access_in_request_builder(monkeypatc
     assert response_request(prepared, model='synthetic')['store'] is False
     with pytest.raises(ScreeningProviderError, match='input_policy_mismatch'):
         response_request(replace(prepared, input_json='changed'), model='synthetic')
+    from crucible.publication_screening_policy import LEGACY_INPUT_FORMAT_VERSION, reconstruct_input
+    historical = reconstruct_input({'body': 'old finding'}, input_format_version=LEGACY_INPUT_FORMAT_VERSION)
+    with pytest.raises(ScreeningProviderError, match='input_policy_mismatch'):
+        response_request(historical, model='synthetic')
 
 
 @pytest.mark.parametrize('effort', ['none', 'low'])

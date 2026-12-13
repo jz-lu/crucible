@@ -1953,6 +1953,20 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             # Queue visibility includes the reviewer's own pending requests.
             # note_data and the decision endpoint independently enforce self-review policy.
             reviewed = screening in {"reviewed", "returned", "published"}
+            if not reviewed:
+                # Later drafts, requests and returns do not settle pending work.
+                # The same visibility predicate as the public reader also checks
+                # automated receipts, withdrawals and moderation. Keep the old
+                # request and its exact, authorized receipt intact. Filter before
+                # tag matching, ordering and pagination in every pending view.
+                public = select(NotebookRevision.note_id, NotebookRevision.revision).join(
+                    NotebookPublication, NotebookPublication.revision_id == NotebookRevision.id
+                ).where(approved_clause()).subquery()
+                newer_public = select(public.c.revision).where(
+                    public.c.note_id == NotebookRevision.note_id,
+                    public.c.revision > NotebookRevision.revision
+                ).correlate(NotebookRevision).exists()
+                query = query.where(~newer_public)
             order_time = func.coalesce(NotebookPublication.reviewed_at, NotebookPublication.requested_at) if reviewed else NotebookPublication.requested_at
             if after:
                 anchor = session.get(NotebookPublication, after, options=[

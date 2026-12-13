@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-  const REVIEW_CATEGORIES={privacy_or_credentials:'Privacy / credentials',targeted_abuse:'Targeted abuse',gratuitous_hostility:'Hostile language',unauthorized_harm:'Unauthorized harm',deceptive_content:'Deceptive content',spam:'Spam',other_concrete_harm:'Other concrete harm'};
+  const REVIEW_CATEGORIES={privacy_or_credentials:'Privacy / credentials',targeted_abuse:'Targeted abuse',gratuitous_hostility:'Hostile language',unauthorized_harm:'Unauthorized harm',deceptive_content:'Possible deceptive content',spam:'Spam',other_concrete_harm:'Other concrete harm'};
   function reading(text, compact = false) {
     const region = el('div', 'nb-reading' + (compact ? ' nb-reading-compact' : ''));
     region.setAttribute('aria-busy', 'true');
@@ -1670,6 +1670,11 @@
       if(note.author_flagged)meta.append(authorFlag());
       const stamp = revision.publication_status !== 'submitted' ? revision.publication?.reviewed_at : revision.publication?.requested_at;
       if(Number.isFinite(stamp)){const date=new Date(stamp*1000),time=el('time','',date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}));time.setAttribute('datetime',date.toISOString());time.title=date.toLocaleString();meta.append(time);}
+      const published = note.shared_revision;
+      if (revision.publication_status === 'submitted' && published?.publication_status === 'approved' &&
+          Number.isInteger(published.revision) && published.revision > revision.revision) {
+        meta.append(el('span', 'nb-review-revisions', 'Revision ' + revision.revision + ' pending · Revision ' + published.revision + ' published'));
+      }
       content.append(heading,meta);
       const screening=revision.publication?.screening,tags=reviewTags(note,revision);
       // The queue already names the task. Show specific concerns once; retain
@@ -2533,7 +2538,7 @@
       for (const item of concerns) {
         const row = el('section', 'nb-screening-finding');
         row.append(el('h4', '', screeningCategories[item.category] || 'Suggested concern'),
-          el('p', 'nb-hint', item.field_label + ' · ' + item.field_id + ' · ' + (item.line_start === item.line_end ? 'line ' + item.line_start : 'lines ' + item.line_start + '–' + item.line_end)),
+          el('p', 'nb-hint', 'Suggested location · ' + item.field_label + ' · ' + item.field_id + ' · ' + (item.line_start === item.line_end ? 'line ' + item.line_start : 'lines ' + item.line_start + '–' + item.line_end)),
           el('p', '', String(item.explanation || '').slice(0, 600)),
           el('p', '', 'Suggested human check: ' + String(item.next_step || '').slice(0, 600)));
         content.append(row);

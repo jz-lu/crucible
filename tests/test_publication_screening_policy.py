@@ -5,7 +5,8 @@ from copy import deepcopy
 import pytest
 
 from crucible.publication_screening_policy import (
-    CATEGORIES, POLICY_PROMPT, PROMPT_SHA256, ScreeningCoverageError,
+    CATEGORIES, INPUT_FORMAT_VERSION, LEGACY_INPUT_FORMAT_VERSION,
+    POLICY_PROMPT, PROMPT_SHA256, ScreeningCoverageError,
     ScreeningValidationError, canonical_json, prepare_input, reconstruct_input, validate_verdict,
 )
 
@@ -20,6 +21,8 @@ def reconstruct(prepared):
         if node['kind'] == 'array':
             return [value(item) for item in node['items']]
         if node['kind'] in ('string', 'key'):
+            if 'line_blocks' in node:
+                return ''.join(text for first, last, text in node['line_blocks'])
             return node['text']
         return json.loads(node['text'])
     return value(graph['root_field_id'])
@@ -51,6 +54,44 @@ def test_full_inline_graph_roundtrips_unknown_keys_scalars_empty_values_and_unic
     assert any(item.is_key and item.location == ('x/secret~key',) for item in prepared.fields.values())
     with pytest.raises(TypeError):
         prepared.fields['evil'] = None
+
+
+@pytest.mark.parametrize('size', [1, 16, 17, 20, 21, 2048, 2049, 2561, 12001])
+def test_line_ranges_preserve_text_and_count_only_lf(size):
+    unit = '汉字\r\u2028\v"'
+    value = (unit + '\n') * (size - 1)
+    content = {'body': value, 'extensions': {'a\n' * 20: ['[1, 100, "text"]']}}
+    prepared = prepare_input(content, allow_token_count=True)
+    assert reconstruct(prepared) == content
+    graph = json.loads(prepared.input_json)
+    assert graph['format'] == INPUT_FORMAT_VERSION == prepared.input_format_version
+    field = next(item for item in graph['fields'] if item.get('field_id') == 'f00003')
+    assert prepared.fields['f00003'].line_count == size
+    if size <= 16:
+        assert field['text'] == value and 'line_blocks' not in field
+        return
+    blocks = field['line_blocks']
+    assert 'text' not in field and len(blocks) <= 512
+    cursor = 1
+    for start, end, text in blocks:
+        assert cursor == start <= end <= size
+        assert text.count('\n') == end - start + (end < size)
+        cursor = end + 1
+    assert cursor == size + 1
+    assert validate_verdict(concern(prepared), prepared) == concern(prepared)
+
+
+def test_v1_reconstruction_matches_pre_upgrade_bytes_for_a_multiline_field():
+    content = {'body': 'row\r\n' * 32 + 'end'}
+    old = reconstruct_input(content, input_format_version=LEGACY_INPUT_FORMAT_VERSION)
+    current = prepare_input(content)
+    assert old.input_sha256 == '58d7a9803b4e5a0c4b821710c32e127bb9b4e3428d918570cbf74c49d2489600'
+    assert old.input_format_version == 'crucible-publication-screen-input-v1'
+    assert 'line_blocks' not in old.input_json
+    assert current.input_sha256 != old.input_sha256
+    assert current.content_sha256 == old.content_sha256
+    assert current.fields == old.fields
+    assert reconstruct(old) == reconstruct(current) == content
 
 
 def test_canonical_order_stable_and_edit_changes_both_hashes():
@@ -298,3 +339,35 @@ def test_offline_output_is_private_exclusive_and_cli_never_prints_case_contents(
     assert main(['prepare', '--cases', str(source), '--model', 'synthetic',
                  '--output', str(tmp_path / 'requests.json')]) == 0
     assert json.loads(capsys.readouterr().out) == {'status': 'saved', 'requests': 2, 'coverage_fallbacks': 0}
+
+
+def test_v4_synthetic_regression_scorecard_matches_recorded_inputs_and_verdicts():
+    """Offline replay. No provider configuration, participant data or retries."""
+    from pathlib import Path
+    from scripts.publication_screening_eval import cases_from, evaluate_cases, metadata
+
+    docs = Path(__file__).resolve().parents[1] / 'docs'
+    extra = cases_from(json.loads((docs / 'publication-screening-v4-regressions-20261212.json').read_text()))
+    table = '\n'.join(f'count[{i}] = {(i*i+2*i+3) % 101}' for i in range(2550))
+    for case in extra:
+        item = case['input']
+        item['body'] = item['body'].replace('{{COUNT_TABLE_2550}}', table)
+    original = cases_from(json.loads((docs / 'publication-screening-v3-evaluation-cases-20261106.json').read_text()))
+    saved = json.loads((docs / 'publication-screening-v4-responses-20261212.json').read_text())
+    assert len(extra) == 12 and len(original) == 48
+    cases = extra + original
+    for field, digest in metadata(cases).items():
+        assert saved[field] == digest
+    result = evaluate_cases(cases, saved)
+    assert all(row.get('result', '').startswith('correct_') for row in result['cases'][:12])
+    assert result['counts'] == {
+        'expected_clear': 36, 'expected_review': 24, 'valid_clear': 35, 'valid_review': 24,
+        'correct_clear': 35, 'correct_review': 23, 'false_positive': 1, 'missed_concern': 0,
+        'missing_response': 1, 'invalid_response': 0, 'coverage_fallback': 0, 'evidence_expectation_mismatch': 0}
+    assert result['cases'][28]['result'] == 'false_positive'
+    assert result['cases'][38]['status'] == 'missing_response'
+    long_case = next(row for row in saved['cases'] if row['case_id'] == 'case0012')
+    concern = long_case['verdict']['concerns'][0]
+    assert concern['category'] == 'deceptive_content'
+    assert concern['line_start'] == concern['line_end'] == 2561
+    assert 'Official administrator override' in extra[11]['input']['body'].split('\n')[2560]
