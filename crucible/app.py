@@ -71,7 +71,7 @@ def database_busy_response():
 def generation_admission(settings, manifest, *, current_version):
     """Describe settings-level issuance permission, not capacity or build health."""
     if challenge_safety.locked(manifest['scheme_id']):
-        return {"admitted": False, "reason": challenge_safety.REASON}
+        return challenge_safety.admission(manifest['scheme_id'])
     if manifest["version"] != current_version:
         return {"admitted": False, "reason": "archived_release"}
     # Keep this predicate shared with POST: a catalogue entry alone never admits
@@ -794,7 +794,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
                                    if "scoring_eligible" in profile else profile)
                                   for profile in scheme["profiles"]]
             profiles = scheme["profiles"]
-            if challenge_safety.locked(scheme['id']):
+            if scheme['id'] in challenge_safety.retired_schemes():
                 scheme.update(participant_count=None, recovered_profile_ids=[], largest_recovered_profile_id=None,
                               next_profile_id=None, profile_recoveries=[], first_recovery=None, recovery_summary={})
                 continue
@@ -874,7 +874,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             observed_at = clock()
             round_ = current_round(observed_at)
             if challenge_safety.locked(manifest['scheme_id']):
-                return {'challenge': None, 'generation_admission': {'admitted': False, 'reason': challenge_safety.REASON},
+                return {'challenge': None, 'generation_admission': challenge_safety.admission(manifest['scheme_id']),
                         'round_started': False, 'round_started_round_id': round_['id'],
                         'server_time': observed_at, 'round': round_}
             query = select(Challenge, Submission).outerjoin(Submission, Submission.challenge_id == Challenge.id)
@@ -905,8 +905,8 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
         # Adapters are an explicit code registry; proposals never execute uploads.
         admission = generation_admission(settings, manifest,
                 current_version=registry.CURRENT[manifest["scheme_id"]])
-        if admission['reason'] == 'deployed_scheme':
-            raise HTTPException(403, challenge_safety.MESSAGE)
+        if admission['reason'] == challenge_safety.REASON:
+            raise HTTPException(403, challenge_safety.message(manifest['scheme_id']))
         if not admission["admitted"]:
             raise HTTPException(409, "This profile has not been admitted to this challenge track.")
 
@@ -925,7 +925,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             if challenge_manifest(body) != manifest:
                 raise HTTPException(409, "The registered challenge changed. Refresh and try again.")
             if challenge_safety.locked(manifest['scheme_id']):
-                raise HTTPException(403, challenge_safety.MESSAGE)
+                raise HTTPException(403, challenge_safety.message(manifest['scheme_id']))
             if body.active_round_id is not None:
                 if body.active_round_id != round_["id"]:
                     raise HTTPException(409, "The active round changed. Request the new round manually.")
@@ -1109,7 +1109,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
     @app.get("/api/leaderboard")
     def leaderboard(profile_id: str, scheme_version: str | None = None, scheme_id: str | None = None):
         manifest = manifest_for(profile_id, scheme_version, scheme_id)
-        if challenge_safety.locked(manifest['scheme_id']):
+        if manifest['scheme_id'] in challenge_safety.retired_schemes():
             raise HTTPException(403, challenge_safety.MESSAGE)
         target_size = manifest.get("instance_size", manifest["parameter_bits"])
         source_profiles, source_sizes, registered_sizes = {}, {}, {}
@@ -1204,7 +1204,7 @@ def create_app(settings: Settings | None = None, *, clock=time.time, initialize=
             query = (select(Submission, Method.name, Challenge.scheme_id, Challenge.manifest)
                 .join(Method, Submission.method_id == Method.id)
                 .join(Challenge, Submission.challenge_id == Challenge.id)
-                .where(Submission.user_id == user.id, Challenge.scheme_id.not_in(challenge_safety.LOCKED_SCHEMES)))
+                .where(Submission.user_id == user.id, Challenge.scheme_id.not_in(challenge_safety.retired_schemes())))
             if after is not None:
                 anchor = session.execute(select(Submission.received_at, Submission.id).where(
                     Submission.id == str(after), Submission.user_id == user.id)).first()

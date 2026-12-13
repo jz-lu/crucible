@@ -513,7 +513,7 @@ function orderedProfiles(scheme) {
     (a.profile_order ?? 0) - (b.profile_order ?? 0) : instanceSize(a) - instanceSize(b));
 }
 function recoveredProfileIds(scheme) {
-  if (scheme && participationLocked(scheme)) return [];
+  if (scheme && historyRetired(scheme)) return [];
   if (Array.isArray(scheme?.recovered_profile_ids)) return scheme.recovered_profile_ids;
   if (Array.isArray(scheme?.profile_recoveries)) return scheme.profile_recoveries.map(record => record.profile_id);
   return scheme?.largest_recovered_profile_id ? [scheme.largest_recovered_profile_id] : [];
@@ -640,7 +640,7 @@ function canonicalizeSchemeRoute(release) {
   window.history.replaceState(saved?.crucibleRoute === previous ? {...saved, crucibleRoute:canonical} : saved, '', canonical);
 }
 function schemeRoute(scheme, profile, view = 'leaderboard') {
-  if (participationLocked(scheme)) return overviewRoute(scheme, profile);
+  if (participationRedirect(scheme, view)) return overviewRoute(scheme, profile);
   const query = new URLSearchParams({profile: profileId(profile), view});
   return schemePath(scheme, 'challenge') + '?' + query;
 }
@@ -3025,7 +3025,7 @@ function gettingStartedSteps() {
 }
 function tutorialScheme() {
   const available = state.schemes.filter(scheme => orderedProfiles(scheme).length && !generationUnavailable(scheme));
-  return available.find(scheme => scheme.id === 'frodokem') || available[0] || null;
+  return featuredHomeScheme() || available[0] || null;
 }
 function gettingStartedProgress(itinerary,index,total) {
   // Jumping over the scheme chapter should not renumber Notes or the ending.
@@ -3652,9 +3652,11 @@ function clearHomeHighlights() {
   for (const id of ['#home-featured-challenge','#home-bounty-list']) $(id).replaceChildren();
 }
 function featuredHomeScheme(timestamp = now()) {
-  // The introductory open family is an editorial choice, not a rotation into
-  // a less well-established construction or a participation-locked scheme.
-  return state.schemes.find(scheme => scheme.id === 'frodokem' && orderedProfiles(scheme).length && !generationUnavailable(scheme)) || null;
+  // Home and Schemes share one editorial pick. Portable catalogues can
+  // omit MinRank. Never link to a release that cannot issue challenges.
+  const eligible = id => state.schemes.find(scheme => scheme.id === id &&
+    orderedProfiles(scheme).length && !generationUnavailable(scheme));
+  return eligible('mr39') || eligible('frodokem') || null;
 }
 let weeklyPersonalProgress = null, weeklyPersonalLoad = null, weeklyPersonalEpoch = 0;
 // Feature explanations live in the top layer so the cards' clipping and
@@ -4200,7 +4202,7 @@ function applyRoute(focus = false) {
       if (scheme && profile) {
         screen = 'scheme';
         invalid = false;
-        if (participationLocked(scheme)) {
+        if (participationRedirect(scheme, params.get('view'))) {
           screen = 'overview';
           path = overviewRoute(scheme);
           query = new URLSearchParams({profile: profileId(profile)}).toString();
@@ -5000,7 +5002,7 @@ function renderCatalogue() {
     }
     const profiles = scheme.profiles || [];
     const locked = participationLocked(scheme);
-    const largest = !locked && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
+    const largest = !historyRetired(scheme) && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
     const row = node('tr');
     const name = node('td');
     const nameRow = node('div', undefined, 'kem-name-row');
@@ -5050,7 +5052,7 @@ function renderCatalogue() {
     } else firstCell.append(node('span', '—', 'kem-meta'));
     const participants = node('td');
     participants.dataset.label = 'Participants';
-    const count = locked ? null : participantCount(scheme);
+    const count = historyRetired(scheme) ? null : participantCount(scheme);
     participants.append(node('span', count === null ? '—' : count.toLocaleString('en-US'), 'kem-participants'));
     row.append(name, proposed, progress, firstCell, participants);
     body.append(row);
@@ -6880,7 +6882,7 @@ function svgNode(tag, attributes = {}, text) {
 // Stored resource reports and security-reference charts annotate the same
 // release-scoped recovery records. Named sets never inherit a numeric frontier.
 function overviewRecovery(scheme, values, named) {
-  if (participationLocked(scheme)) return {points:[], tier:null, label:'', meaning:''};
+  if (historyRetired(scheme)) return {points:[], tier:null, label:'', meaning:''};
   const exact = exactProfileRecords(scheme), recoveredIds = new Set(recoveredProfileIds(scheme));
   const recorded = exact ? values.filter(point => recoveredIds.has(point.profileId)) :
     values.filter(point => point.profileId === scheme.largest_recovered_profile_id);
@@ -7171,7 +7173,7 @@ function renderOverview(scheme, contextProfile = null) {
   challengeLink.href = entry ? schemeRoute(scheme, entry, 'challenge') : '#challenge';
   $('#overview-generation-status').hidden = locked || archived || !generationUnavailable(scheme);
   setText('#overview-generation-status', generationUnavailable(scheme) ? generationMessage(scheme) : '');
-  const record = !locked && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
+  const record = !historyRetired(scheme) && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
   setText('#overview-progress', record ? `${namedParameters(scheme) ? 'Recovered parameter set' : 'Largest recovery'} · ${profileLabel(record, scheme)}` : '');
   $('#overview-progress').hidden = !record;
   if (!$('#overview-chart-security')) {
@@ -7489,6 +7491,12 @@ function generationAdmission(scheme = selectedScheme()) {
 function participationLocked(scheme = selectedScheme()) {
   return generationAdmission(scheme)?.reason === 'deployed_scheme';
 }
+function historyRetired(scheme) {
+  return participationLocked(scheme) && generationAdmission(scheme)?.history_retained !== true;
+}
+function participationRedirect(scheme, view) {
+  return participationLocked(scheme) && (view !== 'leaderboard' || historyRetired(scheme));
+}
 function participationLockIcon(scheme, className = 'participation-lock') {
   const icon = svgNode('svg', {viewBox:'0 0 16 16',class:className,role:'img','aria-label':generationMessage(scheme)});
   icon.append(svgNode('title', {}, generationMessage(scheme)),
@@ -7496,15 +7504,21 @@ function participationLockIcon(scheme, className = 'participation-lock') {
   return icon;
 }
 function renderParticipationNotice(target, scheme = selectedScheme(), {compact = false} = {}) {
-  if (target.childElementCount) return;
+  const message = generationMessage(scheme);
+  if (target.childElementCount && target.dataset.lockMessage === message && target.dataset.lockName === scheme.name) return;
+  if (!target.childElementCount) {
+    target.addEventListener('focusout', event => { if (!target.contains(event.relatedTarget)) target.open = false; });
+  }
+  target.open = false;
+  target.dataset.lockMessage = message;
+  target.dataset.lockName = scheme.name;
   const icon = participationLockIcon(scheme); icon.removeAttribute('role'); icon.removeAttribute('aria-label'); icon.setAttribute('aria-hidden', 'true');
   const summary = node('summary', undefined, 'button button-quiet');
   if (compact) {
     summary.append(icon);
     summary.setAttribute('aria-label', 'Why challenges are locked for ' + scheme.name);
   } else summary.append(icon, node('span', 'Challenges locked'));
-  target.append(summary, node('p', generationMessage(scheme), 'participation-explanation'));
-  target.addEventListener('focusout', event => { if (!target.contains(event.relatedTarget)) target.open = false; });
+  target.replaceChildren(summary, node('p', message, 'participation-explanation'));
 }
 function generationUnavailable(scheme = selectedScheme()) {
   const admission = generationAdmission(scheme);
@@ -7512,7 +7526,8 @@ function generationUnavailable(scheme = selectedScheme()) {
     !(admission.admitted === null && admission.reason === 'profile_specific');
 }
 function generationMessage(scheme = selectedScheme()) {
-  if (participationLocked(scheme)) return 'Crucible does not host attack challenges for this scheme because it protects widely deployed systems.';
+  if (historyRetired(scheme)) return 'Crucible does not host attack challenges for this scheme because it protects widely deployed systems.';
+  if (participationLocked(scheme)) return 'Challenges are paused because this scheme is used in deployed products. Past solves and points are preserved.';
   return generationAdmission(scheme)?.reason === 'archived_release' ?
     'New instances use the current release. Existing challenges and recovery records remain available.' :
     'New challenges are not enabled for this release.';
@@ -7540,7 +7555,7 @@ function renderChallenge() {
   const locked = participationLocked();
   if (locked) {
     if ($('#agent-instructions').matches(':popover-open')) resetAgentInstructions();
-    if (state.screen === 'scheme') {
+    if (state.screen === 'scheme' && participationRedirect(selectedScheme(), state.view)) {
       window.history.replaceState(window.history.state, '', overviewRoute(selectedScheme(), state.profile));
       applyRoute();
     }

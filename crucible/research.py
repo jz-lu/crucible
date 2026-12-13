@@ -162,7 +162,7 @@ def _validated_values(body, session, user_id, contribution_id=None):
         if not submission or submission.user_id != user_id:
             raise HTTPException(404, "Supporting recovery not found.")
         challenge = session.get(Challenge, submission.challenge_id)
-        if challenge and challenge_safety.locked(challenge.scheme_id):
+        if challenge and challenge.scheme_id in challenge_safety.retired_schemes():
             raise HTTPException(404, "Supporting recovery not found.")
         if (not submission.correct or not challenge or challenge.user_id != user_id or
                 not challenge.issued_at <= submission.received_at < challenge.ends_at):
@@ -181,7 +181,7 @@ def _verification(session, revision):
         return None
     submission = session.get(Submission, revision.verified_submission_id)
     challenge = session.get(Challenge, submission.challenge_id) if submission else None
-    if not submission or not submission.correct or not challenge or challenge_safety.locked(challenge.scheme_id):
+    if not submission or not submission.correct or not challenge or challenge.scheme_id in challenge_safety.retired_schemes():
         return None
     return {"submission_id": submission.id, "challenge_id": challenge.id,
             "scheme_id": challenge.scheme_id, "scheme_version": challenge.scheme_version, "profile_id": challenge.profile_id,

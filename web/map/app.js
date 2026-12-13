@@ -10,7 +10,7 @@
     const families = new Map(data.families.map(f => [f.id, f]));
     const domains = new Map(data.domains.map(d => [d.id, d]));
     const assumptions = new Map(data.assumptions.map(a => [a.id, a]));
-    const offersChallenge = release => release.id !== 'mr39' || release.generation_admission?.reason !== 'release_not_admitted';
+    const offersChallenge = release => release.generation_admission?.admitted !== false;
     const challengeIDs = () => new Set((currentReleases() || []).filter(r => r.version != null && offersChallenge(r)).map(r => r.id));
     const map = $('#landscape'), modal = $('#mobile-details'), detail = $('#mobile-inspector');
     const search = $('#search'), state = {challenges:false, query:'', selected:null, domain:null, connections:true};
@@ -90,60 +90,30 @@
       }
       const card = el('article', 'detail-card');
       card.append(el('p', 'detail-path', families.get(scheme.family).name), el('h2', '', scheme.name));
+      const sourceOf = ref => data.sources.find(source => source.id === ref.published_source);
+      const notes = scheme.implementation_notes;
+      if (notes) {
+        const credits = el('p', 'map-credits');
+        const proposal = el('a', '', notes.proposal.proposer);
+        proposal.href = sourceOf(notes.proposal).url;
+        const by = el('span', '', 'Proposed by '); by.append(proposal);
+        credits.append(by, el('span', '', 'Reference code by ' + notes.author));
+        card.append(credits);
+      }
       card.append(el('p', 'detail-summary', scheme.summary));
       const actions = el('div', 'detail-actions');
       const read = el('a', '', 'Read research note');
       const ref = scheme.note_ref;
-      if (ref.published_source) {
-        read.href = data.sources.find(source => source.id === ref.published_source).url;
-      } else {
-        read.href = '#notebook?' + new URLSearchParams({note:'curated:' + ref.note_id,
+      read.href = ref.published_source ? sourceOf(ref).url :
+        '#notebook?' + new URLSearchParams({note:'curated:' + ref.note_id,
           revision:ref.revision, sha256:ref.content_sha256});
-      }
       actions.append(read);
-      const candidateToggle = scheme.parameter_table && el('button', 'parameter-toggle', 'View parameters');
-      // The map's scoring snapshot is historical context, not navigation
-      // authority. Resolve actions against the shell's current catalogue.
-      const addReleaseActions = () => {
-        const releases = currentReleases();
-        const release = Array.isArray(releases) && releases.find(item => item.id === id && item.version != null);
-        if (!release) return;
-        const key = JSON.stringify([release.id, release.version, release.generation_admission]);
-        if (actions.dataset.release === key) return;
-        actions.dataset.release = key;
-        for (const action of actions.querySelectorAll('.challenge-action,.parameters-action')) action.remove();
-        const href = schemePath(release);
-        const locked = release.generation_admission?.reason === 'deployed_scheme';
-        const challenge = el(locked ? 'p' : 'a', 'challenge-action' + (locked ? ' challenge-policy' : ''), locked ? undefined : 'Open challenge');
-        if (locked) {
-          const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          icon.setAttribute('viewBox', '0 0 16 16'); icon.setAttribute('aria-hidden', 'true');
-          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          for (const [name, value] of Object.entries({d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':'1.4','stroke-linejoin':'round'})) path.setAttribute(name, value);
-          icon.append(path);
-          challenge.append(icon, el('span', '', 'Crucible does not host challenges for this scheme because it protects widely deployed systems.'));
-        } else challenge.href = schemePath(release, 'challenge') + '?view=challenge';
-        const parameters = el('a', 'parameters-action', 'View parameters');
-        parameters.href = href;
-        if (candidateToggle) candidateToggle.textContent = 'View candidate parameters';
-        if (offersChallenge(release)) actions.prepend(challenge);
-        actions.append(parameters);
-      };
-      card.append(actions);
-      if (candidateToggle) {
-        const profiles = scheme.parameter_table;
-        const section = el('section', 'map-parameters');
-        section.id = 'candidate-parameters-' + id;
-        section.hidden = true;
-        candidateToggle.type = 'button';
-        candidateToggle.setAttribute('aria-controls', section.id);
-        candidateToggle.setAttribute('aria-expanded', 'false');
-        candidateToggle.addEventListener('click', () => {
-          section.hidden = !section.hidden;
-          candidateToggle.setAttribute('aria-expanded', String(!section.hidden));
-        });
-        actions.append(candidateToggle);
-        section.append(el('h3', '', profiles.caption), el('p', '', profiles.description));
+      const supplement = el('div', 'map-supplement');
+      card.append(actions, supplement);
+      function candidateParameters(profiles) {
+        const section = el('details', 'map-parameters');
+        section.append(el('summary', 'parameter-toggle', 'View candidate parameters'),
+          el('p', '', profiles.description));
         const scroll = el('div', 'parameter-scroll');
         scroll.tabIndex = 0;
         scroll.setAttribute('role', 'region');
@@ -163,7 +133,55 @@
           body.append(row);
         }
         table.append(head, body);
-        scroll.append(table); section.append(scroll); card.append(section);
+        scroll.append(table); section.append(scroll);
+        return section;
+      }
+      function challengePolicy({reason, history_retained}) {
+        const policy = el('details', 'challenge-policy');
+        const summary = el('summary', '', history_retained ? 'Challenges paused' : 'Challenges unavailable');
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('viewBox', '0 0 16 16'); icon.setAttribute('aria-hidden', 'true');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        for (const [name, value] of Object.entries({d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':'1.4','stroke-linejoin':'round'})) path.setAttribute(name, value);
+        icon.append(path); summary.prepend(icon);
+        policy.append(summary, el('p', '', history_retained ?
+          'This scheme is used in deployed products. Past solves and points are preserved.' :
+          reason === 'deployed_scheme' ?
+          'Crucible does not offer challenges for schemes that protect widely deployed systems.' :
+          'New challenges are not enabled for this release.'));
+        return policy;
+      }
+      // A current overview supersedes candidate parameters, even on locked
+      // schemes. Wait for the catalogue before treating an entry as map-only.
+      const addReleaseActions = () => {
+        const releases = currentReleases();
+        if (!Array.isArray(releases) || (!availabilityKnown && !releases.length)) return;
+        const release = releases.find(item => item.id === id && item.version != null);
+        const key = JSON.stringify([release?.version, release?.generation_admission]);
+        if (actions.dataset.release === key) return;
+        actions.dataset.release = key;
+        const open = actions.querySelector('.scheme-action');
+        supplement.replaceChildren();
+        if (release) {
+          const link = open || el('a', 'scheme-action', 'Open scheme');
+          link.href = schemePath(release);
+          if (!open) actions.prepend(link);
+          if (!offersChallenge(release)) supplement.append(challengePolicy(release.generation_admission));
+        } else {
+          open?.remove();
+          if (scheme.parameter_table) supplement.append(candidateParameters(scheme.parameter_table));
+        }
+      };
+      if (notes) {
+        const section = el('details', 'map-review');
+        section.append(el('summary', '', 'Implementation notes'));
+        for (const ref of notes.references) {
+          const source = sourceOf(ref);
+          const link = el('a', '', source.title);
+          link.href = source.url;
+          section.append(link, el('p', '', source.scope));
+        }
+        card.append(section);
       }
       addReleaseActions();
       const related = new Map();
@@ -177,8 +195,7 @@
         for (const [otherId, relation] of related) {
           const other = schemes.get(otherId);
           const button = el('button','related-button'); button.type = 'button';
-          if (candidateToggle) button.append(el('strong','',other.name), el('span','',relation.explanation));
-          else button.textContent = other.name;
+          button.append(el('strong','',other.name), el('span','',relation.label));
           button.addEventListener('click',() => openScheme(other.id)); section.append(button);
         }
         card.append(section);
@@ -195,7 +212,7 @@
           if (current()) addReleaseActions();
         }).catch(() => {
           if (!current()) return;
-          const retry = el('button', 'map-links-retry', 'Retry challenge links'); retry.type = 'button';
+          const retry = el('button', 'map-links-retry', 'Retry scheme links'); retry.type = 'button';
           retry.addEventListener('click', refreshLinks); actions.append(retry);
         }).finally(() => { linksPending = false; });
       };

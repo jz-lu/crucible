@@ -1,4 +1,4 @@
-"""Participation locks preserve science and retire live attempts and recovery credit."""
+"""A reversible pause preserves old results. Explicit retirement hides them."""
 from copy import deepcopy
 from types import SimpleNamespace
 from uuid import uuid4
@@ -16,12 +16,16 @@ from crucible.security import token_hash
 from scripts.solve_teaching_frontier import recover
 from test_note_presentations import Actor, ORIGIN
 
-LOCKED = {'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'ml-kem', 'sntrup'}
+RETIRED = {'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'ml-kem', 'sntrup'}
+PAUSED = {'frodokem', 'hqc', 'classic-mceliece'}
+LOCKED = RETIRED | PAUSED
 PORTABLE = {'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'ml-kem', 'frodokem'}
 
 
 @pytest.mark.parametrize('production', [False, True])
-def test_exact_five_families_are_locked_including_archived_releases(production):
+def test_eight_families_locked_but_only_five_retired_including_archived_releases(production):
+    assert challenge_safety.retired_schemes() == RETIRED
+    assert challenge_safety.PAUSED_SCHEMES == PAUSED
     assert challenge_safety.LOCKED_SCHEMES == LOCKED
     for family in LOCKED:
         for version in ('current', 'archived'):
@@ -29,9 +33,10 @@ def test_exact_five_families_are_locked_including_archived_releases(production):
             manifest = {'scheme_id': family, 'version': version, 'educational': True}
             before = deepcopy(manifest)
             assert generation_admission(settings, manifest, current_version='current') == {
-                'admitted': False, 'reason': 'deployed_scheme'}
+                'admitted': False, 'reason': 'deployed_scheme',
+                **({'history_retained': True} if family in PAUSED else {})}
             assert manifest == before
-    for family in ('frodokem', 'hqc', 'classic-mceliece'):
+    for family in ('mr39',):
         assert not challenge_safety.locked(family)
         settings = SimpleNamespace(production=production, access_mode='beta', beta_releases=(family+'@current',))
         assert generation_admission(settings, {'scheme_id': family, 'version': 'current', 'educational': True},
@@ -84,17 +89,17 @@ def test_catalogue_retains_locked_definitions_and_both_clients_cannot_issue(safe
         assert entries.keys() == PORTABLE
         for family, row in entries.items():
             assert row['profiles']
-            assert row['generation_admission']['admitted'] is (family == 'frodokem')
+            assert row['generation_admission']['admitted'] is False
     for family in LOCKED & PORTABLE:
         adapter = registry.adapter_for(family)
         monkeypatch.setattr(adapter, 'generate', lambda *_: pytest.fail('Locked generator ran'))
         selected = selection(family)
         observation = actor.client.get('/api/challenges', params=selected)
         assert observation.status_code == 200, observation.text
-        assert observation.json()['generation_admission'] == {'admitted': False, 'reason': 'deployed_scheme'}
+        assert observation.json()['generation_admission'] == challenge_safety.admission(family)
         for response in (actor.post('/api/challenges', selected), agent.post('/api/challenges', json=selected)):
             assert response.status_code == 403
-            assert response.json()['detail'] == challenge_safety.MESSAGE
+            assert response.json()['detail'] == challenge_safety.message(family)
     with app.state.db.transaction() as session:
         assert session.scalar(select(func.count()).select_from(Challenge)) == 0
     assert app.state.generation_limiter.snapshot()['inflight'] == 0
@@ -153,14 +158,41 @@ def test_retired_receipts_leave_activity_points_and_reproduction(safety_app, mon
     assert next(row for row in index if row['id'] == 'teaching-dh-kem')['generation_admission']['reason'] == 'deployed_scheme'
 
 
-def test_frodo_first_level_remains_available(safety_app):
-    _, actor, _, _ = safety_app
+def test_pause_blocks_work_but_keeps_preexisting_frodo_solve_and_credit(safety_app, monkeypatch):
+    app, actor, _, now = safety_app
     selected = selection('frodokem')
-    response = actor.post('/api/challenges', selected)
-    assert response.status_code == 200, response.text
-    instance = response.json()['challenge']
-    assert instance['participation_locked'] is False
-    assert instance['profile_id'] == 'frodo-lwe-v3-tier-1'
-    package = actor.client.get(instance['download_url']).json()
-    assert package['challenge']['public']['parameters']['n'] == 8
-    assert package['scheme_manifest'] == registry.manifest_for(selected['profile_id'], 'frodokem', selected['scheme_version'])
+    with monkeypatch.context() as previous:
+        previous.setattr(challenge_safety, 'LOCKED_SCHEMES', frozenset(RETIRED))
+        response = actor.post('/api/challenges', selected)
+        assert response.status_code == 200, response.text
+        instance = response.json()['challenge']
+        assert instance['profile_id'] == 'frodo-lwe-v3-tier-1'
+        package = actor.client.get(instance['download_url']).json()
+        assert package['challenge']['public']['parameters']['n'] == 8
+        assert package['scheme_manifest'] == registry.manifest_for(
+            selected['profile_id'], 'frodokem', selected['scheme_version'])
+        method = actor.post('/api/methods', {'name': 'Fixture history', 'pseudocode': 'Recorded before pause.'})
+        identifier = str(uuid4())
+        with app.state.db.transaction(write=True) as session:
+            old = session.get(Challenge, instance['id'])
+            session.add(Submission(id=identifier, challenge_id=old.id, user_id=old.user_id,
+                method_id=method.json()['method']['id'], profile_id=old.profile_id, scheme_version=old.scheme_version,
+                round_id=old.round_id, idempotency_key=str(uuid4()), payload_mac='0' * 64, correct=True,
+                received_at=old.issued_at + 1, elapsed_seconds=1, compute={}))
+        now[0] += 2
+        earned = actor.client.get('/api/me/points').json()['account_points']['points']
+        assert earned > 0
+    assert actor.client.get('/api/me/points').json()['account_points']['points'] == earned
+    assert actor.client.get('/api/me/submissions').json()['submissions'][0]['id'] == identifier
+    assert actor.client.get('/api/submissions/' + identifier).status_code == 200
+    assert actor.client.get('/api/leaderboard', params=selected).status_code == 200
+    assert actor.client.get(instance['download_url']).status_code == 404
+    assert actor.client.get('/api/challenges', params=selected).json()['challenge'] is None
+    assert actor.post('/api/challenges', selected).status_code == 403
+    data = actor.client.get('/api/schemes').json()
+    entry = next(item for item in data['schemes'] if item['id'] == 'frodokem')
+    assert entry['recovered_profile_ids'] == [selected['profile_id']]
+    assert entry['generation_admission']['history_retained'] is True
+    assert all(item['id'] != 'frodokem' for item in data['recovery_scoring']['enrolled_releases'])
+    from scripts.retire_locked_challenges import FAMILIES
+    assert not FAMILIES & PAUSED

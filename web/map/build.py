@@ -75,6 +75,19 @@ def content_hash(revision):
     return hashlib.sha256(json.dumps(content, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
 
 
+def published_note(binding, scheme, sources):
+    """Resolve a member note only when its URL pins this exact revision."""
+    note_id, number, digest = binding.get('note_id'), binding.get('revision'), binding.get('content_sha256')
+    source = sources.get(binding.get('published_source'))
+    if (not isinstance(note_id, str) or not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', note_id)
+            or type(number) is not int or number < 1 or not isinstance(digest, str)
+            or not re.fullmatch('[0-9a-f]{64}', digest)
+            or not source or source['id'] not in scheme['sources']
+            or source['url'] != f'https://crucible.fail/#notebook?note={note_id}&revision={number}&sha256={digest}'):
+        raise ValueError('Published map description needs its exact notebook citation.')
+    return source
+
+
 def validate_notes(workspace, data):
     if workspace.get('format') != 'crucible-theory-local-v1' or workspace.get('views') != []:
         raise ValueError('Use the global notebook format; this map does not fabricate legacy views.')
@@ -124,13 +137,8 @@ def validate_notes(workspace, data):
         if 'published_source' in binding:
             # A manually selected hosted revision stays in the ordinary notebook.
             # The static map carries a citation and display metadata only.
-            source = sources.get(binding['published_source'])
-            note_id, number, digest = binding['note_id'], binding['revision'], binding['content_sha256']
-            if (not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', note_id)
-                    or type(number) is not int or number < 1 or not re.fullmatch('[0-9a-f]{64}', digest)
-                    or not source or source['id'] not in scheme['sources']
-                    or source['url'] != f'https://crucible.fail/#notebook?note={note_id}&revision={number}&sha256={digest}'):
-                raise ValueError('Published map description needs its exact notebook citation.')
+            source = published_note(binding, scheme, sources)
+            note_id, number = binding['note_id'], binding['revision']
             revisions[note_id, number] = {'title': source['title'], 'claim': source['scope'],
                                           'tags': [], 'conditions': ''}
             continue
@@ -193,6 +201,16 @@ def validate(data, workspace=None):
             raise ValueError('Descriptive content belongs in notes, not duplicated map records.')
         if scheme['origin'] not in {'literature', 'local_baseline'}:
             raise ValueError('Do not invent Crucible discoveries in the seed catalogue.')
+        if 'implementation_notes' in scheme:
+            notes = scheme['implementation_notes']
+            refs = notes.get('references', [])
+            proposal = notes.get('proposal', {})
+            if (not refs or not all(isinstance(handle, str) and re.fullmatch('[a-z0-9_]{3,32}', handle)
+                                    for handle in (proposal.get('proposer'), notes.get('author')))):
+                raise ValueError('Implementation notes need credited authors and published sources.')
+            by_id = {s['id']: s for s in data['sources']}
+            for ref in [proposal, *refs]:
+                published_note(ref, scheme, by_id)
         if 'parameter_table' in scheme:
             table = scheme['parameter_table']
             if (not table['caption'] or not table['description'] or not table['columns'] or not table['rows']

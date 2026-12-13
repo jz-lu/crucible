@@ -54,9 +54,8 @@ async function test(name, fn) {await fn(); console.log('PASS ' + name); passed++
   await test('scheme actions pin the current registered release rather than a map snapshot', async () => {
     const app = await boot(); app.open('frodokem');
     assert.deepEqual(app.actions().map(a => [a.textContent, a.href]), [
-      ['Open challenge','#challenge/frodokem/current%2F2?view=challenge'],
-      ['Read research note','#notebook?note=curated%3Afrodokem&revision=1&sha256='+'a'.repeat(64)],
-      ['View parameters','#scheme/frodokem/current%2F2']
+      ['Open scheme','#scheme/frodokem/current%2F2'],
+      ['Read research note','#notebook?note=curated%3Afrodokem&revision=1&sha256='+'a'.repeat(64)]
     ]);
     assert.equal(app.requests.some(request => request.url.pathname === '/api/protocol/assumptions'), false);
     assert.equal(app.requests.some(request => request.url.pathname.endsWith('/notes-data.js')), false,
@@ -66,21 +65,21 @@ async function test(name, fn) {await fn(); console.log('PASS ' + name); passed++
     const app = await boot(); app.open('literature-only');
     assert.deepEqual(app.actions().map(a => a.textContent), ['Read research note']);
   });
-  await test('Open challenge reaches the challenge tab and selects the next current profile without generating an instance', async () => {
+  await test('Open scheme uses the list overview without issuing a challenge', async () => {
     const app = await boot(); app.open('frodokem');
     const href = app.actions()[0].href;
     // The real map lives in a shadow tree; its data-view cannot be a shell tab.
     app.root.remove();
     await app.navigate(href);
-    assert.equal(app.location.hash, '#challenge/frodokem/current%2F2?profile=next-profile&view=challenge');
-    assert.equal(app.$('#overview-workspace').hidden, true);
-    assert.equal(app.$('#panel-challenge').hidden, false);
+    assert.equal(app.location.hash, '#scheme/frodokem/current%2F2');
+    assert.equal(app.$('#overview-workspace').hidden, false);
+    assert.equal(app.$('#workspace').hidden, true);
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
   await test('reopening a node follows catalogue changes without a new HTTP request', async () => {
     const app = await boot(); app.open('frodokem'); const count = app.requests.length;
     app.setReleases([{id:'frodokem', version:'next/3'}]); app.open('frodokem');
-    assert.equal(app.actions().at(-1).href, '#scheme/frodokem/next%2F3');
+    assert.equal(app.actions()[0].href, '#scheme/frodokem/next%2F3');
     app.setReleases([]); app.open('frodokem');
     assert.deepEqual(app.actions().map(a => a.textContent), ['Read research note']);
     assert.equal(app.requests.length, count);

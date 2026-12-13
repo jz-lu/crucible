@@ -130,9 +130,9 @@ def test_api_overview_preserves_archived_manifests_source_pins_and_byte_metrics_
             source = client.get(release["protocol"]["source_url"])
             assert source.status_code == 200
             assert hashlib.sha256(source.content).hexdigest() == adapter.IMPLEMENTATION_SHA256
-            # Retired challenge families suppress participation altogether;
-            # active families still report an explicit empty count.
-            assert release["participant_count"] == (None if challenge_safety.locked(release["id"]) else 0)
+            # Only retired families hide earlier participation. Paused
+            # families keep the count even if there are no previous solves.
+            assert release["participant_count"] == (None if release["id"] in challenge_safety.retired_schemes() else 0)
             assert release["recovered_profile_ids"] == []
             assert release["largest_recovered_profile_id"] is None
     with app.state.db.transaction() as session:

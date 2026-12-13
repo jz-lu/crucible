@@ -7,7 +7,7 @@ from . import challenge_safety
 
 def integrity_conditions():
     return (
-        Challenge.scheme_id.not_in(challenge_safety.LOCKED_SCHEMES),
+        Challenge.scheme_id.not_in(challenge_safety.retired_schemes()),
         Submission.user_id == Challenge.user_id,
         Submission.user_id == Method.user_id,
         Submission.profile_id == Challenge.profile_id,

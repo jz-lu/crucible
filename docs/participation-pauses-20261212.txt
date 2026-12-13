@@ -1,0 +1,23 @@
+Challenge participation on deployed schemes
+12 December 2026
+
+Pause issuance and submissions for every version of three families. Retain
+the scheme pages, resources, prior solves, score records and research notes.
+The pause follows public product use of the family. It makes no claim about
+which exact research parameters a product uses or about a security break.
+
+  Classic McEliece   Mullvad
+  https://mullvad.net/en/blog/quantum-resistant-tunnels-are-now-the-default-on-desktop
+  FrodoKEM           SSH NQX
+  https://www.ssh.com/products/nqx
+  HQC                hqChat
+  https://hqchat.app/
+
+The retired families remain a separate, fixed set. The retirement script
+does not apply to a pause. Do not run it as a rollout or rollback step.
+
+To resume a family after review, remove it from PAUSED_SCHEMES, update the
+policy fixtures and verify the exact release's generation admission before
+enabling it. Keep the retired set unchanged. No data migration is needed.
+The map filter for available challenges follows the current catalogue.
+MinRank is the featured challenge. CSIDH has a research entry only.

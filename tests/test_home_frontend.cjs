@@ -554,7 +554,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const empty=await boot({actor:user,hash:'#home?guide=challenge',hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:[]}):undefined});
   assert.equal(empty.$('#live-guide-title').textContent,'No challenges available.');assert.equal(empty.requests.some(r=>r.options.method==='POST'),false);
  });
- await test('home ranks real point totals and the featured challenge remains Frodo across weeks',async()=>{
+ await test('home ranks real point totals and uses Frodo when MinRank is absent',async()=>{
   const rows=[{id:'low',title:'Low',status:'open',reward_points:100},{id:'high',title:'High',status:'open',reward_points:500},{id:'middle',title:'Middle',status:'frozen',reward_points:300}];
   const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/bounties'?envelope({bounties:rows}):undefined});
   assert.deepEqual(app.$('#home-bounty-list').querySelectorAll('h3').map(item=>item.textContent),['High','Middle','Low']);
@@ -563,6 +563,21 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   const monday=Date.UTC(2026,10,23)/1000;
   assert.equal(app.sandbox.featuredHomeScheme(monday).id,app.sandbox.featuredHomeScheme(monday+6*86400).id);
   assert.equal(app.sandbox.featuredHomeScheme(monday+7*86400).id,'frodokem');
+  assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
+ });
+ await test('both weekly cards feature the next MinRank level and skip locked releases',async()=>{
+  const mr39={...schemes[0],id:'mr39',version:'mr39-ladder-v1',name:'MinRank (MR39)',largest_recovered_profile_id:'p1',recovered_profile_ids:['p1']};
+  const app=await boot({actor:user,hook:(url,options,envelope)=>url.pathname==='/api/schemes'?envelope({schemes:structuredClone([...schemes,mr39])}):undefined});
+  for(const [hash,selector] of [['#home','.home-weekly-card'],['#challenge','.catalogue-weekly-card']]){
+   await app.navigate(hash);await flush();
+   const card=app.$(selector);
+   assert.equal(card.dataset.weeklyScheme,'mr39');
+   assert.equal(card.href,'#challenge/mr39/mr39-ladder-v1?profile=p2&view=challenge');
+  }
+  vm.runInContext('state.schemes.find(s=>s.id==="mr39").generation_admission={admitted:false,reason:"release_not_admitted"}',app.sandbox);
+  assert.equal(app.sandbox.featuredHomeScheme().id,'frodokem');
+  vm.runInContext('state.schemes.find(s=>s.id==="frodokem").generation_admission={admitted:false,reason:"deployed_scheme"}',app.sandbox);
+  assert.equal(app.sandbox.featuredHomeScheme(),null);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
  });
  await test('a failed bounty read leaves the challenge usable and offers a real retry',async()=>{

@@ -94,7 +94,7 @@ def enrollment_profiles(release):
 
 
 def eligible_record(scheme_id, version, profile_id, tier):
-    if challenge_safety.locked(scheme_id):
+    if scheme_id in challenge_safety.retired_schemes():
         return False
     release = enrolled_release(scheme_id, version)
     if release is None or type(tier) is not int:
@@ -136,7 +136,7 @@ def correct_receipts(user_ids=None):
              .join(Challenge, Challenge.id == Submission.challenge_id)
              .join(Method, Method.id == Submission.method_id)
              .where(Submission.correct.is_(True), Challenge.correctness_passed.is_(True),
-                    Challenge.scheme_id.not_in(challenge_safety.LOCKED_SCHEMES),
+                    Challenge.scheme_id.not_in(challenge_safety.retired_schemes()),
                     Submission.user_id == Challenge.user_id,
                     Submission.user_id == Method.user_id,
                     Submission.profile_id == Challenge.profile_id,

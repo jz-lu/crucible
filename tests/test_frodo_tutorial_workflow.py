@@ -20,7 +20,11 @@ SAGE = shutil.which('sage')
 
 @pytest.mark.skipif(SAGE is None, reason='This public-input reference solver requires SageMath')
 @pytest.mark.parametrize('trial', range(3))
-def test_first_frodo_challenge_through_the_cli_packet(safety_app, tmp_path, trial):
+def test_first_frodo_challenge_through_the_cli_packet(safety_app, tmp_path, trial, monkeypatch):
+    # This checks a historical tutorial on a disposable, pre-pause catalogue.
+    # Real browser and CLI participation locks are covered in test_challenge_safety.
+    from crucible import challenge_safety
+    monkeypatch.setattr(challenge_safety, 'LOCKED_SCHEMES', challenge_safety.RETIRED_SCHEMES)
     app, actor, _, _ = safety_app
     with TestClient(app, base_url=ORIGIN) as anonymous:
         class Client:

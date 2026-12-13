@@ -52,7 +52,19 @@ for (const available of [[],['hqc'],['classic-mceliece'],['hqc','classic-mceliec
   assert.ok(candidate.y >= Math.max(...original.positions.map(p => p.y)) + 40);
   assert.ok(candidate.y <= layout.height - 13);
 }
-assert.equal($('#map-count').textContent, '9 KEMs');
+assert.equal($('#map-count').textContent, '10 KEMs');
+$('[data-scheme="csidh-kem"]').click();
+const csidhCard = $('#mobile-inspector');
+assert.match(csidhCard.querySelector('.map-credits').textContent,/Proposed by christine.*Reference code by jzlu/);
+assert.equal(csidhCard.querySelector('.scheme-action'),null);
+assert.equal(csidhCard.querySelector('.parameter-toggle').textContent,'View candidate parameters');
+const csidhPin = sandbox.CRUCIBLE_LANDSCAPE.schemes.find(s=>s.id==='csidh-kem').note_ref;
+assert.equal(csidhCard.querySelector('.detail-actions').querySelector('a').href,'#notebook?'+new URLSearchParams({note:'curated:research-csidh-kem',revision:1,sha256:csidhPin.content_sha256}));
+assert.equal(csidhCard.querySelector('.map-credits').querySelector('a').href,'https://crucible.fail/#notebook?note=1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=2dd2a4f68608575a3891ac79d19faf115aa0b26111e21070168d9285cbd97434');
+assert.equal(csidhCard.querySelector('.map-review').querySelectorAll('a').length,2);
+assert.equal(csidhCard.querySelector('tbody').querySelectorAll('tr').length,10);
+assert.match(csidhCard.querySelector('.related-button').textContent,/Acting on curves or on points/);
+$('#close-details').click();
 $('[data-scheme="mr39"]').click();
 const mr39Card = $('#mobile-inspector');
 const mr39Links = mr39Card.querySelectorAll('a');
@@ -75,9 +87,9 @@ assert.equal(scrolls.at(-1).top,476);assert.equal(scrolls.at(-1).behavior,'insta
 $('[data-scheme="ml-kem"]').click();
 assert.equal($('#mobile-details').open, true);
 assert.deepEqual(Array.from($('#mobile-inspector').querySelector('.detail-actions').querySelectorAll('a'), n => n.textContent),
-  ['Open challenge', 'Read research note', 'View parameters']);
-assert.equal($('#mobile-inspector').querySelector('.challenge-action').href, '#challenge/ml-kem/registered-current?view=challenge');
-assert.equal($('#mobile-inspector').querySelector('.detail-actions').querySelectorAll('a').at(-1).href, '#scheme/ml-kem/registered-current');
+  ['Open scheme', 'Read research note']);
+assert.equal($('#mobile-inspector').querySelector('.scheme-action').href, '#scheme/ml-kem/registered-current');
+assert.equal($('#mobile-inspector').querySelector('.parameter-toggle'),null);
 assert.equal($('#mobile-inspector').querySelectorAll('details').length, 0);
 assert.equal($('#mobile-inspector').querySelectorAll('.detail-section').length, 0);
 const noteLink=Array.from($('#mobile-inspector').querySelectorAll('a')).find(link => link.textContent === 'Read research note');
@@ -125,7 +137,7 @@ console.log('PASS historical note bookmarks use the ordinary reader without down
   linked.show();$('[data-scheme="ml-kem"]').click();await new Promise(setImmediate);
   const readLink=$('#mobile-inspector').querySelector('a');readLink.focus();
   releases=[{id:'ml-kem',version:'current-live'}];linkRead.resolve();await new Promise(setImmediate);
-  assert.equal($('#mobile-inspector').querySelector('.challenge-action').href,'#challenge/ml-kem/current-live?view=challenge');
+  assert.equal($('#mobile-inspector').querySelector('.scheme-action').href,'#scheme/ml-kem/current-live');
   assert.equal(document.activeElement,readLink,'Updating links keeps the focused research-note link');
   releases=[];$('[data-scheme="ml-kem"]').click();await new Promise(setImmediate);
   linkRead.reject(new Error('Unavailable'));await new Promise(setImmediate);
@@ -134,18 +146,28 @@ console.log('PASS historical note bookmarks use the ordinary reader without down
   linked.hide();
   releases=[{id:'ml-kem',version:'late-live'}];linkRead.resolve();await new Promise(setImmediate);
   assert.equal($('#mobile-details').open,false,'Late metadata cannot reopen a map left for the note reader');
-  assert.equal($('#mobile-inspector').querySelector('.challenge-action'),null);
+  assert.equal($('#mobile-inspector').querySelector('.scheme-action'),null);
   linked.show();
   for (const admitted of [true, false]) {
     releases = [{id:'mr39', version:'mr39-ladder-v1', generation_admission:{
       admitted, reason:admitted ? null : 'release_not_admitted'}}];
     $('[data-scheme="mr39"]').click(); await new Promise(setImmediate);
     linkRead.resolve(); await new Promise(setImmediate);
-    const action = $('#mobile-inspector').querySelector('.challenge-action');
-    assert.equal(action?.href, admitted ? '#challenge/mr39/mr39-ladder-v1?view=challenge' : undefined);
-    assert.equal($('#mobile-inspector').querySelector('.parameters-action').href, '#scheme/mr39/mr39-ladder-v1');
+    const action = $('#mobile-inspector').querySelector('.scheme-action');
+    assert.equal(action.href,'#scheme/mr39/mr39-ladder-v1');
+    assert.equal($('#mobile-inspector').querySelector('.map-parameters'),null);
+    assert.equal(Boolean($('#mobile-inspector').querySelector('.challenge-policy')), !admitted);
+    assert.equal($('[data-scheme="mr39"]').classList.contains('has-challenge'), admitted);
     $('#close-details').click();
   }
+  // A release can arrive while the user is reading a map-only card.
+  releases=[]; $('[data-scheme="csidh-kem"]').click(); await new Promise(setImmediate);
+  assert.ok($('#mobile-inspector').querySelector('.parameter-toggle'));
+  releases=[{id:'csidh-kem', version:'future'}]; linkRead.resolve(); await new Promise(setImmediate);
+  assert.equal($('#mobile-inspector').querySelector('.scheme-action').href,'#scheme/csidh-kem/future');
+  assert.equal($('#mobile-inspector').querySelector('.map-parameters'),null);
+  assert.equal($('#mobile-inspector').querySelector('.parameter-toggle'),null);
+  assert.ok($('#mobile-inspector').querySelector('.map-review'));
   linked.destroy();
   console.log('PASS small map-link reads preserve focus, retry once, and cannot replace a later popup');
   const map = $('#landscape');

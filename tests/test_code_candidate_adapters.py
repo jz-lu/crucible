@@ -160,18 +160,17 @@ def test_code_adoption_preserves_old_releases_and_exact_hqc_exception_scope():
 
 
 @pytest.mark.parametrize('production', [False, True])
-def test_code_beta_issuance_is_exact_and_does_not_reopen_archived_releases(production, monkeypatch):
+def test_code_admission_is_paused_even_for_allowlisted_and_archived_releases(production, monkeypatch):
     from types import SimpleNamespace
     from crucible.app import generation_admission
     from crucible.config import approved_beta_releases
     from crucible import registry, challenge_safety
     settings = SimpleNamespace(production=production, access_mode='beta',
                                beta_releases=approved_beta_releases())
-    assert challenge_safety.LOCKED_SCHEMES == {
-        'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'ml-kem', 'sntrup'}
+    assert {'classic-mceliece', 'hqc'} <= challenge_safety.PAUSED_SCHEMES
     for manifest in [*mc.manifests(), *hqc.manifests()]:
         assert generation_admission(settings, manifest, current_version=registry.CURRENT[manifest['scheme_id']]) == {
-            'admitted': True, 'reason': None}
+            'admitted': False, 'reason': 'deployed_scheme', 'history_retained': True}
     for scheme, version in [('classic-mceliece', 'length-research-v1'), ('hqc', 'modeled-research-v3')]:
         adapter = registry.adapter_for(scheme, version)
         def no_native_manifest():
@@ -179,4 +178,4 @@ def test_code_beta_issuance_is_exact_and_does_not_reopen_archived_releases(produ
         monkeypatch.setattr(adapter, 'manifests', no_native_manifest)
         identity = {'scheme_id': adapter.SCHEME_ID, 'version': adapter.SCHEME_VERSION}
         assert generation_admission(settings, identity, current_version=registry.CURRENT[scheme]) == {
-            'admitted': False, 'reason': 'archived_release'}
+            'admitted': False, 'reason': 'deployed_scheme', 'history_retained': True}

@@ -12,7 +12,7 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   // narrow widths. Start the hover assertions with the pointer off the map.
   await page.mouse.move(0,0);
   const board=page.locator('.region-board'); await expect(board).toBeVisible();
-  await expect(board.locator('[data-scheme]')).toHaveCount(9);
+  await expect(board.locator('[data-scheme]')).toHaveCount(10);
   for (const id of ['saber','ntru','ntrulpr','bike','rqc'])
     await expect(board.locator('[data-scheme="'+id+'"]')).toHaveCount(0);
   await expect(page.locator('[data-nb="notes-title"]')).toHaveText('All schemes (map)');
@@ -46,7 +46,7 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await page.locator('#search').focus();await streamlined.focus();
   await expect(fullName).toBeVisible();
   await page.keyboard.press('Escape');await expect(fullName).toBeHidden();
-  for(const query of ['sntrup','Streamlined NTRU Prime','Hamming Quasi-Cyclic']){
+  for(const query of ['sntrup','Streamlined NTRU Prime','Hamming Quasi-Cyclic','CSIDH','isogeny','CSSDH']){
     await page.locator('#search').fill(query);
     await expect(page.locator('#map-count')).toHaveText('1 KEM');
   }
@@ -67,8 +67,9 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await mr39.click();
   const details = page.locator('#mobile-details');
   const parameters = details.getByRole('table', {name:'Candidate parameter sets'});
-  const toggle = details.getByRole('button', {name:'View parameters', exact:true});
-  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  const toggle = details.locator('.parameter-toggle');
+  await expect(toggle).toHaveText('View candidate parameters');
+  await expect(details.locator('.map-parameters')).not.toHaveAttribute('open');
   await expect(parameters).toBeHidden();
   const related = details.getByRole('heading', {name:'Related schemes'});
   const actionsBox = await details.locator('.detail-actions').boundingBox();
@@ -77,22 +78,22 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   expect((await details.locator('.related-button').boundingBox()).y - relatedBox.y - relatedBox.height).toBeGreaterThanOrEqual(8);
   await toggle.focus();
   await page.keyboard.press('Enter');
-  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await expect(details.locator('.map-parameters')).toHaveAttribute('open','');
   await expect(parameters.locator('tbody tr')).toHaveCount(10);
   await expect(parameters.locator('tbody tr').last().locator('td')).toHaveText(['81','3201','3360','2','16420','15803']);
-  await expect(details.locator('.challenge-action')).toHaveCount(0);
+  await expect(details.locator('.scheme-action')).toHaveCount(0);
   expect(await details.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
   await page.keyboard.press('Space');
   await expect(parameters).toBeHidden();
   await expect(board.locator('.connection-line[data-from="mr39"][data-to="hqc"]')).toHaveCount(1);
-  const hqcComparison = details.locator('.related-button').filter({hasText:'HQC measures'});
-  await expect(hqcComparison).toContainText('binary matrix rank');
+  const hqcComparison = details.locator('.related-button').filter({hasText:'Hamming Quasi-Cyclic'});
+  await expect(hqcComparison).toContainText('Rank weight and Hamming weight');
   await hqcComparison.click();
   await expect(details.locator('.detail-card h2')).toHaveText('Hamming Quasi-Cyclic');
-  await expect(details.locator('.related-button')).toHaveText(['Classic McEliece']);
+  await expect(details.locator('.related-button strong')).toHaveText(['Classic McEliece']);
   await page.keyboard.press('Escape');
   await mr39.click();
-  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(details.locator('.map-parameters')).not.toHaveAttribute('open');
   await page.keyboard.press('Escape');
   const overflowing=await board.evaluate(element=>{
     const outside=[];
@@ -125,13 +126,60 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await page.locator('#challenges-only').click();
   await expect(board.locator('.region-point:visible')).toHaveCount(current.length);
   await expect(mr39).toBeHidden();
+  await expect(board.locator('[data-scheme="csidh-kem"]')).toBeHidden();
   await page.locator('#show-connections').click();
   await expect(page.locator('#show-connections')).toHaveAttribute('aria-pressed','false');
   await expect(board).not.toHaveClass(/show-connections/);
   const point=board.locator('[data-scheme="ml-kem"]'); await point.focus();await page.keyboard.press('Enter');
   await expect(page.locator('#mobile-details')).toBeVisible();
-  await expect(page.locator('#mobile-details .challenge-action')).toHaveAttribute('href','#challenge/ml-kem/synthetic-current?view=challenge');
+  await expect(page.locator('#mobile-details .scheme-action')).toHaveAttribute('href','#scheme/ml-kem/synthetic-current');
   await page.keyboard.press('Escape');await expect(point).toBeFocused();
+});
+
+for (const width of [1440, 390, 320]) test('CSIDH map citations, parameters and keyboard at '+width+'px', async ({page}, testInfo) => {
+  await page.setViewportSize({width,height:width > 600 ? 940 : 820});
+  await page.goto('/#challenge?view=map'); await signIn(page,'alice',{navigate:false});
+  const point = page.locator('.region-board [data-scheme="csidh-kem"]');
+  await expect(point).toBeVisible();
+  await expect(point).not.toHaveClass(/has-challenge/);
+  await point.focus(); await page.keyboard.press('Enter');
+  const details = page.locator('#mobile-details');
+  await expect(details.locator('.detail-card h2')).toHaveText('CSIDH-KEM');
+  await expect(details.locator('.map-credits')).toContainText('Proposed by christine');
+  await expect(details.locator('.map-credits')).toContainText('Reference code by jzlu');
+  await expect(details.locator('.scheme-action,.challenge-policy')).toHaveCount(0);
+  const read = details.getByRole('link',{name:'Read research note'});
+  await expect(read).toHaveAttribute('href',/^#notebook\?note=curated%3Aresearch-csidh-kem&revision=1&sha256=[a-f0-9]{64}$/);
+  await expect(details.getByRole('link',{name:'christine'})).toHaveAttribute('href',/1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=[a-f0-9]{64}$/);
+  await page.screenshot({path:testInfo.outputPath('csidh-card.png')});
+  await expect(details.locator('.parameter-toggle')).toHaveText('View candidate parameters');
+  await expect(details.getByText('View parameters', {exact:true})).toHaveCount(0);
+  await details.locator('.parameter-toggle').click();
+  const rows=details.getByRole('table',{name:'Proposed parameter sets'}).locator('tbody tr');
+  await expect(rows).toHaveCount(10);
+  await expect(rows.first().locator('td')).toHaveText(['11','44','6','6']);
+  await expect(rows.last().locator('td')).toHaveText(['74','511','64','64']);
+  await page.screenshot({path:testInfo.outputPath('csidh-parameters.png')});
+  await details.locator('.parameter-toggle').click();
+  await details.locator('.map-review summary').click();
+  const refs=details.locator('.map-review a');
+  await expect(refs).toHaveCount(2);
+  await expect(refs.first()).toHaveAttribute('href', /6e79f9a7-9669-48da-b1f5-4a5ddb1e8a09&revision=2&sha256=[a-f0-9]{64}$/);
+  await expect(refs.last()).toHaveAttribute('href', /49606b55-8b8b-4b2f-9cdf-cb6856c8869f&revision=4&sha256=[a-f0-9]{64}$/);
+  expect(await details.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath('csidh-notes.png')});
+  await details.locator('.related-button').click();
+  await expect(details.locator('.detail-card h2')).not.toHaveText('CSIDH-KEM');
+  await page.keyboard.press('Escape'); await expect(point).toBeFocused();
+  await point.click(); await read.click();
+  const reader = page.locator('[data-nb="full"]');
+  await expect(reader.locator('.nb-full-title')).toHaveText('CSIDH-KEM');
+  await expect(reader.locator('#nb-readable-view')).toContainText('How two people reach the same curve');
+  await expect(reader.locator('#nb-readable-view')).toContainText('What an observer would need to do');
+  await expect(reader.locator('#nb-readable-view .katex-display').first()).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await reader.getByRole('button',{name:'Research details',exact:true}).click();
+  await expect(reader).toContainText('The two coefficients');
 });
 
 for (const width of [1440, 390, 320]) test('All schemes map entry explains its scope at '+width+'px', async ({page}) => {
