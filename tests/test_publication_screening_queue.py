@@ -13,7 +13,7 @@ from crucible.publication_screening_jobs import digest
 from crucible.publication_screening_models import ScreeningAttempt, ScreeningControl, ScreeningJob
 from test_notebook import Actor, approve, content, create, publication_body, revise
 from test_notebook_agents import agent
-from test_publication_screening_integration import (screened, configure, request, run,
+from test_publication_screening_integration import (screened, configure, request, run, publication,
                                                    SyntheticProvider)
 
 
@@ -160,6 +160,124 @@ def pages(system, kind, limit):
     pytest.fail('Queue cursor did not terminate')
 
 
+@pytest.mark.parametrize("method", ["human", "automatic"])
+def test_newer_public_revision_retires_old_alert_without_releasing_it(screened, method):
+    first = flagged(screened, title='First alert')
+    old = flagged(screened, title='Superseded alert', body='PRIVATE_OLD_REVIEW_ONLY')
+    last = flagged(screened, title='Last alert')
+    new = revise(screened.owner, old, content(title='Replacement', body='PUBLIC_REPLACEMENT'))
+    path = f'/api/notebook/notes/{old["id"]}'
+    # Private edits and still-pending publication attempts cannot mask a concern.
+    assert [item['id'] for item in pages(screened, 'flagged', 1)] == [first['id'], old['id'], last['id']]
+    assert request(screened.owner, new).status_code == 200
+    assert queue(screened, 'attention', q='Superseded').json()['notes']
+    if method == 'automatic':
+        assert run(screened, SyntheticProvider())['status'] == 'published'
+    else:
+        approve(screened.reviewer, new)
+
+    for kind in ('attention', 'all', 'flagged'):
+        assert [item['id'] for item in pages(screened, kind, 1)] == [first['id'], last['id']]
+        assert queue(screened, kind, q='Superseded').json()['notes'] == []
+    assert queue(screened, 'unflagged').json()['notes'] == []
+    assert screened.reviewer.client.get('/api/notebook/review-queue',
+        params={'q': 'Superseded'}).json()['notes'] == []
+    assert [(row['id'], row['revision']) for row in pages(screened, 'published', 1)] == [(new['id'], 2)]
+    exact = screened.reviewer.client.get(path + '?revision=1').json()['note']
+    old_read = next(row for row in exact['revisions'] if row['revision'] == 1)
+    assert old_read['publication_status'] == 'submitted'
+    assert old_read['content']['body'] == 'PRIVATE_OLD_REVIEW_ONLY'
+    assert old_read['publication']['screening']['reviewer']['concerns']
+    assert exact['shared_revision']['revision'] == 2
+    public = screened.reader.client.get(path)
+    assert 'PUBLIC_REPLACEMENT' in public.text and 'PRIVATE_OLD_REVIEW_ONLY' not in public.text
+    assert 'PRIVATE_OLD_REVIEW_ONLY' not in screened.reader.client.get(path + '?revision=1').text
+
+    # If public visibility is lost, the old, undecided request needs review again.
+    from test_notebook_moderation import withdraw
+    assert withdraw(screened.reviewer, new).status_code == 200
+    assert [row['revision'] for row in queue(screened, 'attention', q='Superseded').json()['notes']] == [1]
+
+
+@pytest.mark.parametrize("when", ["before", "prepared", "during_pass", "during_return"])
+def test_superseded_request_cannot_be_sent_or_decided_by_worker(screened, monkeypatch, when):
+    from crucible import publication_screening_worker as worker
+    configure(screened)
+    old = submitted(screened, title="Old submission", body="NEVER_SHARE_THIS_OLD_BODY")
+    screened.now[0] += 1
+    new = revise(screened.owner, old, content(title="Published replacement"))
+    assert request(screened.owner, new).status_code == 200
+    def publish_new():
+        approve(screened.reviewer, new)
+    if when == "before":
+        publish_new()
+    if when == "prepared":
+        prepare = worker.prepare_input
+        def intercept(*args, **kwargs):
+            result = prepare(*args, **kwargs)
+            publish_new()
+            return result
+        monkeypatch.setattr(worker, "prepare_input", intercept)
+    during = when.startswith("during")
+    provider = SyntheticProvider(flagged=when == "during_return", callback=publish_new if during else None)
+    result = run(screened, provider)
+    assert len(provider.inputs) == int(during)
+    assert result["status"] == ("superseded" if during else "human_review")
+    if not during:
+        assert result["error_code"] == "publication_unavailable"
+    assert publication(screened, old)["decision"] is None
+    assert publication(screened, new)["decision"] == "approved"
+    assert pages(screened, "all", 1) == []
+    path = f'/api/notebook/notes/{old["id"]}?revision=1'
+    response = screened.reader.client.get(path)
+    assert response.status_code == 404 and "NEVER_SHARE_THIS_OLD_BODY" not in response.text
+
+
+def test_superseded_human_decisions_drafts_and_replays(screened):
+    from test_notebook_moderation import withdraw
+    configure(screened)
+    old = submitted(screened, title="Old request")
+    base = f'/api/notebook/notes/{old["id"]}'
+    reviewer = screened.reviewer
+    draft = publication_body(old, expected_version=0, requested_at=publication(screened, old)["requested_at"],
+                             decision=None, reason="Draft.", flag_author=False, flag_reason="")
+    def put(body):
+        return reviewer.client.put(base + "/publication-review-draft", json=body,
+            headers={"Origin":"http://testserver", "X-CSRF-Token":reviewer.csrf})
+    assert put(draft).status_code == 200
+    new = revise(screened.owner, old, content(title="Replacement"))
+    assert request(screened.owner, new).status_code == 200
+    approve(reviewer, new)
+    assert put(draft).status_code == 200
+    assert put({**draft, "expected_version":1, "idempotency_key":str(uuid4())}).status_code == 409
+    for decision in ("approved", "declined", "changes_requested"):
+        attempted = reviewer.post(base + "/publication-reviews",
+            publication_body(old, decision=decision, reason="Stale review."))
+        assert attempted.status_code == 409 and "newer revision" in attempted.text
+    assert publication(screened, old)["decision"] is None
+    assert withdraw(reviewer, new).status_code == 200
+    body = publication_body(old, decision="approved", reason="Rechecked after withdrawal.")
+    assert reviewer.post(base + "/publication-reviews", body).status_code == 200
+    latest = revise(screened.owner, new, content(title="Current revision"))
+    assert request(screened.owner, latest).status_code == 200
+    approve(reviewer, latest)
+    assert reviewer.post(base + "/publication-reviews", body).status_code == 200
+
+
+def test_unflagged_earlier_request_disappears_only_with_valid_publication(screened):
+    old = submitted(screened, title='First pending')
+    new = revise(screened.owner, old, content(title='New draft'))
+    assert request(screened.owner, new).status_code == 200
+    assert {row['revision'] for row in pages(screened, 'unflagged', 1)} == {1, 2}
+    approve(screened.reviewer, new)
+    assert pages(screened, 'unflagged', 1) == []
+    assert pages(screened, 'all', 1) == []
+    # A later undecided request is live even when an earlier version is public.
+    latest = revise(screened.owner, new, content(title='Third version'))
+    assert request(screened.owner, latest).status_code == 200
+    assert [row['revision'] for row in pages(screened, 'unflagged', 1)] == [3]
+
+
 def test_filter_precedes_keyset_pagination_and_keeps_operational_failures_ordinary(screened):
     configure(screened)
     flags = [flagged(screened, title=f'Flag {number}') for number in range(5)]
@@ -297,7 +415,7 @@ def test_ineligible_worker_state_never_leaks_category_claims_into_ordinary_queue
     assert small['categories'] == [] and small['concern_count'] == 0
 
 
-@pytest.mark.parametrize('damage', ['result_digest', 'policy_digest', 'input_format', 'input_digest',
+@pytest.mark.parametrize('damage', ['result_digest', 'policy_digest', 'input_format', 'format_mismatch', 'input_digest',
                                     'category', 'excess', 'prose', 'field', 'line_type'])
 def test_damaged_summary_keeps_pending_triage_without_category_claims(screened, damage):
     configure(screened)
@@ -309,6 +427,7 @@ def test_damaged_summary_keeps_pending_triage_without_category_claims(screened, 
         if damage == 'policy_digest':
             job.policy = {**job.policy, 'extra': 'damaged'}
         if damage == 'input_format': value['input_format_version'] = 'unknown'
+        if damage == 'format_mismatch': value['input_format_version'] = 'crucible-publication-screen-input-v1'
         if damage == 'input_digest': value['input_sha256'] = 'invalid'
         if damage == 'category': value['concerns'][0]['category'] = 'MODEL_CONTROLLED_LABEL'
         if damage == 'excess': value['concerns'] *= 5
@@ -341,6 +460,40 @@ def test_summary_digest_checks_do_not_claim_to_recompute_the_input(screened):
     assert findings['concerns'] == [] and 'could not be verified' in findings['unavailable']
 
 
+def test_v1_pending_finding_stays_readable_on_v2_without_rescreening(screened, monkeypatch):
+    from crucible import publication_screening_worker as worker
+    from crucible.publication_screening_policy import LEGACY_INPUT_FORMAT_VERSION, reconstruct_input
+
+    prior = replace(worker.policy_for(screened.app.state.settings),
+        input_format_version=LEGACY_INPUT_FORMAT_VERSION, policy_version='crucible-publication-screen-v3',
+        prompt_sha256='8df94fca677c33bf2b1a680ac9d149303df9ec9672667a7c49739748cff10c62')
+
+    def historical_input(content, **kwargs):
+        graph = reconstruct_input(content, input_format_version=prior.input_format_version)
+        return replace(graph, policy_version=prior.policy_version, prompt_sha256=prior.prompt_sha256,
+                       input_budget_units=25000)
+
+    # Exercise the complete old queue/write path with synthetic evidence only.
+    with monkeypatch.context() as patch:
+        patch.setattr(worker, 'policy_for', lambda settings: prior)
+        patch.setattr(worker, 'prepare_input', historical_input)
+        configure(screened)
+        saved = flagged(screened, body='Synthetic old publication.\r\n' * 33)
+
+    configure(screened)
+    row, = queue(screened).json()['notes']
+    info = row['revisions'][0]['publication']['screening']
+    assert info['verification'] == 'summary_only'
+    assert info['categories'][0]['code'] == 'privacy_or_credentials'
+    detail = screened.reviewer.client.get(f'/api/notebook/notes/{saved["id"]}?revision=1').json()
+    findings = detail['note']['revisions'][0]['publication']['screening']['reviewer']
+    assert findings['concerns'][0]['field_label'] == 'Body'
+    assert 'unavailable' not in findings
+    with screened.app.state.db.transaction() as session:
+        assert job_for(session, saved).policy_id == prior.id
+        assert len(session.scalars(select(ScreeningAttempt)).all()) == 1
+
+
 def test_limitations_and_categories_are_fixed_bounded_counts(screened):
     configure(screened)
     saved = flagged(screened)
@@ -357,7 +510,7 @@ def test_limitations_and_categories_are_fixed_bounded_counts(screened):
     assert small['reason_code'] == 'model_concerns_and_limitations'
     assert small['categories'] == [
         {'code': 'privacy_or_credentials', 'label': 'Privacy or credentials', 'count': 2},
-        {'code': 'deceptive_content', 'label': 'Deceptive content', 'count': 1}]
+        {'code': 'deceptive_content', 'label': 'Possible deceptive content', 'count': 1}]
     assert small['concern_count'] == 3 and small['limitation_count'] == 1
     assert 'MODEL_PRIVATE_LIMITATION' not in response.text
     with screened.app.state.db.transaction(write=True) as session:

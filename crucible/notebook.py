@@ -1953,6 +1953,15 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             # Queue visibility includes the reviewer's own pending requests.
             # note_data and the decision endpoint independently enforce self-review policy.
             reviewed = screening in {"reviewed", "returned", "published"}
+            if not reviewed:
+                # Later drafts, requests and returns do not settle pending work.
+                # The same visibility predicate as the public reader also checks
+                # automated receipts, withdrawals and moderation. Keep the old
+                # request and its exact, authorized receipt intact. Filter before
+                # tag matching, ordering and pagination in every pending view.
+                query = query.where(~publication_screening.newer_public_clause(
+                    NotebookRevision.note_id, NotebookRevision.revision,
+                    allow_development=not settings.production and settings.allow_self_review))
             order_time = func.coalesce(NotebookPublication.reviewed_at, NotebookPublication.requested_at) if reviewed else NotebookPublication.requested_at
             if after:
                 anchor = session.get(NotebookPublication, after, options=[
@@ -2072,6 +2081,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(409, "The review must name the submitted revision's exact content hash.")
                 if publication.decision is not None:
                     raise HTTPException(409, "This revision already has a publication decision. Review a newly submitted revision instead.")
+                if publication_screening.superseded(session, target, settings):
+                    raise HTTPException(409, "A newer revision is already published. Refresh the review queue.")
                 if body.decision == 'approved':
                     from .notebook_link_policy import validate
                     validate(session, settings, target.content, author_id=note.author_id)

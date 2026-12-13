@@ -3,27 +3,19 @@ PUBLICATION SCREENING — OPERATOR GUIDE
 
 CURRENT STATE
 
-The input-admission update retains the v3 safety prompt and input-v1 exact field
-graph. Its policy identity pins the input-admission method
-utf8-bound-or-responses-count-v1. See publication-screening-input-limits.txt for
-the bounded real-provider evaluation. No schema, hosting secret or environment
-change is needed. Deploy through the normal tested-image release, verify the
-serving source, then explicitly configure the new policy with the existing
-automatic mode and monthly cap. Do not reset leases or cost buckets. Older
-decisions and attempts remain immutable; changing control alone retries nothing.
+The v4 candidate changes the prompt and the long-field input format. See
+publication-screening-v4-evaluation-20261212.txt for the synthetic replay,
+its missing response and its limitations. The input admission method remains
+utf8-bound-or-responses-count-v1. Earlier attempts are read using the input
+format fixed in their own policy. The label and suggested line ranges in
+the review center express a possible concern for the reviewer to check.
 
-This checkout contains the v3 policy candidate. Its separate 48-case synthetic
-evaluation is recorded in publication-screening-v3-evaluation-20261106.txt,
-including the one predeclared outcome mismatch and subsequent user clarification.
-The prior v1/v2 provider evidence does not validate v3. Its prompt and output-schema
-hashes change the exact policy ID; deployment must not silently retarget existing
-jobs. Review the evidence and release checks, then explicitly configure the
-matching policy before processing new requests.
-Queued jobs under an earlier policy remain human-review work, and historical
-publication receipts keep their original policy. The legacy adoption helper skips
-every request with any existing job. Old saved adoption plans cannot be applied
-under v3; preview the still-eligible original requests again after activation.
-No database migration is needed for the additional structured-result category.
+After review and normal image verification, explicitly configure the exact
+new policy with the authorized mode, model and monthly cap. Preserve cost
+buckets, current leases, consent and earlier receipts. Never retarget pending
+jobs, reuse prior adoption plans, or submit earlier content for v4 screening
+without authorization. An active policy mismatch falls back to human work.
+No schema migration or new provider secret is needed.
 
 Screening is disabled by default. Application settings, durable operator control
 and an explicitly enabled worker must agree before a request can reach the provider.
@@ -363,6 +355,18 @@ The Review center keeps one Notes tab with Awaiting review (oldest first) and
 Returned to authors. Search by title, author, tag or note number filters before
 pagination. Completed decisions leave manual review; resolved returns leave the
 returned queue. Exact authorized historical receipts remain readable separately.
+
+An undecided request leaves all pending lists when a higher revision of the
+same note is visible to participants. Private edits, an unapproved replacement,
+or an invalid automatic receipt cannot hide a request. If the replacement
+loses visibility, an undecided request is eligible for the queue again. This
+listing rule grants no access and records no automated decision. The exact
+earlier request remains available to authorized readers at its original link.
+Until the newer revision loses visibility, that request is read-only. The
+worker rechecks at dispatch and before recording an automatic decision.
+New human decisions and draft saves are rejected, including from stale tabs.
+Retried receipts remain valid. A completed provider call still counts toward
+the budget even if a newer publication prevents applying its result.
 
 A reviewer must choose Approve publication, Request changes, or Decline publication
 and supply feedback shared with the author. Decline publication keeps that
