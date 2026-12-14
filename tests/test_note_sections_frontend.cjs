@@ -101,6 +101,19 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.equal(sourceLines.map(row=>row.querySelector('.nb-source-line').textContent).join('\n'),original.body);
     assert.equal(app.document.activeElement.textContent,original.body.split('\n')[2]);
   });
+  await test('legacy CR and CRLF source keeps heading offsets and exact locations',async()=>{
+    for(const newline of ['\r','\r\n']){
+      const content=source();
+      content.body=['## Heading','','First','## Another','End'].join(newline);
+      const app=await boot({record:publishedNote(content),params:query(null,{location:'L4'})});
+      const panel=app.q('full').querySelector('#nb-technical-view');
+      assert.equal(panel.hidden,false);
+      assert.equal(panel.querySelectorAll('.nb-source-line').length,5);
+      assert.equal(app.document.activeElement.getAttribute('data-nb-location'),'L4');
+      assert.equal(app.document.activeElement.querySelector('.nb-source-line').textContent.trim(),'## Another');
+      assert.equal(panel.querySelectorAll('.nb-source-line').map(n=>n.textContent).join('\n'),content.body.replace(/\r(?!\n)/g,'\n'));
+    }
+  });
   await test('ordinary body uses safe Markdown and preserves adjacent source-line destinations',async()=>{
     const content=source();delete content.sections;
     content.body='A **bold** result with [source](https://example.org/).\nA second source line.\n\n- First item\n- Second item\n\n<img onerror=bad()>よ';

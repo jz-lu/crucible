@@ -1707,6 +1707,10 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   const citation=JSON.parse(copied);
   assert.equal(citation.url,'/#notebook?note=note-one&revision=1&sha256='+hash+'&location=L3');
   assert.match(citation.scope,/Body, line 3/);assert.match(citation.title,/body line 3/);
+  byText(app.q('full'),'Research details').click();
+  const raw=app.q('full').querySelector('.nb-source-text');
+  assert.deepEqual(raw.querySelectorAll('.nb-source-cite').map(b=>b.getAttribute('data-line')),['1','3','5','9']);
+  assert.equal(raw.querySelectorAll('[data-nb-location]').length,0);
   assert.equal(app.requests.length,before);
  });
  await test('passage navigation pins the old revision and focuses its source block even after later edits',async()=>{

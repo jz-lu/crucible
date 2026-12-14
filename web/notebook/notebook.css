@@ -627,16 +627,20 @@
    labels stay outside the selected text. Section links have their own column. */
 .nb-source-text{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;color:var(--ink);column-gap:0}
 .nb-source-text>.nb-passage{display:grid;grid-column:1/-1;grid-template-columns:subgrid;column-gap:0;align-items:baseline;padding-inline-end:0}
-.nb-source-text>.nb-passage::before{content:attr(data-markdown-start);grid-column:1;grid-row:1;justify-self:stretch;align-self:stretch;min-width:2ch;margin-inline-end:14px;padding-inline-end:12px;border-inline-end:1px solid var(--line);color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
+.nb-source-text>.nb-passage:not(.nb-citable-source)::before{content:attr(data-markdown-start)}
+.nb-source-text>.nb-passage::before,.nb-source-text>.nb-passage>.nb-source-cite{grid-column:1;grid-row:1;justify-self:stretch;align-self:stretch;min-width:2ch;margin:0 14px 0 0;padding:0 12px 0 0;border:0;border-inline-end:1px solid var(--line);border-radius:0;background:none;color:var(--muted);font:inherit;text-align:right;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
+.nb-source-text .nb-source-cite{display:flex;justify-content:flex-end;align-items:flex-start;cursor:pointer}
+.nb-source-cite::before{content:attr(data-line)}
+.nb-source-text>.nb-passage>.nb-source-cite:is(:hover,:focus-visible){color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .nb-source-text>.nb-passage>:is(.nb-source-line,.nb-heading-title){grid-column:2;grid-row:1;min-width:0}
 .nb-source-text>.nb-passage>.nb-heading-anchor{position:absolute;top:0;left:0;width:0}
 .nb-root .nb-source-text>.nb-passage>.nb-passage-cite{position:static;grid-column:3;grid-row:1;justify-self:start;margin:0 0 0 6px}
 @media(max-width:600px){
   .nb-source-text{padding:12px 10px}
-  .nb-source-text>.nb-passage::before{padding-inline-end:7px;margin-inline-end:8px}
+  .nb-source-text>.nb-passage::before,.nb-source-text>.nb-passage>.nb-source-cite{padding-inline-end:7px;margin-inline-end:8px}
   .nb-root .nb-source-text>.nb-passage>.nb-passage-cite{margin-left:3px}
 }
-.nb-passage-cite{user-select:none}
+.nb-passage-cite,.nb-heading-cite{user-select:none;-webkit-user-select:none}
 
 .nb-linked-passage:focus{outline:none}
 
