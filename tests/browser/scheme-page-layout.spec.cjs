@@ -85,6 +85,8 @@ test('scheme plots fit after resizing, changing tabs and reopening resources', a
  await expect(slider).toHaveAttribute('data-profile','dh-35');
  const resources=page.locator('#overview-resources > summary');
  const fit=async ids=>{
+  if (ids.includes('computation')) await expect(page.locator('#overview-resource-intro')).toHaveText(
+   'Select a level to compare communication size and computation time.');
   for (const id of ids) {
    const chart=page.locator('#overview-chart-'+id);
    await expect(chart).toBeVisible();

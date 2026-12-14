@@ -7290,7 +7290,6 @@ function renderOverviewChart(scheme, cardId) {
     const useLevels = Boolean(evidence?.value || evidence?.unavailable) && !availability.ram && !availability.quantum;
     window.CrucibleResources?.render({scheme, cardId, target, profiles: overviewProfiles(scheme), cleanPresentation: state.noteJustificationsAvailable === true,
         profileId, profileLabel, stagePosition, named: namedParameters(scheme), api,
-        intro: cardId === 'computation' ? $('#overview-resource-intro') : null,
         levelAxisLabel: namedParameters(scheme) ? 'Parameter set' : participationLocked(scheme) ? 'Level' : 'Challenge level',
         securityAxis: state.noteJustificationsAvailable === true && !useLevels ? {
           metric, kind: metric === 'ram' || metric === 'quantum' ? 'attack-bound' : 'security-estimate',
