@@ -604,8 +604,8 @@
       "form": "specified-kem",
       "note_ref": {
         "note_id": "research-qfesta-i",
-        "revision": 3,
-        "content_sha256": "b1398cf856fa4504fd7a147e3027b15552c9efd68399066b0d27cd3e97e934f8"
+        "revision": 4,
+        "content_sha256": "763c31460c6e8fb1da025df8f7311f71d8b1b65d4f4acd6102e055f8eb24db15"
       },
       "implementation_notes": {
         "author": "countableclouds",

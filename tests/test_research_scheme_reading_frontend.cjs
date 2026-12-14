@@ -29,7 +29,7 @@ const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', name)
   for (const [id,version,values,first,last] of families) {
     const scheme = {id,version}, release = bindings.releases.find(s=>s.scheme_id===id && s.version===version);
     const note = workspace.notes.find(n=>'curated:'+n.id===release.note.id).revisions.at(-1);
-    assert.equal(release.note.revision,3);
+    assert.equal(release.note.revision,id==='qfesta-kem' ? 4 : 3);
     const guide = api.overviewExchange(scheme);
     assert.equal(guide.steps.length,3);
     assert.equal(api.overviewExchange({id,version:'future'}),null);
@@ -70,10 +70,18 @@ const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', name)
           const explanation=api.overviewAssumptionDefinition(key,use);
           const application=api.overviewAssumptionUse(scheme,category,{source},use);
           assert.notEqual(explanation,application);
+          if (statementId === 'hidden-number') {
+            assert.match(explanation,/public points[\s\S]*private isogeny/);
+            assert.ok(explanation.includes('X=\\phi(P)') && explanation.includes('Y=\\phi(Q)'));
+            assert.ok(explanation.includes('uX,u^{-1}Y') && explanation.includes('e(X,Y)'));
+            assert.match(explanation,/unmasked images private/);
+            assert.match(application,/derives both maps from his message/);
+            assert.match(application,/power-of-two order/);
+          }
           assert.match(application,{
             'shared-support': /Transposing/, 'seed-expansion': /reconstruct the checks/,
             'joint-curve': /only missing input/, 'hash-model': /shared curve/,
-            'hidden-number': /kept private/, 'transcript-hash': /ciphertext/
+            'hidden-number': /private key to combine/, 'transcript-hash': /ciphertext/
           }[statementId]);
           const other={source:{...source,content_sha256:'0'.repeat(64)}};
           assert.equal(api.overviewAssumptionDefinition(api.overviewAssumptionGuide(scheme,category,other,use),use),'Current definition');

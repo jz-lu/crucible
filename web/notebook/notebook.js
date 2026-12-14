@@ -2047,16 +2047,16 @@
           else body.append(math('p', '', item.body));
         }
         block.append(top, body);
-        // Only the curated reading revision carries this illustration. Source
-        // text, quotation anchors and participant revisions remain untouched.
-        if (!reviewOnly && !reviewMode && revision.revision === 3) {
+        // Keep the figure on the reviewed reading revisions only. The fourth
+        // QFESTA reading revises the security text and retains its overview.
+        if (!reviewOnly && !reviewMode) {
           const placement = {
-            'curated:research-mr39': 'resources',
-            'curated:research-csidh-kem': 'overview',
-            'curated:research-qfesta-i': 'overview'
+            'curated:research-mr39': {3: 'resources'},
+            'curated:research-csidh-kem': {3: 'overview'},
+            'curated:research-qfesta-i': {3: 'overview', 4: 'overview'}
           };
           const context = revision.content.extensions?.scheme_context;
-          if (context && placement[note.id] === item.id) {
+          if (context && placement[note.id]?.[revision.revision] === item.id) {
             const illustration = window.CrucibleExchangeFigure?.(context.scheme_id, context.version);
             if (illustration) block.append(illustration);
           }

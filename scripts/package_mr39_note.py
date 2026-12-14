@@ -13,7 +13,7 @@ from crucible import notebook, note_sections
 from scripts.package_scheme_dossiers import preserve_history
 
 
-def apply_reading_revision(workspace, bindings, catalogue, inputs):
+def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_reading):
     """Pin the new text while preserving the originals and all formal statements."""
     required = {'research-mr39', 'research-csidh-kem', 'research-qfesta-i'}
     if set(inputs) != required:
@@ -21,7 +21,8 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs):
     for identifier, update in inputs.items():
         note = next(n for n in workspace['notes'] if n['id'] == identifier)
         history = note['revisions']
-        if len(history) not in (2, 3) or history[1]['revision'] != 2:
+        qfesta = identifier == 'research-qfesta-i'
+        if not 2 <= len(history) <= (4 if qfesta else 3) or history[1]['revision'] != 2:
             raise ValueError('Missing prior companion or unexpected later revision')
         old = {k: v for k, v in history[1].items() if k not in ('createdAt', 'revision')}
         previous = notebook._hash(old)
@@ -36,21 +37,36 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs):
         if identifier == 'research-mr39':
             content['extensions']['foundation']['generator'] = 'crucible-mr39-companion-v3'
         notebook.NoteContent.model_validate(content)
-        new = {'revision': 3, 'createdAt': 1797189983471, **content}
-        if len(history) == 2:
-            history.append(new)
-        elif history[-1] != new:
-            raise ValueError('An existing companion revision cannot be overwritten')
-        old_pin = {'revision': 2, 'content_sha256': previous}
-        new_pin = {'revision': 3, 'content_sha256': notebook._hash(content)}
+        additions = [{'revision': 3, 'createdAt': 1797189983471, **content}]
+        pins = [{'revision': 2, 'content_sha256': previous},
+                {'revision': 3, 'content_sha256': notebook._hash(content)}]
+        if qfesta:
+            # Only this reading section changes. The formal record, earlier
+            # explanations and external source citations retain their hashes.
+            if (set(qfesta_reading) != {'prior_sha256', 'section'} or
+                    qfesta_reading['prior_sha256'] != pins[-1]['content_sha256'] or
+                    qfesta_reading['section'].get('id') != 'security'):
+                raise ValueError('Expected the QFESTA security section on its pinned predecessor')
+            content = deepcopy(content)
+            index, = (i for i, section in enumerate(content['sections']) if section['id'] == 'security')
+            content['sections'][index] = qfesta_reading['section']
+            notebook.NoteContent.model_validate(content)
+            additions.append({'revision': 4, 'createdAt': 1797212640000, **content})
+            pins.append({'revision': 4, 'content_sha256': notebook._hash(content)})
+        for new in additions:
+            position = new['revision'] - 1
+            if len(history) == position:
+                history.append(new)
+            elif history[position] != new:
+                raise ValueError('An existing companion revision cannot be overwritten')
         context = content['extensions']['scheme_context']
         entry = next(b for b in bindings['releases'] if all(b[k] == v for k, v in context.items()))
         scheme = next(i for i in catalogue['schemes'] if i['id'] == context['scheme_id'])
 
         def advance(ref, identity):
-            if ref not in ({**identity, **old_pin}, {**identity, **new_pin}):
+            if ref not in [{**identity, **pin} for pin in pins]:
                 raise ValueError('Companion pin changed independently')
-            ref.update(new_pin)
+            ref.update(pins[-1])
 
         advance(entry['note'], {'id': 'curated:' + identifier})
         # The MR39 map intentionally opens the participant's accepted proposal.
@@ -105,7 +121,8 @@ def plan(root=ROOT):
     elif existing != {**binding, 'note': existing['note']}:
         raise ValueError('A different adoption must be reviewed explicitly')
     catalogue = read('web/map/catalogue.json')
-    apply_reading_revision(workspace, bindings, catalogue, read('docs/examples/scheme-companions-v3.json'))
+    apply_reading_revision(workspace, bindings, catalogue, read('docs/examples/scheme-companions-v3.json'),
+                           read('docs/examples/qfesta-split-reading-v4.json'))
     preserve_history(original, workspace)
     notebook.validate_curated_workspace(workspace)
     note_sections.BindingManifest.model_validate(bindings)

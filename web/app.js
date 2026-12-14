@@ -6691,14 +6691,14 @@ const OVERVIEW_ASSUMPTION_USES = {
     }
   },
   'qfesta-kem/qfesta-split-v1': {
-    content_sha256: 'b1398cf856fa4504fd7a147e3027b15552c9efd68399066b0d27cd3e97e934f8',
+    content_sha256: '763c31460c6e8fb1da025df8f7311f71d8b1b65d4f4acd6102e055f8eb24db15',
     titles: {'hidden-number': 'Reciprocal masks', 'transcript-hash': 'Key derivation', 'split-quotient': 'Combining curves', 'bounded-sampling': 'Sampling limits'},
     definitions: {
-      'hidden-number': 'On each of two curves, Bob starts with points \\(P,Q\\) and publishes \\(uP,u^{-1}Q\\). The Weil pairing combines two points into one value. Because the multipliers have product one,\n\n\\[e(uP,u^{-1}Q)=e(P,Q).\\]\n\nThe pairing alone loses the multiplier. An observer still sees all four points and Alice’s public key. The assumption is that these together leave \\(u\\) hard to recover at the largest level.',
+      'hidden-number': 'Each path starts with public points \\(P,Q\\). Bob’s private isogeny \\(\\phi\\) maps them to \\(X=\\phi(P)\\) and \\(Y=\\phi(Q)\\) on another curve while preserving point addition.\n\nBob sends the destination curve with \\(uX,u^{-1}Y\\). He keeps the map and the unmasked images private. The same odd number \\(u\\) masks both pairs. The masks cancel in the Weil pairing.\n\n\\[e(uX,u^{-1}Y)=e(X,Y).\\]\n\nAt full size, recovering \\(u\\) from both masked pairs and Alice’s public key is assumed hard.',
       'transcript-hash': 'The model treats SHAKE256 as a random function. The inputs carry a label that distinguishes key derivation from the other calculations. Each distinct key input gets an independent, uniformly random 49-byte answer. Repeating the input gives the same answer.'
     },
     security: {
-      'hidden-number': 'Bob uses the same odd multiplier \\(u=2m+1\\) on both paths. Alice combines the two results and compares a returned point with the one she kept private. That comparison gives her \\(u\\), and hence the message \\(m\\). The assumption concerns an observer who has both results but lacks that reference point.',
+      'hidden-number': 'Bob derives both maps from his message \\(m\\) and Alice’s public key. He sets \\(u=2m+1\\). Knowing the map would give \\(X\\), making the discrete logarithm of \\(uX\\) easy because \\(X\\) has power-of-two order. Alice uses her private key to combine the paths and obtain a multiple of her saved point. She divides out a known factor to recover \\(u\\).',
       'transcript-hash': 'Bob hashes the message together with Alice’s public key and his ciphertext. The only missing input is the message. A query that produces the key on the correct input therefore contains the message. Without that query, a single guess at the 49-byte key succeeds with probability \\(2^{-392}\\).'
     },
     correctness: {
@@ -7006,7 +7006,7 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
 }
 function renderOverviewIntroduction(scheme) {
   const introductions = {
-    "qfesta-kem/qfesta-split-v1": "Bob uses the same secret number on two curves. On each, he multiplies one point by the number and the other by its inverse. The factors cancel in the Weil pairing. At full size, recovering the number from all four points is assumed hard.",
+    "qfesta-kem/qfesta-split-v1": "Bob maps two pairs of public points to new curves using private isogenies. He masks each pair of images with the same number and its inverse. At full size, recovering that number from the masked pairs and Alice’s public key is assumed hard.",
     "csidh-kem/csidh-action-v1": "Alice’s public key shows where her secret sequence of moves sends one known elliptic curve. CSIDH relies on the difficulty of predicting where those same moves send Bob’s public curve. Bob can compute the result because the moves commute.",
     "mr39/mr39-ladder-v1": "Low rank lets Alice correct errors even when many bits change. In MR39, every column of her 39 error matrices is a combination of the same four secret vectors. The assumption is that even detecting this shared pattern in the public measurements is hard.",
     "teaching-dh-kem/7": "Diffie–Hellman uses powers of numbers modulo a prime. Its central assumption is that the public values \\(g^a\\) and \\(g^b\\) leave the shared value \\(g^{ab}\\) hard to find, for the chosen range of secret exponents.",
