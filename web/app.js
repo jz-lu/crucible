@@ -2484,11 +2484,19 @@ function guideVisible(element) {
 function guideControl(selector) { return [...document.querySelectorAll(selector)].find(guideVisible); }
 function revealIntroTarget(guide,view) {
   const target = view.target;
-  if (guide.kind !== 'challenge' || view.disabled || !target?.closest?.('#workspace') || target.closest('dialog') || state.screen !== 'scheme' || state.view !== 'challenge' || state.schemeId !== guide.schemeId || state.schemeVersion !== guide.schemeVersion || profileId() !== guide.profileId || guide.introRevealTarget === target || !window.requestAnimationFrame) return;
+  const catalogue = state.screen === 'catalogue' && target?.closest?.('#catalogue-workspace') && target.classList.contains('kem-name');
+  const challenge = state.screen === 'scheme' && state.view === 'challenge' && target?.closest?.('#workspace') &&
+    state.schemeId === guide.schemeId && state.schemeVersion === guide.schemeVersion && profileId() === guide.profileId;
+  if (guide.kind !== 'challenge' || view.disabled || !(catalogue || challenge) || target.closest('dialog') || !window.requestAnimationFrame) return;
+  if (liveGuideMinimized) { delete guide.introRevealTarget; return; }
+  if (guide.introRevealTarget === target) return;
   guide.introRevealTarget = target; const route = window.location.hash;
   window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-    if (documentRetired || liveGuide !== guide || !hasAccess() || guide.owner !== state.user?.id || window.location.hash !== route || orientationSuspended || liveGuideMinimized || !guideVisible(target)) {
-      if (liveGuide === guide) delete guide.introRevealTarget; return;
+    // Navigation may have reset scroll or replaced the catalogue while the
+    // guide was loading. Only the current target may reposition the page.
+    if (documentRetired || liveGuide !== guide || !hasAccess() || guide.owner !== state.user?.id || window.location.hash !== route || orientationSuspended || liveGuideMinimized || liveGuideHighlight !== target || !guideVisible(target)) {
+      if (liveGuide === guide && guide.introRevealTarget === target) delete guide.introRevealTarget;
+      return;
     }
     const boxes = [target,view.extraTarget].filter(guideVisible).map(element => element.getBoundingClientRect());
     const top = ($('.site-header')?.getBoundingClientRect().bottom || 0)+16, bottom = window.innerHeight-16;
@@ -2497,7 +2505,11 @@ function revealIntroTarget(guide,view) {
     const visible = group.top >= top && group.bottom <= bottom;
     if (!visible || group.top-top < room && bottom-group.bottom < room) {
       const current = window.scrollY, maximum = Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-      const candidates = [top,bottom-height].map(wanted => {
+      // The recommended scheme can be far down the flat list. Keep its name
+      // and nearby row context in view, with space for the guide underneath.
+      const free = bottom - top - room - height;
+      const positions = catalogue && free >= 0 ? [top + free / 2] : [top,bottom-height];
+      const candidates = positions.map(wanted => {
         const scroll = Math.max(0,Math.min(maximum,current+group.top-wanted)), y = group.top-(scroll-current);
         const clipped = Math.max(0,top-y)+Math.max(0,y+height-bottom);
         const shortage = Math.min(Math.max(0,room-(y-top)),Math.max(0,room-(bottom-y-height)));
