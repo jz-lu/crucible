@@ -56,25 +56,36 @@ test('scheme preview keeps unlocked entries together and follows changing availa
   let reopened=false;
   await page.route('**/api/preview',async route=>{
     const response=await route.fetch(),data=await response.json();
-    const entry=(id,group,locked,participants)=>({...data.schemes[0],id,name:id,group,locked,participants,
+    const entry=(id,group,locked,participants)=>({...data.schemes[0],id,name:id,group,locked,participants,admitted:!locked,
       largest_recovery:'Level 8',recovered_by:'prior_solver'});
     data.schemes=[entry('FrodoKEM','lattices',true,35),entry('Zeta','codes',false,3),
-      entry('Beta','number-theory',!reopened,50),entry('Alpha',null,false,3)];
+      entry('Beta','number-theory',!reopened,50),entry('Alpha',null,false,3),
+      {...entry('Restricted',null,false,99),admitted:false}];
     await route.fulfill({response,json:data});
   });
   const table=page.locator('#kem-catalogue');
   await page.goto('/preview#challenge');
-  await expect(table.locator('.kem-name')).toHaveText(['Alpha','Zeta','Beta','FrodoKEM']);
+  await expect(table.locator('.kem-name')).toHaveText(['Alpha','Zeta','Restricted','Beta','FrodoKEM']);
   await expect(table.locator('tbody th')).toHaveCount(0);
+  const icon=table.getByRole('img',{name:'Lattice-based'});
+  await icon.focus();
+  await expect(icon).toBeFocused();
+  expect(await icon.evaluate(el=>getComputedStyle(el,'::after').content)).toContain('Lattice-based');
+  await icon.press('Escape');
+  await expect(icon).not.toBeFocused();
+  await icon.click();
+  await expect(icon).toBeFocused();
+  await expect(page.locator('#preview-notice')).not.toBeVisible();
+  await expect(page).toHaveURL(/#challenge$/);
   await expect(table.locator('.kem-lock')).toHaveCount(2);
-  await expect(table.locator('.kem-progress')).toHaveCount(2);
-  await expect(table.locator('.kem-first-handle')).toHaveCount(2);
-  reopened=true;
-  await page.reload();
-  await expect(table.locator('.kem-name')).toHaveText(['Beta','Alpha','Zeta','FrodoKEM']);
-  await expect(table.locator('.kem-lock')).toHaveCount(1);
   await expect(table.locator('.kem-progress')).toHaveCount(3);
   await expect(table.locator('.kem-first-handle')).toHaveCount(3);
+  reopened=true;
+  await page.reload();
+  await expect(table.locator('.kem-name')).toHaveText(['Beta','Alpha','Zeta','Restricted','FrodoKEM']);
+  await expect(table.locator('.kem-lock')).toHaveCount(1);
+  await expect(table.locator('.kem-progress')).toHaveCount(4);
+  await expect(table.locator('.kem-first-handle')).toHaveCount(4);
 });
 
 for(const width of [1440,390])test('preview pages and past bounties remain anonymous listings at '+width+'px',async({page},info)=>{

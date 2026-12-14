@@ -4952,6 +4952,10 @@ function prepareSchemeLink(link, scheme) {
   link.addEventListener('pointerenter', prepare); link.addEventListener('focus', prepare);
 }
 function renderCatalogue() {
+  // Rank explicit release-wide denials below open releases. A restriction on
+  // one selected profile must not reorder the catalogue.
+  const unavailable = scheme => scheme.generation_admission?.admitted === false ||
+    scheme.generation_admission?.reason === 'deployed_scheme';
   renderCatalogueWeekly();
   const target = $('#kem-catalogue');
   if (target.getAttribute('aria-busy') === 'true') $('#refresh-catalogue').disabled = false;
@@ -4970,13 +4974,13 @@ function renderCatalogue() {
       heading.append(node('span', label));
       th.replaceChildren(heading);
     }
-    if (label === 'Participants' && new Set(state.schemes.map(participationLocked)).size === 1) th.setAttribute('aria-sort', 'descending');
+    if (label === 'Participants' && new Set(state.schemes.map(unavailable)).size === 1) th.setAttribute('aria-sort', 'descending');
     if (label === 'Participants') th.title = 'Distinct accounts with at least one submitted recovery attempt, successful or unsuccessful, including compatible releases.';
     headings.append(th);
   }
   head.append(headings);
   const catalogue = [...state.schemes].sort((a, b) =>
-    Number(participationLocked(a)) - Number(participationLocked(b)) ||
+    Number(unavailable(a)) - Number(unavailable(b)) ||
     (participantCount(b) ?? -1) - (participantCount(a) ?? -1) ||
     a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}) || a.id.localeCompare(b.id));
   const body = node('tbody');
@@ -5004,7 +5008,18 @@ function renderCatalogue() {
       navigateTop(overviewRoute(scheme, first));
     });
     prepareSchemeLink(link, scheme);
-    nameRow.append(link); name.append(nameRow);
+    nameRow.append(link);
+    const family = scheme.display_group || (['teaching-dh-kem','rsa-kem','dhkem-x25519'].includes(scheme.id) ? 'number-theory' : null);
+    const labels = {'number-theory':'Number-theoretic', lattices:'Lattice-based', codes:'Code-based'};
+    if (Object.hasOwn(labels, family)) {
+      const icon = node('span', undefined, 'kem-family');
+      icon.dataset.family = family; icon.tabIndex = 0;
+      icon.setAttribute('role', 'img'); icon.setAttribute('aria-label', labels[family]);
+      icon.addEventListener('click', () => icon.focus());
+      icon.addEventListener('keydown', event => { if (event.key === 'Escape') icon.blur(); });
+      nameRow.append(icon);
+    }
+    name.append(nameRow);
     const proposed = node('td'); proposed.dataset.label = 'Proposed by';
     if (scheme.proposed_by?.handle) {
       const active = validPersonHandle(scheme.proposed_by.handle);

@@ -39,7 +39,7 @@ for (const width of [1440,390]) test('MR39 uses the scheme overview and ten nati
   await expect(dialog.locator('.scheme-correctness-value')).toContainText('including sampling aborts');
   await expect(dialog.locator('.scheme-correctness-value')).not.toContainText('80*sum');
   const read = dialog.getByRole('link', {name:'Read correctness argument', exact:true});
-  await expect(read).toHaveAttribute('href', /note=curated%3Aresearch-mr39&revision=3&sha256=c5d573fafaf01b664e959b86d10eb10bd9bdb4da3a36dc0a5ad3dcbef05a7898/);
+  await expect(read).toHaveAttribute('href', /note=curated%3Aresearch-mr39&revision=4&sha256=2ed2d77570f417b83db1319e622f3d09b1580ca2e78781fc52d569aa5330e999/);
   await page.screenshot({path:testInfo.outputPath('minrank-correctness.png')});
   await read.click();
   await expect(page.locator('[data-nb="full"] .nb-full-title')).toHaveText('MinRank (MR39)');

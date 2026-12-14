@@ -233,7 +233,8 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
   await test('catalogues show unlocked schemes first across families and preserve exact recovery links', async () => {
     const named = (id, group) => ({...namedScheme, id, name: id, display_group: group});
     const input = [named('codes-b', 'codes'), schemes[1], named('lattice-b', 'lattices'),
-      named('curve', null), named('lattice-a', 'lattices'), schemes[0], named('codes-a', 'codes'), named('frodokem', 'lattices'),
+      {...named('curve', null), participant_count:99, generation_admission:{admitted:false, reason:'release_not_admitted'}},
+      {...named('lattice-a', 'lattices'), generation_admission:{admitted:null, reason:'profile_specific'}}, schemes[0], named('codes-a', 'codes'), named('frodokem', 'lattices'),
       named('teaching-dh-kem', null), named('rsa-kem', null), named('dhkem-x25519', null)];
     const locked = new Set(['codes-a', 'teaching-dh-kem', 'lattice-b', 'frodokem']);
     const catalogue = input.map(item => locked.has(item.id) ? {...item, participant_count: item.id === 'lattice-b' ? 100 : 10,
@@ -244,8 +245,12 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.equal(table.querySelectorAll('.kem-group-row').length, 0);
     assert.equal(table.querySelectorAll('.kem-lock').length, locked.size);
     assert.deepEqual(table.querySelectorAll('.kem-name').map(link => link.href.split('/')[1]),
-      ['fixture-alpha', 'fixture-beta', 'codes-b', 'curve', 'dhkem-x25519', 'lattice-a', 'rsa-kem',
-       'lattice-b', 'codes-a', 'frodokem', 'finite-field-dh']);
+      ['fixture-alpha', 'fixture-beta', 'codes-b', 'dhkem-x25519', 'lattice-a', 'rsa-kem',
+       'lattice-b', 'curve', 'codes-a', 'frodokem', 'finite-field-dh']);
+    for (const [name,category] of [['lattice-a','Lattice-based'],['rsa-kem','Number-theoretic'],['codes-b','Code-based']]) {
+      const icon=table.querySelectorAll('.kem-name').find(link=>link.textContent===name).closest('tr').querySelector('.kem-family');
+      assert.equal(icon.getAttribute('aria-label'),category); assert.equal(icon.tabIndex,0);
+    }
     const link = table.querySelectorAll('.kem-name').find(link => link.textContent === 'curve');
     const progress = link.closest('tr').querySelector('.kem-progress');
     assert.equal(progress.textContent, 'ML-KEM-768');

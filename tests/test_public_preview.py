@@ -23,7 +23,7 @@ def test_preview_only_shows_recovery_records_for_unlocked_schemes(locked):
               'generation_admission': {'reason': 'deployed_scheme' if locked else 'active',
                                        'admitted': not locked, 'history_retained': True}}
     (row,), _ = _schemes({'schemes': [scheme], 'recovery_scoring': {}})
-    assert row['participants'] == 12
+    assert row['participants'] == 12 and row['admitted'] is not locked
     assert row['largest_recovery'] == (None if locked else 'Level 7')
     assert row['recovered_by'] == (None if locked else 'prior_solver')
 

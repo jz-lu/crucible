@@ -158,8 +158,9 @@
     const target=content.querySelector('#kem-catalogue'),wrap=el('div','kem-table-wrap'),table=el('table','kem-table'),head=el('thead'),heading=el('tr');
     for(const label of ['KEM','Proposed by','Largest recovery','Recovered by','Participants']){const th=el('th','',label);th.scope='col';heading.append(th);}
     head.append(heading);table.append(head);
+    const unavailable=scheme=>!!scheme.locked||scheme.admitted===false;
     const rows=[...data.schemes].sort((a,b)=>
-      Number(!!a.locked)-Number(!!b.locked)||(b.participants??-1)-(a.participants??-1)||
+      Number(unavailable(a))-Number(unavailable(b))||(b.participants??-1)-(a.participants??-1)||
       a.name.localeCompare(b.name,'en',{sensitivity:'base'})||a.id.localeCompare(b.id));
     const body=el('tbody');
     for(const scheme of rows) {
@@ -169,7 +170,17 @@
         const icon=svg('svg',{viewBox:'0 0 16 16',class:'participation-lock','aria-hidden':'true'});
         icon.append(svg('path',{d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':1.4,'stroke-linejoin':'round'}));summary.append(icon);lock.append(summary);nameRow.append(lock);
       }
-      nameRow.append(action('a',scheme.name,'kem-name'));name.append(nameRow);row.append(name);
+      nameRow.append(action('a',scheme.name,'kem-name'));
+      const labels={'number-theory':'Number-theoretic',lattices:'Lattice-based',codes:'Code-based'};
+      if(Object.hasOwn(labels,scheme.group)){
+        const icon=el('span','kem-family');
+        icon.dataset.family=scheme.group;icon.tabIndex=0;
+        icon.setAttribute('role','img');icon.setAttribute('aria-label',labels[scheme.group]);
+        icon.addEventListener('click',()=>icon.focus());
+        icon.addEventListener('keydown',event=>{if(event.key==='Escape')icon.blur();});
+        nameRow.append(icon);
+      }
+      name.append(nameRow);row.append(name);
       for(const [label,value,cls,handle] of [
         ['Proposed by',scheme.proposed_by,'kem-user-handle kem-proposer-handle',true],
         ['Largest recovery',scheme.locked?null:scheme.largest_recovery,'kem-progress',false],

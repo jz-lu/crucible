@@ -30,7 +30,7 @@ def _schemes(catalogue):
         result.append({'id': scheme['id'], 'name': scheme['name'],
             'group': scheme.get('display_group') or ('number-theory' if scheme['id'] in
                 ('teaching-dh-kem', 'rsa-kem', 'dhkem-x25519') else None), 'locked': locked,
-            'participants': scheme.get('participant_count'),
+            'participants': scheme.get('participant_count'), 'admitted': scheme['generation_admission'].get('admitted'),
             'proposed_by': (scheme.get('proposed_by') or {}).get('handle'),
             'largest_recovery': label(largest) if largest and not locked else None,
             'recovered_by': (scheme.get('first_recovery') or {}).get('handle') if largest and not locked else None})
