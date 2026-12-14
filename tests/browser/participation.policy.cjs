@@ -22,15 +22,15 @@ for (const width of [1440,390]) test('MR39 uses the scheme overview and ten nati
   await expect(page.locator('#overview-challenges')).toHaveAttribute('href', /profile=mr39-m81/);
   await page.locator('#overview-construction > summary').click();
   await expect(page.locator('#overview-exchange-steps > li')).toHaveCount(3);
-  await expect(page.locator('#overview-agreement-description')).toContainText('rank 16');
+  await expect(page.locator('#overview-agreement-description')).toContainText('rank at most 16');
   await expect(page.locator('#overview-security-assumptions .overview-assumption-box')).toHaveCount(2);
   await page.evaluate(() => {document.activeElement?.blur(); window.scrollTo(0,0);});
   await page.screenshot({path:testInfo.outputPath('minrank-overview.png'), fullPage:true});
   await page.locator('#overview-security-button').click();
   const dialog = page.locator('#scheme-assumptions-dialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('A shared hidden space');
-  await expect(dialog).toContainText('Expanding the public seed');
+  await expect(dialog).toContainText('Shared column space');
+  await expect(dialog).toContainText('Seed expansion');
   await page.screenshot({path:testInfo.outputPath('minrank-security.png')});
   await dialog.getByRole('button', {name:'Close scheme argument'}).click();
   await page.locator('#overview-correctness-button').click();
@@ -39,10 +39,10 @@ for (const width of [1440,390]) test('MR39 uses the scheme overview and ten nati
   await expect(dialog.locator('.scheme-correctness-value')).toContainText('including sampling aborts');
   await expect(dialog.locator('.scheme-correctness-value')).not.toContainText('80*sum');
   const read = dialog.getByRole('link', {name:'Read correctness argument', exact:true});
-  await expect(read).toHaveAttribute('href', /note=curated%3Aresearch-mr39&revision=2&sha256=/);
+  await expect(read).toHaveAttribute('href', /note=curated%3Aresearch-mr39&revision=3&sha256=c5d573fafaf01b664e959b86d10eb10bd9bdb4da3a36dc0a5ad3dcbef05a7898/);
   await page.screenshot({path:testInfo.outputPath('minrank-correctness.png')});
   await read.click();
-  await expect(page.locator('[data-nb="full"] .nb-full-title')).toHaveText('MinRank (MR39): construction, security and correctness');
+  await expect(page.locator('[data-nb="full"] .nb-full-title')).toHaveText('MinRank (MR39)');
 });
 
 test('scheme cards open the current scheme overview before any challenge', async ({page}) => {
