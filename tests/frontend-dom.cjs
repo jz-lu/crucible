@@ -49,7 +49,16 @@ class Element extends Events {
   setAttribute(name, value) { this.attributes.set(name, String(value)); if (name === 'hidden') this.hidden = true; if (name === 'disabled') this.disabled = true; if (name === 'open') this.open = true; if (name === 'value') this.value = String(value); }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
   removeAttribute(name) { this.attributes.delete(name); if (name === 'hidden') this.hidden = false; }
-  append(...items) { for (const item of items) { if (item instanceof Element) item.parentElement = this; this.childNodes.push(item instanceof Element ? item : String(item)); } }
+  append(...items) {
+    for (const item of items) {
+      // Moving a live form into the review pane must leave a single DOM node.
+      if (item instanceof Element) {
+        item.remove();
+        item.parentElement = this;
+      }
+      this.childNodes.push(item instanceof Element ? item : String(item));
+    }
+  }
   prepend(...items) { const previous = this.childNodes; this.childNodes = []; this.append(...items, ...previous); }
   replaceChildren(...items) { for (const child of this.children) child.parentElement = null; this.childNodes = []; this.append(...items); }
   cloneNode(deep = false) {

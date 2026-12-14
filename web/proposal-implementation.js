@@ -1,14 +1,16 @@
 /* Implementation follows a recorded decision; it never activates a release. */
 (() => {
   'use strict';
-  const labels = {awaiting_publication:'Awaiting publication', awaiting_review:'Awaiting review', awaiting_implementation:'Accepted', in_progress:'Implementation in progress', completed:'Implemented', changes_requested:'Needs revision', declined:'Not accepted', retracted:'Retracted', test_review:'Test review only', withheld:'Review unavailable', retired:'Retired request'};
+  const labels = {awaiting_publication:'Awaiting publication', awaiting_review:'Awaiting review', awaiting_implementation:'Accepted', in_progress:'Implementation in progress', completed:'Implemented', changes_requested:'Needs revision', declined:'Declined', retracted:'Retracted', withdrawn:'Withdrawn', superseded:'Superseded', test_review:'Test review only', withheld:'Review unavailable', retired:'Retired request'};
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
   const label = status => labels[status] || 'Progress unavailable';
   const dateLabel = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? new Date(value * 1000).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : '';
   const endpoint = (kind, id) => '/api/proposal-implementations/' + encodeURIComponent(kind) + '/' + encodeURIComponent(id);
   // One presentation of existing decisions; these labels never grant authority.
   function status(record, kind = 'research') {
+    if (record.source_withdrawn_by_author || record.proposal_case?.closed === 'withdrawn') return 'withdrawn';
     if (record.withdrawn_source) return 'withheld';
+    if (!record.assessment && record.proposal_case?.is_current === false) return 'superseded';
     if (record.retracted) return 'retracted';
     const decision = kind === 'scheme' ? record.status : record.assessment?.outcome ?? record.status;
     if (record.retired && !record.assessment) return 'retired';
@@ -121,7 +123,7 @@
           in_progress:'Implementation is underway. Updates and evidence appear here.',
           completed:'The agreed work is recorded as completed; see the evidence above.',
           changes_requested:'Address the feedback in your source note, then submit it for another review.',
-          declined:'The proposal was not recommended. The reviewer’s explanation is retained here.',
+          declined:'This submission is closed. The published note remains available.',
           retracted:'This request has been withdrawn. Its earlier review remains recorded.',
           test_review:'This test decision does not replace independent review.',
           withheld:'A source is no longer available for this review.',retired:'This request type is no longer used.'}[record.status];

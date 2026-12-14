@@ -728,6 +728,12 @@ html[data-pending-page=people] .pending-points-help{display:inline-flex}
   padding: 0;
 }
 
+.proposal-review-form .field-hint {
+  margin: 6px 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .proposal-review-form textarea,.proposal-review-form select {
   width: 100%;
   max-width: 100%;
@@ -5812,4 +5818,141 @@ html[data-pending-page=chart] .access-workspace[aria-busy=true]>.access-heading{
   .exchange-figure text { font-size:16px; }
   .exchange-figure .move { font-size:15px; }
   .exchange-figure figcaption { padding:0 4px; }
+}
+
+
+/* Reviewers read the complete submission beside one revision-bound form. */
+.proposal-review-workspace:has(.review-pane #proposal-review-form:not([hidden])),
+.nb-review-workspace .nb-full:has(> .review-reading-layout),
+.nb-review-workspace .bty-reader:has(> .review-reading-layout) {
+  max-width: none;
+  width: 100%;
+}
+.review-reading-layout:has(#proposal-review-form[hidden]) { display:contents }
+.review-pane:has(#proposal-review-form[hidden]) { display:none }
+.review-reading-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(320px,32%,380px);
+  gap:clamp(26px,3vw,48px);
+  align-items:start;
+}
+.review-reading-copy { min-width:0; overflow-wrap:anywhere }
+.review-reading-copy :where(pre,table) { max-width:100%; overflow-x:auto }
+.review-pane {
+  position:sticky;
+  top:110px;
+  min-width:0;
+  border:1px solid var(--line);
+  background:var(--surface);
+  border-radius:8px;
+  color:var(--text);
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+.review-pane-toggle { display:none }
+.review-pane-fields {
+  max-height:calc(100vh - 132px);
+  max-height:calc(100dvh - 132px);
+  overflow:auto;
+  padding:22px;
+  min-width:0;
+  scrollbar-width:thin;
+}
+.review-pane .review-pane-context {
+  color:var(--muted);
+  font:500 12px/1.5 var(--sans);
+  margin:0 0 9px;
+  overflow-wrap:anywhere;
+  overflow:hidden;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.review-pane .review-pane-context:empty { display:none }
+.review-pane .review-pane-fields :is(.proposal-review-form,.nb-publication-review,.bty-action-panel,.nb-proposal-review-form,.bty-form) {
+  margin:0;
+  padding:0;
+  min-width:0;
+  border:none;
+  background:transparent;
+  box-shadow:none;
+}
+.review-pane .review-pane-fields :is(.nb-review-form-title,.nb-publication-review>h3,.proposal-review-form>h3,.bty-action-panel>h3) {
+  margin:0 0 14px;
+  color:var(--ink);
+  font:500 23px/1.28 Georgia,serif;
+}
+.review-pane .review-pane-fields .nb-form,
+.review-pane .review-pane-fields .nb-publication-review > .nb-form {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:14px;
+}
+.review-pane .review-pane-fields .nb-form > :is(.nb-hint,.bty-form-hint,.nb-error,.bty-error,.nb-form-actions,.nb-field) {
+  margin:0;
+  min-width:0;
+}
+.review-pane .nb-publication-review > .nb-form-actions {display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.review-pane .review-pane-fields .nb-form-actions {padding:0;border:0;display:flex;gap:10px;flex-wrap:wrap}
+.review-pane .review-pane-fields :is(.nb-form .nb-hint,.nb-publication-review>.nb-hint,.bty-form-hint,.field-hint) {font:400 13px/1.5 var(--sans)}
+.review-pane .review-pane-fields :is(.nb-field,.nb-field label,fieldset) {min-width:0}
+.review-pane .review-pane-fields :is(select,textarea) {width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.review-pane .review-pane-fields :is(.nb-error,.nb-review-draft-status,.bty-error):empty {display:none}
+.review-pane .review-pane-fields :is(.nb-button,.button) {max-width:100%;white-space:normal}
+.review-pane .review-pane-fields .nb-form button[type=submit],.review-pane #submit-proposal-review {width:100%;justify-content:center}
+.review-pane .review-pane-fields .nb-form button[type=button].nb-button {flex:1}
+.review-pane .review-pane-fields .proposal-review-form fieldset {margin:0 0 16px}
+.review-pane .review-pane-fields .proposal-review-form fieldset label:first-of-type {margin-top:0}
+.review-pane .review-pane-fields .proposal-review-form .proposal-section {margin-top:14px}
+.review-pane .review-pane-fields .bty-review-checklist {margin:0}
+@media (max-width: 959px) {
+  .review-reading-layout {display:block;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .review-pane {
+    position:fixed;
+    z-index:85;
+    inset:auto 0 0;
+    width:min(100%,560px);
+    margin-inline:auto;
+    padding-bottom:env(safe-area-inset-bottom);
+    border:1px solid var(--line);
+    border-bottom:0;
+    border-radius:14px 14px 0 0;
+    box-shadow:0 -4px 22px rgba(22,43,32,.12);
+  }
+  .review-pane-toggle {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    width:100%;
+    min-height:54px;
+    border:0;
+    padding:14px 21px;
+    background:transparent;
+    cursor:pointer;
+    text-align:left;
+    color:var(--primary);
+    font:600 16px/1.5 var(--sans);
+  }
+  .review-pane-toggle::after {
+    content:"";
+    width:9px;height:9px;
+    margin:4px 3px 0 12px;
+    border-top:1.8px solid currentColor;
+    border-left:1.8px solid currentColor;
+    transform:rotate(45deg);
+  }
+  .review-pane-toggle[aria-expanded=true]::after {transform:rotate(225deg);margin-top:-5px}
+  .review-pane-toggle[aria-expanded=false] + .review-pane-fields {display:none}
+  .review-pane-fields {
+    max-height:calc(100vh - 168px);
+    max-height:calc(100dvh - 168px - env(safe-area-inset-bottom));
+    padding:0 20px 20px;
+    overscroll-behavior:contain;
+  }
+  .review-pane .review-pane-fields :is(.nb-review-form-title,.nb-publication-review>h3,.proposal-review-form>h3,.bty-action-panel>h3) {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;
+  }
+  .review-pane .review-pane-fields :is(select,textarea) {font-size:16px}
+  .review-reading-copy :is(a,button,input) {scroll-margin-bottom:70px}
 }

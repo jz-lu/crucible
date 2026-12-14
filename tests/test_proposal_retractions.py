@@ -125,7 +125,8 @@ def test_research_withdrawal_preserves_assessment_and_retries_without_publishing
     response = owner.post(path + '/retraction', research_body(record))
     assert response.status_code == 200, response.text
     result = response.json()['request']
-    assert result['assessment'] == assessment and not result['can_review']
+    assert result['assessment'] == {k: v for k, v in assessment.items() if k != 'reviewer'}
+    assert not result['can_review']
     assert reviewer.post(path + '/assessments', decision(record)).status_code == 409
     assert reviewer.post(path + '/assessments', reviewed_body).json()['request']['retracted']
     assert owner.post('/api/notebook/research-requests', body).json()['request']['retracted']

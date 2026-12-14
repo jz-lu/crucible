@@ -1,4 +1,4 @@
-const {test, expect, signIn, accountAction} = require('./helpers.cjs');
+const {test, expect, openReview, signIn, accountAction} = require('./helpers.cjs');
 
 // Only disposable local accounts and real API records. Both reviewer roles
 // may assess another author's solution; neither may admit their own bounty.
@@ -71,6 +71,7 @@ for (const width of [1440, 390]) for (const choice of ['approved', 'declined']) 
     await panel().getByRole('link', {name:'Solution submissions', exact:true}).click();
     await panel().locator('[data-bounty="' + taskId + '"]').click();
     await expect(panel().getByRole('heading', {name:title, exact:true})).toBeVisible();
+    await openReview(page);
     await expect(panel().getByLabel('Reason and evidence', {exact:true})).toBeVisible();
     await expect(panel().getByRole('button', {name:'Boost this bounty', exact:true})).toHaveCount(0);
     await expect(panel().getByRole('button', {name:'Submit a solution', exact:true})).toHaveCount(0);
@@ -117,6 +118,9 @@ for (const width of [1440, 390]) for (const choice of ['approved', 'declined']) 
       const revisedId = await submitSolution('Revised evidence for ' + title);
       await as(poster);
       await page.goto('/#reviews?section=bounties&bounty=' + taskId + '&detail=contributions');
+      await openReview(page);
+      await expect(panel().getByLabel('Decision',{exact:true})).toHaveValue('');
+      await panel().getByLabel('Decision',{exact:true}).selectOption('approved');
       await panel().getByLabel('Reason and evidence', {exact:true}).fill('The new exact evidence resolves the synthetic findings.');
       const completedResponse = page.waitForResponse(response => new URL(response.url()).pathname ===
         '/api/bounties/' + taskId + '/submissions/' + revisedId + '/decisions' && response.request().method() === 'POST');

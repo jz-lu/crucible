@@ -748,12 +748,12 @@ def curated_request_summaries(session, settings, user, records):
 
 
 def redact_public_request_statuses(result):
-    """A published proposal's progress is public; its review record is not."""
+    """Keep progress and deliberately shared feedback separate from the private review record."""
     for records in result.values():
         for record in records:
             if not record.pop("_status_only", False):
                 continue
-            status = {key: record[key] for key in ("id", "kind", "status", "retracted", "test_only_self_review", "effective") if key in record}
+            status = {key: record[key] for key in ("id", "kind", "status", "retracted", "test_only_self_review", "effective", "published_review") if key in record}
             status["can_read_review"] = False
             if record.get("implementation"):
                 status["implementation"] = {"status": record["implementation"]["status"]}
@@ -816,13 +816,15 @@ def _read_browse_cursor(value, order="newest"):
         raise HTTPException(422, "Invalid notebook page cursor. Restart the notebook list.") from None
 
 
-def request_summaries(session, settings, user, revision_refs, *, own_only=False):
+def request_summaries(session, settings, user, revision_refs, *, own_only=False, include_feedback=False):
     """Batch trusted request metadata for exact visible note revisions.
 
     No authored tags/extensions, proposal bodies, or frozen research packets
     are loaded. A research packet labels only its first (primary) source and is
     visible only to its requester or configured reviewers. Other readers of a
-    published proposal receive its status, without review or implementation details.
+    published proposal receive its status. Detail reads can also include the
+    explicitly shared rationale of an independent review on that exact revision.
+    Private evidence, reviewer identities and legacy feedback stay restricted.
     """
     from . import research_reviews, research_proposal_cases
 
@@ -835,9 +837,23 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     link = proposal_notes.ProposalNoteLink
     identity = (NotebookRevision.note_id, NotebookRevision.revision, NotebookRevision.content_sha256)
     withdrawal = proposal_retractions.ProposalRetraction
+    # Older submissions had a promise of privacy. Use a positive marker written
+    # only by the review endpoint, never a date cutoff or an authored extension.
+    def shared_text(model, column, author, *conditions):
+        if not include_feedback:
+            return literal(None)
+        return case((and_(model.checks["public_feedback"].as_boolean().is_(True),
+                          model.reviewer_id != author, *conditions), column))
+
+    def attach_feedback(item, feedback, created_at):
+        if (feedback and item.get("review_available") and not item.get("retracted")
+                and not item.get("test_only_self_review") and item["status"] != "submitted"):
+            item["published_review"] = {"text": feedback, "created_at": created_at}
+
     schemes = (select(*identity, link.proposal_id, proposal_revision.revision,
         review.decision, review.checks["test_only_self_review"].as_boolean(), withdrawal.created_at, review.id,
-        proposal_notes.reviewable_source_clause(link.proposal_id, proposal_revision.revision), link.author_id)
+        proposal_notes.reviewable_source_clause(link.proposal_id, proposal_revision.revision), link.author_id,
+        shared_text(review, review.notes, link.author_id), review.created_at)
         .select_from(link)
         .join(NotebookRevision, NotebookRevision.id == link.note_revision_id)
         .join(proposal_revision, and_(proposal_revision.id == link.proposal_revision_id,
@@ -854,7 +870,8 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     elif not protocol_proposals.is_reviewer(settings, user):
         schemes = schemes.where(or_(link.author_id == user.id,
             research_reviews.published_source_clause(*identity)))
-    for note_id, number, digest, proposal_id, proposal_number, decision, test_only, withdrawn_at, decision_id, available, author_id in session.execute(schemes):
+    for (note_id, number, digest, proposal_id, proposal_number, decision, test_only, withdrawn_at,
+         decision_id, available, author_id, feedback, reviewed_at) in session.execute(schemes):
         item = {"id": proposal_id, "kind": "scheme_admission", "status": decision or "submitted",
                 "review_available": available,
                 "url": f"/#propose?proposal={proposal_id}", "proposal_revision": proposal_number,
@@ -864,6 +881,7 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
         if decision:
             item.update(test_only_self_review=bool(test_only), effective=not test_only or
                         (not settings.production and settings.allow_self_review))
+            attach_feedback(item, feedback, reviewed_at)
         result[(note_id, number, digest)].append(item)
 
     request, assessment = research_reviews.ResearchRequest, research_reviews.ResearchAssessment
@@ -872,7 +890,9 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     query = (select(*primary, request.id, request.purpose, assessment.outcome, assessment.test_only_self_review,
         withdrawal.created_at, request.author_id,
         or_(request.purpose.not_in(research_reviews.PROPOSAL_PURPOSES), research_reviews.published_packet_clause(request.sources)),
-        research_proposal_cases.current_clause(request))
+        research_proposal_cases.current_clause(request),
+        shared_text(assessment, assessment.findings, request.author_id,
+                    research_proposal_cases.managed_clause(request)), assessment.created_at)
         .select_from(request).outerjoin(assessment, assessment.request_id == request.id)
         .outerjoin(withdrawal, and_(withdrawal.target_kind == proposal_retractions.RESEARCH,
             withdrawal.target_id == request.id))
@@ -882,7 +902,8 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
     elif not protocol_proposals.is_reviewer(settings, user):
         query = query.where(or_(request.author_id == user.id, and_(request.purpose.in_(research_reviews.PROPOSAL_PURPOSES),
             research_reviews.published_source_clause(*primary))))
-    for note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at, author_id, available, current_case in session.execute(query):
+    for (note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at,
+         author_id, available, current_case, feedback, reviewed_at) in session.execute(query):
         item = {"id": identifier, "kind": purpose, "status": outcome or "submitted",
                 "review_available": bool(available),
                 **({'superseded': True} if outcome is None and not current_case else {}),
@@ -891,6 +912,8 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False)
         if outcome:
             item.update(test_only_self_review=bool(test_only), effective=not test_only or
                         (not settings.production and settings.allow_self_review))
+            if purpose in research_reviews.PROPOSAL_PURPOSES:
+                attach_feedback(item, feedback, reviewed_at)
         result[(note_id, number, digest)].append(item)
     from .proposal_implementation import decorate_requests
     decorate_requests(session, [record for records in result.values() for record in records])
@@ -932,10 +955,10 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         if publication:
             data["publication"] = {"id": publication.id, "decision": publication.decision, "requested_at": publication.requested_at, "reviewed_at": publication.reviewed_at,
                 "test_only_self_review": publication.test_only_self_review,
-                "decision_source": publication.decision_source or ("human" if publication.reviewer_id else None),
                 "scope": "Publication makes this exact revision readable to eligible Crucible participants. It does not certify mathematics or activate a scheme."}
             if with_feedback:
                 data["publication"].update(reason=publication.reason,
+                    decision_source=publication.decision_source or ("human" if publication.reviewer_id else None),
                     reviewer={"handle": display_handle(reviewer_handle)} if reviewer_handle is not None else None)
         if withdrawal:
             data["publication_status"] = "withdrawn"
@@ -1046,7 +1069,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         refs = [(note.id, item.revision, item.content_sha256) for item in revisions]
         if shared:
             refs.append((note.id, shared["revision"], shared["content_sha256"]))
-        requests = request_summaries(session, settings, user, refs, own_only=agent)
+        requests = request_summaries(session, settings, user, refs, own_only=agent,
+            include_feedback=not summary and not agent)
         for data in serial:
             data["requests"] = requests.get((note.id, data["revision"], data["content_sha256"]), [])
         if shared:

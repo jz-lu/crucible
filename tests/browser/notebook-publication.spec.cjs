@@ -1,4 +1,4 @@
-const {test, expect, signIn, navigationAction} = require('./helpers.cjs');
+const {test, expect, openReview, signIn, navigationAction} = require('./helpers.cjs');
 
 for (const width of [1440, 390]) {
   test(`Returned ordinary note keeps feedback without a Reviews tab at ${width}px`, async ({page}, testInfo) => {
@@ -124,6 +124,7 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await panel.scrollIntoViewIfNeeded();
     await page.screenshot({path:testInfo.outputPath('screening-review-expanded.png')});
+    await openReview(page);
     await page.locator('.nb-publication-review').screenshot({path:testInfo.outputPath('screening-review-decision.png')});
   });
 }

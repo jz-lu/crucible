@@ -1,4 +1,4 @@
-const {test, expect, signIn, holdResponse, useDataSaver} = require('./helpers.cjs');
+const {test, expect, openReview, closeReview, signIn, holdResponse, useDataSaver} = require('./helpers.cjs');
 
 async function pendingNote(browser,baseURL,title) {
   const context=await browser.newContext({baseURL});
@@ -17,6 +17,7 @@ test('reviewer can return an exact note and flag its author internally',async({p
   await useDataSaver(page);await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});
   await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
   const reader=page.locator('#review-notebook-workspace [data-nb="full"]:visible');
+  await openReview(page);
   await expect(reader.locator('.nb-review-flag-option')).toBeHidden();
   await expect(reader.getByText('Internal only; this does not suspend access.',{exact:true})).toBeHidden();
   await reader.locator('[name="decision"]').selectOption('changes_requested');
@@ -253,7 +254,12 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
       await expect(full.locator('.nb-readable-unavailable')).toHaveText('No separate research details have been added.');
       await full.getByRole('button',{name:'Human Explanation',exact:true}).click();
       await expect(full.locator('.nb-readable-view > .nb-body')).toBeVisible();
+      await openReview(page);
       await expect(full.locator('.nb-publication-review')).toBeVisible();
+      const choice = await full.locator('[name="decision"]').boundingBox();
+      const reason = await full.locator('[name="reason"]').boundingBox();
+      expect(reason.y).toBeGreaterThanOrEqual(choice.y + choice.height);
+      expect(reason.width).toBeGreaterThanOrEqual(choice.width - 2);
       if(visit===0){
         await full.locator('[name="decision"]').selectOption('changes_requested');
         await full.locator('[name="reason"]').fill('Browser fixture: check the exact attribution before publication.');
@@ -262,6 +268,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
         await expect(full.locator('[name="reason"]')).toHaveValue('Browser fixture: check the exact attribution before publication.');
         await expect(full.getByRole('button',{name:'Record publication decision',exact:true})).toBeEnabled();
       }
+      await closeReview(page);
       const returning=await holdQueue();await full.getByRole('button',{name:'← Notes',exact:true}).click();
       await returning.arrived;
       await expect(row).toBeVisible();await expect(list.locator('.nb-reading')).toHaveCount(0);
@@ -282,6 +289,7 @@ for(const width of [1440,390])test(`review draft survives refresh and preserves 
   await page.setViewportSize({width,height:1000});await useDataSaver(page);await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});
   await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
   const reader=page.locator('#review-notebook-workspace [data-nb="full"]:visible'),form=reader.locator('.nb-publication-review');
+  await openReview(page);
   await expect(form.locator('[name="decision"]')).toHaveValue('');await expect(form.locator('[name="decision"]')).toHaveAttribute('required','');
   await expect(reader.locator('.nb-note-status .nb-owner')).toHaveCount(0);
   await form.locator('[name="decision"]').selectOption('declined');await form.locator('[name="flag_author"]').check();
@@ -293,7 +301,25 @@ for(const width of [1440,390])test(`review draft survives refresh and preserves 
   // checkbox-only UI must preserve that private history through completion.
   const draft=await receipt.json();
   await page.evaluate(async ({path,body,version,internal})=>api(path,{...body,expected_version:version,idempotency_key:crypto.randomUUID(),flag_reason:internal},{method:'PUT'}),{path:new URL(receipt.url()).pathname,body:receipt.request().postDataJSON(),version:draft.review_draft_version,internal});
-  await page.reload();await expect(form.locator('[name="decision"]')).toHaveValue('declined');await expect(form.locator('[name="flag_author"]')).toBeChecked();await expect(form.locator('[name="reason"]')).toHaveValue(feedback);
+  // Another tab has advanced the saved draft. Keep this tab's text available
+  // to copy, with a single explicit way to resume the current version.
+  const local=feedback+' (unsaved in the first tab)';
+  await form.locator('[name="reason"]').fill(local);
+  const saveButton=form.getByRole('button',{name:'Save review draft',exact:true});
+  const submitButton=form.getByRole('button',{name:'Record publication decision',exact:true});
+  const stale=page.waitForResponse(r=>r.status()===409 && /\/publication-review(s|-draft)$/.test(new URL(r.url()).pathname));
+  await (width===390 ? saveButton : submitButton).click();
+  await stale;
+  const recover=form.getByRole('button',{name:'Reload current review',exact:true});
+  await expect(recover).toBeVisible();
+  await expect(saveButton).toBeHidden();await expect(submitButton).toBeHidden();
+  await expect(form.locator('[name="reason"]')).toHaveValue(local);
+  await expect(form.locator('[name="reason"]')).toHaveJSProperty('readOnly',true);
+  page.once('dialog',dialog=>dialog.dismiss());await recover.click();
+  await expect(form.locator('[name="reason"]')).toHaveValue(local);
+  page.once('dialog',dialog=>dialog.accept());await recover.click();
+  await expect(form.locator('[name="reason"]')).toHaveValue(feedback);
+  await page.reload();await openReview(page);await expect(form.locator('[name="decision"]')).toHaveValue('declined');await expect(form.locator('[name="flag_author"]')).toBeChecked();await expect(form.locator('[name="reason"]')).toHaveValue(feedback);
   await page.screenshot({path:testInfo.outputPath('saved-review-draft-'+width+'.png'),fullPage:true});
   const final=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/publication-reviews')&&r.request().method()==='POST');
   await form.getByRole('button',{name:'Record publication decision',exact:true}).click();expect((await final).ok()).toBe(true);
@@ -305,6 +331,28 @@ for(const width of [1440,390])test(`review draft survives refresh and preserves 
   await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision+'&note_queue=published');
   await expect(reader).toContainText(internal);await expect(reader.locator('.nb-publication-review')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('a second publication keeps the return to draft control in the mobile review panel',async({page,browser,baseURL})=>{
+  const a=await pendingNote(browser,baseURL,'First publication with an unfinished decision');
+  const b=await pendingNote(browser,baseURL,'Second publication with separate evidence');
+  await page.setViewportSize({width:320,height:640});
+  await useDataSaver(page);await page.goto('/#home');await signIn(page,'queuereviewer',{navigate:false});
+  const open=async note=>{
+    await page.goto('/#reviews?section=flagged&note='+note.id+'&revision='+note.revision);
+    await expect(page.locator('#review-notebook-workspace .nb-full-title')).toHaveText(note.revisions[0].content.title);
+    return openReview(page);
+  };
+  const first=await open(a);
+  await first.locator('[name="reason"]').fill('Unsent feedback about the first note.');
+  await closeReview(page);
+  const second=await open(b);
+  const resume=second.getByRole('button',{name:'Return to review draft',exact:true});
+  await expect(resume).toBeInViewport();
+  await resume.click();
+  await expect(page.locator('#review-notebook-workspace .nb-full-title')).toHaveText(a.revisions[0].content.title);
+  const again=await openReview(page);
+  await expect(again.locator('[name="reason"]')).toHaveValue('Unsent feedback about the first note.');
 });
 
 test('Notes search finds the exact note before pagination',async({page})=>{

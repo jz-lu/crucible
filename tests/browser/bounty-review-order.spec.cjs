@@ -1,8 +1,8 @@
-const {test, expect, signIn, accountAction} = require('./helpers.cjs');
+const {test, expect, openReview, closeReview, signIn, accountAction} = require('./helpers.cjs');
 
 for (const width of [1440,390,320]) test(`solutions are reviewed in order and approval awards immediately (${width}px)`, async ({page},info)=>{
   test.setTimeout(120000);
-  await page.setViewportSize({width,height:1000});
+  await page.setViewportSize({width,height:width === 320 ? 640 : 1000});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const panel=()=>page.locator('[data-nb="bounties"]:visible');
   async function as(actor){
@@ -55,24 +55,45 @@ for (const width of [1440,390,320]) test(`solutions are reviewed in order and ap
   await page.goto('/#reviews?section=bounties&bounty='+taskId+'&detail=contributions');
   const rows=()=>panel().locator('.bty-progress-item');
   const submission=index=>panel().locator('[data-bounty-submission="'+ids[index]+'"]');
+  const editor=index=>panel().locator('[data-review-for-submission="'+ids[index]+'"]');
   await expect(rows()).toHaveCount(2);
   await expect(rows().first()).toHaveAttribute('data-bounty-submission',ids[0]);
-  await expect(submission(0).locator('form')).toBeVisible();
-  await expect(submission(1).locator('form')).toHaveCount(0);
+  await openReview(page);
+  await expect(editor(0)).toBeVisible();
+  await expect(editor(1)).toHaveCount(0);
+  const savedReason='Private synthetic feedback for the first submitted solution.';
+  await editor(0).getByLabel('Reason and evidence',{exact:true}).fill(savedReason);
+  await closeReview(page);
+  await submission(0).locator('a.bty-note-ref').click();
+  await page.getByRole('button',{name:'← Solution review',exact:true}).click();
+  await openReview(page);
+  await expect(editor(0).getByLabel('Reason and evidence',{exact:true})).toHaveValue(savedReason);
   await expect(submission(1)).toContainText('An earlier solution must be reviewed first.');
   await expect(submission(1)).not.toContainText('your own solution');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:info.outputPath('Ordered-review.png'),fullPage:true});
   for(const [index,choice] of [[0,'declined'],[1,'approved']]){
-    await submission(index).getByLabel('Decision',{exact:true}).selectOption(choice);
-    await submission(index).getByLabel('Reason and evidence',{exact:true}).fill('Private synthetic '+choice+' review.');
+    await editor(index).getByLabel('Decision',{exact:true}).selectOption(choice);
+    await editor(index).getByLabel('Reason and evidence',{exact:true}).fill('Private synthetic '+choice+' review.');
     const pending=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/bounties/'+taskId+'/submissions/'+ids[index]+'/decisions'&&r.request().method()==='POST');
-    await submission(index).getByRole('button',{name:'Record reviewer decision',exact:true}).click();
+    await editor(index).getByRole('button',{name:'Record reviewer decision',exact:true}).click();
     const response=await pending;expect(response.status()).toBe(200);
     const result=await response.json();
     expect(result.bounty.status).toBe(index===0?'open':'completed');
     if(index===0){
-      await expect(submission(1).locator('form')).toBeVisible();
+      await expect(editor(1)).toHaveCount(1);
+      const receipt=panel().locator('[data-bounty-focus="review-receipt"]');
+      await expect(receipt).toBeFocused();
+      await expect(receipt).toBeInViewport({ratio:1});
+      if (width < 960) {
+        const bar=await panel().locator('.review-pane-toggle').boundingBox();
+        const box=await receipt.boundingBox();
+        expect(box.y+box.height).toBeLessThanOrEqual(bar.y);
+      }
+      await openReview(page);
+      await expect(editor(1)).toBeVisible();
+      await expect(editor(1).getByLabel('Reason and evidence',{exact:true})).toHaveValue('');
+      await expect(editor(1).getByLabel('Decision',{exact:true})).toHaveValue('');
       await expect(rows().first()).toHaveAttribute('data-bounty-submission',ids[1]);
       await expect(rows().last()).toHaveAttribute('data-bounty-submission',ids[0]);
       await expect(panel().locator('.bty-submission-history-label')).toHaveText('Previous submissions');

@@ -31,6 +31,9 @@ for(const width of [1440,390,320])test('verification before account, resumable c
   await page.setViewportSize({width,height:900});
   const suffix=crypto.randomUUID().replaceAll('-','').slice(0,10),email='join_'+suffix+'@example.invalid',handle='join_'+suffix;
   const code=await begin(page,email);
+  // The outbox file can appear while WebKit is still reading the delivery
+  // status. Exercise resume after the page acknowledges the sent code.
+  await expect(page.locator('#registration-status')).toHaveText('Check your inbox and spam folder.');
   await page.reload();await expect(page.locator('#registration-code')).toBeVisible();
   await expect(page.locator('#registration-resend')).toHaveText(/^Resend code \(\d+s\)$/);
   await expect(page.locator('#registration-resend')).toBeDisabled();

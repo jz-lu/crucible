@@ -163,6 +163,19 @@ def test_public_proposal_status_and_completed_queue_preserve_private_feedback(sy
     progress = reviewer.client.get(progress_path).json()['implementation']
     expected = 'approved' if kind == 'scheme' else 'recommend'
     public_status(expected, 'in_progress')
+    owned = owner.client.get(record_path).json()
+    if kind == 'scheme':
+        assert 'reviewer' not in owned['reviews'][0]
+    else:
+        assert 'reviewer' not in owned['request']['assessment']
+        assert 'reviewer' not in owner.client.get(record_path + '/feedback').json()['assessment']
+    current = owner.client.get(progress_path).json()['implementation']
+    assert current['actor'] is None
+    assert current['events'][0]['actor'] is None
+    assert owner.client.get('/api/proposal-implementations?scope=mine').json()['implementations'][0]['actor'] is None
+    requests = owner.client.get(note_path).json()['note']['revisions'][0]['requests']
+    pinned = next(row for row in requests if row['id'] == record['id'])
+    assert pinned['implementation']['actor'] is None
     queue = reviewer.client.get('/api/proposal-implementations?limit=1').json()
     assert [row['target_id'] for row in queue['implementations']] == [record['id']]
 
@@ -171,6 +184,10 @@ def test_public_proposal_status_and_completed_queue_preserve_private_feedback(sy
         'evidence':[], 'idempotency_key':str(uuid4())})
     assert completed.status_code == 200, completed.text
     public_status(expected, 'completed')
+    updated = owner.client.get(progress_path).json()['implementation']
+    assert updated['events'][0]['actor'] is None
+    assert updated['actor'] == updated['events'][1]['actor']
+    assert updated['actor']['handle']
     assert reader.client.get(progress_path).status_code == 404
     assert reviewer.client.get('/api/proposal-implementations?limit=1').json() == {'implementations':[], 'next_after':None}
     assert owner.client.get('/api/proposal-implementations?scope=mine').json()['implementations'][0]['status'] == 'completed'

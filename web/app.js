@@ -307,7 +307,7 @@ const proposals = {
   validating: false, submitting: false, validationRequest: 0, submitRequest: 0,
   listRequest: 0, detailRequest: 0, listUser: null, detailId: null, notePageCount: 1,
   reviewMode: false, revisingId: null, revisionBase: null, detailRecord: null,
-  reviewRequest: 0, reviewBusy: false, reviewPending: null,
+  reviewRequest: 0, reviewBusy: false, reviewPending: null, reviewDrafts: new Map(),
   agentRevision: null, agentRouteKey: null, agentKeys: {draft: null, revision: null}
 };
 
@@ -1373,9 +1373,16 @@ async function resendJoinApplication() {
   finally { if (owner()) { joinApplication.busy = false; renderJoinApplication(); } }
 }
 const joinRequestQueue = {request:0,offset:0,next:null,busy:false};
+function joinRequestListForRefresh() {
+  // Move the live status back outside the list before replacing the cards.
+  const list = $('#join-requests-list');
+  const notice = $('#join-requests-status'), error = $('#join-requests-error');
+  if (notice.parentElement === list || error.parentElement === list) list.before(notice, error);
+  return list;
+}
 function resetJoinRequestQueue() {
   joinRequestQueue.request++; joinRequestQueue.offset = 0; joinRequestQueue.next = null; joinRequestQueue.busy = false;
-  $('#join-requests-list').replaceChildren(); setText('#join-requests-status',''); setError('#join-requests-error','');
+  joinRequestListForRefresh().replaceChildren(); setText('#join-requests-status',''); setError('#join-requests-error','');
   $('#join-requests-previous').hidden = true; $('#join-requests-next').hidden = true;
 }
 function loadAccessPortal() {
@@ -1383,9 +1390,15 @@ function loadAccessPortal() {
   const section = accessReviewSection();
   return section === 'accounts' ? loadModerationAccounts() : section === 'requests' ? loadJoinRequests() : section === 'invitations' ? loadParticipantInvitations() : Promise.resolve();
 }
-async function loadJoinRequests() {
+function focusQueueCard(card) {
+  if (!card) return;
+  card.tabIndex = -1;
+  card.focus({preventScroll:true});
+  card.scrollIntoView?.({block:'center'});
+}
+async function loadJoinRequests(focusIndex = null) {
   renderInvitationControls();
-  const target = $('#join-requests-list');
+  const target = joinRequestListForRefresh();
   if (!hasAccess() || !state.canInviteParticipants) { target.replaceChildren(node('p','Admin permission is required to view join requests.')); return; }
   const owner = invitationAccountOwner(), request = ++joinRequestQueue.request, offset = joinRequestQueue.offset, status = $('#join-requests-filter').value || 'pending';
   const current = () => owner() && accessPortalActive('requests') && request === joinRequestQueue.request;
@@ -1394,9 +1407,13 @@ async function loadJoinRequests() {
   try {
     const result = await api('/api/access/join-requests?status=' + encodeURIComponent(status) + '&limit=20&offset=' + offset);
     if (!current()) return;
+    if (offset && !result.requests.length) {
+      joinRequestQueue.offset = Math.max(0, offset - 20);
+      return loadJoinRequests(0);
+    }
     joinRequestQueue.next = result.next_offset; target.replaceChildren();
     if (!result.requests.length) target.append(node('p',status === 'pending' ? 'No pending requests. New email-verified applications will appear here.' : 'No ' + status + ' requests.'));
-    for (const row of result.requests) {
+    for (const [index, row] of result.requests.entries()) {
       const card = node('article',undefined,'join-request-card');
       const identity=node('div',undefined,'join-request-identity'),heading=node('div',undefined,'join-request-heading');
       heading.append(node('h2',row.name));
@@ -1418,35 +1435,55 @@ async function loadJoinRequests() {
         const button = node('button',label,'text-button'+(decision==='decline'?' join-request-decline':''));
         button.type = 'button'; button.disabled = joinRequestQueue.busy;
         button.addEventListener('click', () => {
+          const original = [...actions.children];
           actions.classList.add('is-confirming');
           actions.replaceChildren(node('p',decision === 'approve' ? 'Email this applicant an invitation?' : 'Decline this request and email the applicant?','join-request-confirmation'));
           const confirm = node('button',decision === 'approve' ? 'Confirm approval' : 'Confirm decline','button button-small '+(decision==='approve'?'button-primary':'join-request-confirm-decline')); confirm.type='button';
-          confirm.addEventListener('click',() => void decideJoinRequest(row.id,decision));
-          const cancel = node('button','Cancel','text-button');cancel.type='button';cancel.addEventListener('click',loadJoinRequests);
+          confirm.addEventListener('click',() => void decideJoinRequest(row,decision,index));
+          const cancel = node('button','Cancel','text-button');cancel.type='button';cancel.addEventListener('click', () => {
+            actions.classList.remove('is-confirming');
+            actions.replaceChildren(...original);
+            button.focus();
+          });
           actions.append(confirm,cancel);confirm.focus();
         }); actions.append(button);
       }
       if (notifications.failed) {
         const retry = node('button','Retry failed emails','text-button');retry.type='button';retry.disabled=joinRequestQueue.busy;
-        retry.addEventListener('click',() => void decideJoinRequest(row.id,'retry-notifications'));actions.append(retry);
+        retry.addEventListener('click',() => void decideJoinRequest(row,'retry-notifications',index));actions.append(retry);
       }
       target.append(card);
+    }
+    if (Number.isInteger(focusIndex)) {
+      const next = target.children[Math.min(focusIndex, target.childElementCount - 1)];
+      const message = $('#join-requests-error').hidden ? $('#join-requests-status') : $('#join-requests-error');
+      if (next && message.textContent) {
+        next.before(message);
+        focusQueueCard(message);
+      } else focusQueueCard(next);
     }
     $('#join-requests-previous').hidden = offset === 0; $('#join-requests-next').hidden = result.next_offset == null;
   } catch (error) { if (current()) showInlineError(target,error.message,loadJoinRequests); }
   finally { if (current()) target.setAttribute('aria-busy','false'); }
 }
-async function decideJoinRequest(id, decision) {
+async function decideJoinRequest({id,name}, decision, index) {
   if (joinRequestQueue.busy || !state.canInviteParticipants || !hasAccess()) return;
-  const owner = invitationAccountOwner(); joinRequestQueue.busy = true; setError('#join-requests-error','');
+  const owner = invitationAccountOwner(), request = joinRequestQueue.request;
+  joinRequestQueue.busy = true; setError('#join-requests-error',''); setText('#join-requests-status','');
   const target = $('#join-requests-list'); for (const button of target.querySelectorAll('button')) button.disabled = true;
   try {
     const retry = decision === 'retry-notifications';
     await api('/api/access/join-requests/' + encodeURIComponent(id) + '/' + (retry ? 'retry-notifications' : 'decision'), retry ? {} : {decision});
-    if (!owner()) return;
-    setText('#join-requests-status',retry ? 'Failed emails have been queued for retry.' : decision === 'approve' ? 'Approved. The invitation email is queued; access begins when the applicant joins.' : 'Declined. The decision email is queued.');
-  } catch (error) { if (owner()) setError('#join-requests-error',error.message + ' Refresh to check the recorded decision before retrying.'); }
-  finally { if (owner()) { joinRequestQueue.busy=false; if (accessPortalActive('requests')) await loadJoinRequests(); } }
+    if (!owner() || request !== joinRequestQueue.request || !accessPortalActive('requests')) return;
+    setText('#join-requests-status',name + ' · ' + (retry ? 'Failed emails have been queued for retry.' : decision === 'approve' ? 'Approved. The invitation email is queued. Access begins when the applicant joins.' : 'Declined. The decision email is queued.'));
+  } catch (error) {
+    if (owner() && request === joinRequestQueue.request && accessPortalActive('requests')) setError('#join-requests-error',error.message + ' Refresh to check the recorded decision before retrying.');
+  } finally {
+    if (owner()) {
+      joinRequestQueue.busy = false;
+      if (accessPortalActive('requests')) await loadJoinRequests(request === joinRequestQueue.request ? index : null);
+    }
+  }
 }
 const moderationAccounts = {request:0,offset:0,next:null,query:null,busy:false,drafts:new Map(),pending:new Map()};
 function resetModerationAccounts() {
@@ -1463,11 +1500,11 @@ function moderationAccountOwner() {
   const account=state.user?.id,csrf=state.csrf,lifecycle=documentEpoch;
   return ()=>ownsDocument(lifecycle)&&account===state.user?.id&&csrf===state.csrf&&hasAccess()&&state.canModerateAccounts;
 }
-async function loadModerationAccounts() {
+async function loadModerationAccounts(focusFirst = false) {
   renderInvitationControls();const target=$('#moderation-accounts-list');
   if (!hasAccess() || !state.canModerateAccounts) {target.replaceChildren(node('p','Admin permission is required to manage accounts.'));return;}
   const params=new URLSearchParams(window.location.hash.split('?')[1]),selected=params.get('account');
-  const q=params.get('q')||'',status=['all','flagged','suspended','revoked'].includes(params.get('status'))?params.get('status'):'current';
+  const q=(params.get('q')||'').trim().replace(/^@/,''),status=['all','flagged','suspended','revoked'].includes(params.get('status'))?params.get('status'):'current';
   const query=JSON.stringify([selected,q,status]);if(moderationAccounts.query!==query){moderationAccounts.query=query;moderationAccounts.offset=0;}
   $('#moderation-search').value=q;$('#moderation-filter').value=status;
   const owner=moderationAccountOwner(),request=++moderationAccounts.request,offset=moderationAccounts.offset;
@@ -1476,9 +1513,9 @@ async function loadModerationAccounts() {
   try {
     const result=await api(selected?'/api/access/accounts/'+encodeURIComponent(selected):'/api/access/accounts?q='+encodeURIComponent(q)+'&status='+status+'&limit=10&offset='+offset);
     if(!ownsModerationView(owner,request))return;
-    if(!selected&&Number.isInteger(result.total)&&offset>0&&offset>=result.total){moderationAccounts.offset=Math.max(0,Math.ceil(result.total/10)-1)*10;return loadModerationAccounts();}
+    if(!selected&&Number.isInteger(result.total)&&offset>0&&offset>=result.total){moderationAccounts.offset=Math.max(0,Math.ceil(result.total/10)-1)*10;return loadModerationAccounts(focusFirst);}
     const rows=selected?[result.account]:result.accounts;moderationAccounts.next=selected?null:result.next_offset;
-    target.replaceChildren();if(!rows.length)target.append(node('p','No accounts match this search. Try another username or filter.'));
+    target.replaceChildren();if(!rows.length)target.append(node('p',status==='flagged'&&!q?'No flagged accounts.':'No accounts match this search. Try another username or filter.'));
     for(const row of rows) {
       const card=node('article',undefined,'moderation-account');card.dataset.accountId=row.id;
       const heading=node('div',undefined,'moderation-heading'),title=node('h2');
@@ -1494,7 +1531,7 @@ async function loadModerationAccounts() {
       heading.append(badges);card.append(heading);
       const actions=node('div',undefined,'invitation-actions moderation-actions');
       if(row.can_flag) {
-        const button=node('button',row.flagged?'Flagged':'Flag','text-button moderation-flag-button');button.type='button';button.disabled=moderationAccounts.busy;
+        const button=node('button',row.flagged?'Clear flag':'Flag','text-button moderation-flag-button');button.type='button';button.disabled=moderationAccounts.busy;
         button.setAttribute('aria-label',row.flagged?'Clear flag':'Flag account');button.setAttribute('aria-pressed',String(row.flagged));
         button.addEventListener('click',()=>void submitAccountModeration(row.id,row.flagged?'clear_flag':'flag',''));actions.append(button);
       }
@@ -1532,6 +1569,7 @@ async function loadModerationAccounts() {
       });historyButton.textContent='History';actions.append(historyButton);card.append(actions,history);target.append(card);
       const pending=moderationAccounts.pending.get(row.id);if(pending)openAccountModeration(card,row,pending.action);
     }
+    if (focusFirst === true) focusQueueCard(target.querySelector('.moderation-account'));
     $('#moderation-previous').hidden=offset===0;$('#moderation-next').hidden=moderationAccounts.next==null;
     $('#moderation-pagination').hidden=Boolean(selected)||(offset===0&&moderationAccounts.next==null);
     setText('#moderation-page','Page '+(Math.floor(offset/10)+1)+(Number.isInteger(result.total)?' of '+Math.max(1,Math.ceil(result.total/10)):''));
@@ -1700,6 +1738,62 @@ function clearReviewProposals() {
     $('#review-' + kind + '-pages').replaceChildren();
   }
 }
+// Keep a single set of controls and one draft for both screen sizes. On a
+// narrow screen the same fields open over the reader, preserving its place.
+let reviewPaneSequence = 0;
+function mountReviewPane(host, editor, title, context = '') {
+  const existing = editor.closest('.review-pane');
+  if (existing) {
+    existing.querySelector('.review-pane-context').textContent = context;
+    existing.querySelector('.review-pane-toggle').setAttribute('aria-expanded','false');
+    existing.querySelector('.review-pane-fields').scrollTop = 0;
+    return;
+  }
+  const layout = node('div',undefined,'review-reading-layout');
+  const reading = node('div',undefined,'review-reading-copy');
+  const pane = node('aside',undefined,'review-pane');
+  pane.setAttribute('aria-label', title);
+  const toggle = node('button',title,'review-pane-toggle');
+  toggle.type = 'button';
+  const fields = node('div',undefined,'review-pane-fields');
+  fields.id = 'review-fields-' + ++reviewPaneSequence;
+  const caption = node('p',context,'review-pane-context');
+  toggle.setAttribute('aria-controls',fields.id);
+  toggle.setAttribute('aria-expanded','false');
+  const expand = open => {
+    toggle.setAttribute('aria-expanded',String(open));
+    fields.scrollTop = 0;
+    if (!open) toggle.focus({preventScroll:true});
+  };
+  toggle.addEventListener('click',()=>expand(toggle.getAttribute('aria-expanded') !== 'true'));
+  pane.addEventListener('keydown',event=>{
+    if (event.key === 'Escape' && !event.defaultPrevented && toggle.getAttribute('aria-expanded') === 'true') {
+      event.preventDefault(); expand(false);
+    }
+  });
+  for (const child of [...host.children]) if (child !== editor) reading.append(child);
+  fields.append(caption, editor);
+  pane.append(toggle,fields);
+  layout.append(reading,pane);
+  host.append(layout);
+  window.CrucibleMath?.scheduleReadingLayout?.();
+}
+window.CrucibleReviewPane = {mount:mountReviewPane};
+
+function queueEntry(record, scheme, type) {
+  const source = scheme ? record.source_note : record.primary_source;
+  const revision = scheme ? record.revision : source?.revision;
+  const title = scheme ? source?.title?.trim() || record.specification.name : record.title;
+  const mine = scheme ? record.author?.id === state.user?.id : record.self_review;
+  const label = scheme && title !== record.specification.name ? record.specification.name : type;
+  const action = mine ? (state.canSelfReviewProposals ? 'Test review' : 'Another reviewer needed')
+    : record.can_review === false ? 'View details' : 'Review proposal';
+  const meta = [label, Number.isSafeInteger(revision) && 'Revision ' + revision,
+    scheme ? proposalStatusLabel(record.status) : 'Awaiting assessment', record.author?.handle,
+    Number.isFinite(source?.submitted_at ?? record.created_at) && utcDate(source?.submitted_at ?? record.created_at)].filter(Boolean).join(' · ');
+  return {id:record.id,revision,title,meta,action};
+}
+
 function showReviewProposals() {
   clearReviewProposals();
   const implementing = new URLSearchParams(window.location.hash.split('?')[1] || '').get('phase') === 'implementation';
@@ -1737,8 +1831,8 @@ function showReviewProposals() {
           target.replaceChildren();
           for (const record of result.records) {
             const link = node('a', undefined, 'proposal-list-entry');
-            link.href = reviewerRoute('proposals', kind === 'schemes' ? {proposal:record.id} : {research_request:record.id});
-            link.append(node('span', record.title, 'proposal-list-name'), node('span', record.meta, 'proposal-list-meta'),node('span','Review proposal','review-entry-open')); target.append(link);
+            link.href = reviewerRoute('proposals', kind === 'schemes' ? {proposal:record.id, proposal_revision:String(record.revision)} : {research_request:record.id});
+            link.append(node('span', record.title, 'proposal-list-name'), node('span', record.meta, 'proposal-list-meta'),node('span',record.action,'review-entry-open')); target.append(link);
           }
           if (!result.records.length) showEmpty(target, kind === 'schemes' ? 'No scheme proposals awaiting review.' : 'No proposed changes awaiting review.');
         });
@@ -1768,9 +1862,13 @@ function showReviewProposals() {
             data.next_after != null && (typeof data.next_after !== 'string' || !data.next_after || data.next_after === cursor || cursors.slice(0, page + 1).includes(data.next_after))) {
           throw Error('This proposal group could not be loaded.');
         }
-        const compact = {records:records.map(record => ({id:record.id, title:kind === 'schemes' ? record.specification.name : record.title,
-          meta:(kind === 'schemes' ? 'Scheme proposal · Revision ' + record.revision + ' · ' + proposalStatusLabel(record.status) : changeTypes[record.purpose] + ' · Awaiting assessment') +
-            (typeof record.author?.handle === 'string' ? ' · ' + record.author.handle : '')})), next_after:data.next_after || null};
+        if (page && !records.length && !data.next_after) {
+          cursors = cursors.slice(0, page);
+          page--;
+          return load();
+        }
+        const compact = {records:records.map(record => queueEntry(record, kind === 'schemes',
+          kind === 'schemes' ? 'Scheme proposal' : changeTypes[record.purpose])), next_after:data.next_after || null};
         rememberRead(key, compact); paint(compact);
       } catch (error) {
         if (owns() && forbiddenRead(error)) {
@@ -1878,7 +1976,9 @@ function renderReviewPage(query) {
   renderInvitationControls();
   if (accessSection || !sectionAllowed) {
     if (accessSection && sectionAllowed) void loadAccessPortal();
-    reviewNotebookWorkspace?.setAccount(null); reviewNotebookWorkspace?.hide(); return;
+    // An admin tab is still the same reviewer session. A permission loss is not.
+    if (!sectionAllowed || !state.canReviewProposals) reviewNotebookWorkspace?.setAccount(null);
+    reviewNotebookWorkspace?.hide(); return;
   }
   if (surface === 'proposals') { showReviewProposals(); return; }
   if (surface === 'scheme-detail') { params.set('review', '1'); enterProposalPage(params, true); return; }
@@ -2033,12 +2133,31 @@ function notebookAPI(path, body, options) {
   }
   return api(path, body, {...options, readRecovery: true});
 }
+// Only remember an actual, same-tab trip from a review to its pinned note.
+// An ordinary shared note URL never grants a route back into a review.
+function rememberReviewSource(event) {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      state.screen !== 'reviews' || !state.canReviewProposals) return;
+  const link = event.target.closest('a[href^="#notebook?"]');
+  if (!link || link.target || link.hasAttribute('download')) return;
+  const href = window.location.hash, screen = reviewSurface();
+  const solution = screen === 'bounties' && link.closest('.bty-submission-heading');
+  if (!href.startsWith('#reviews?') || !(solution || (screen === 'bounties' && link.matches('.bty-note-ref')) ||
+      screen === 'scheme-detail' || (screen === 'change-detail' && link.matches('.nb-proposal-open')))) return;
+  const pin = new URLSearchParams(link.hash.split('?')[1]);
+  if (!pin.get('note') || !pin.get('revision') || !pin.get('sha256')) return;
+  state.noteOrigin = {noteId:pin.get('note'), revision:pin.get('revision'), digest:pin.get('sha256'),
+    review:true, label:solution ? 'Solution review' : screen === 'bounties' ? 'Bounty review' : 'Proposal review',
+    href:screen === 'scheme-detail' && link.dataset.reviewRevision
+      ? schemeReviewRoute(link.dataset.reviewRevision, {id:pin.get('note'), revision:Number(pin.get('revision')), content_sha256:pin.get('sha256')})
+      : href};
+}
 function getNotebookWorkspace(reviewing = false) {
   const target = $(reviewing ? '#review-notebook-workspace' : '#notebook-workspace');
   const options = {navigate, schemePath, agentHandoff:createAgentHandoff, api: reviewing ? api : notebookAPI,
     curatedNotesAvailable: () => state.curatedNotesAvailable !== false,
     statementWorkflowAvailable: () => state.statementWorkflowAvailable === true,
-    noteOrigin: note => state.noteOrigin?.noteId === note.id ? state.noteOrigin : null,
+    noteOrigin: note => state.noteOrigin?.noteId === note.id && (!state.noteOrigin.review || state.canReviewProposals) ? state.noteOrigin : null,
     account: () => hasAccess() && (!reviewing || state.canReviewProposals) ? state.user : null,
     prepareMapCatalogue: loadMapCatalogue,
     prepareBounties: () => Promise.all([loadNotebookAsset('/notebook/bounties.css', true), loadNotebookAsset('/notebook/bounties-api.js'), loadNotebookAsset('/notebook/bounties.js')]),
@@ -2068,7 +2187,9 @@ async function showNotebook(query, reviewing = false, page = 'notebook') {
   if (page === 'bounties') params.set('view', 'bounties');
   if (page === 'scheme-map') params.set('view', 'map');
   // An independent notebook entry starts a new reading journey.
-  if (!reviewing && !params.has('note')) state.noteOrigin = null;
+  if (!reviewing && (!params.has('note') || (state.noteOrigin?.review &&
+      (state.noteOrigin.noteId !== params.get('note') || state.noteOrigin.revision !== params.get('revision') ||
+       state.noteOrigin.digest !== params.get('sha256'))))) state.noteOrigin = null;
   const target = $(reviewing ? '#review-notebook-workspace' : '#notebook-workspace');
   const current = () => ownsDocument(lifecycle) && request === notebookShowRequest && hasAccess() && account === state.user?.id && csrf === state.csrf &&
     (reviewing ? state.screen === 'reviews' && state.canReviewProposals && state.reviewSection === section && reviewSurface() === surface && !['scheme-detail', 'proposals'].includes(surface) : state.screen === page);
@@ -9518,14 +9639,14 @@ $('#join-request-resend').addEventListener('click', resendJoinApplication);
 $('#join-request-close').addEventListener('click', () => { $('#join-request-dialog').close(); if (window.location.hash.split('?')[0] === '#request-to-join') { window.history.replaceState(null, '', '#home'); renderAccessGate(); } });
 $('#join-request-dialog').addEventListener('cancel', () => { if (window.location.hash.split('?')[0] === '#request-to-join') window.history.replaceState(null, '', '#home'); });
 $('#join-request-dialog').addEventListener('close', () => { if (window.location.hash.split('?')[0] === '#request-to-join') { window.history.replaceState(null, '', '#home'); if (!hasAccess()) renderAccessGate(); } });
-$('#join-requests-filter').addEventListener('change', () => { joinRequestQueue.offset=0; void loadJoinRequests(); });
-$('#join-requests-previous').addEventListener('click', () => { joinRequestQueue.offset=Math.max(0,joinRequestQueue.offset-20); void loadJoinRequests(); });
-$('#join-requests-next').addEventListener('click', () => { if (joinRequestQueue.next != null) { joinRequestQueue.offset=joinRequestQueue.next; void loadJoinRequests(); } });
-function searchModerationAccounts() { const params=new URLSearchParams({section:'accounts',q:$('#moderation-search').value.trim(),status:$('#moderation-filter').value||'current'});navigateTop('#reviews?'+params); }
+$('#join-requests-filter').addEventListener('change', () => { joinRequestQueue.offset=0; setText('#join-requests-status',''); setError('#join-requests-error',''); void loadJoinRequests(); });
+$('#join-requests-previous').addEventListener('click', () => { joinRequestQueue.offset=Math.max(0,joinRequestQueue.offset-20); setText('#join-requests-status',''); void loadJoinRequests(0); });
+$('#join-requests-next').addEventListener('click', () => { if (joinRequestQueue.next != null) { joinRequestQueue.offset=joinRequestQueue.next; setText('#join-requests-status',''); void loadJoinRequests(0); } });
+function searchModerationAccounts() { const params=new URLSearchParams({section:'accounts',q:$('#moderation-search').value.trim().replace(/^@/,''),status:$('#moderation-filter').value||'current'});navigateTop('#reviews?'+params); }
 $('#moderation-search-form').addEventListener('submit',event=>{event.preventDefault();searchModerationAccounts();});
 $('#moderation-filter').addEventListener('change',searchModerationAccounts);
-$('#moderation-previous').addEventListener('click',()=>{moderationAccounts.offset=Math.max(0,moderationAccounts.offset-10);void loadModerationAccounts();});
-$('#moderation-next').addEventListener('click',()=>{if(moderationAccounts.next!=null){moderationAccounts.offset=moderationAccounts.next;void loadModerationAccounts();}});
+$('#moderation-previous').addEventListener('click',()=>{moderationAccounts.offset=Math.max(0,moderationAccounts.offset-10);void loadModerationAccounts(true);});
+$('#moderation-next').addEventListener('click',()=>{if(moderationAccounts.next!=null){moderationAccounts.offset=moderationAccounts.next;void loadModerationAccounts(true);}});
 $('#open-submission').addEventListener('click', openSubmission);
 $('#upload-recovery').addEventListener('click', () => $('#recovery-file').click());
 $('#download-recovery-template').addEventListener('click', downloadRecoveryTemplate);
@@ -9700,7 +9821,7 @@ function validSpecification(spec) {
 }
 function validProposal(record, id = null) {
   return record && typeof record.id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(record.id) &&
-    (!id || record.id === id) && ['submitted', 'changes_requested', 'approved'].includes(record.status) &&
+    (!id || record.id === id) && ['submitted', 'changes_requested', 'declined', 'approved'].includes(record.status) &&
     Number.isSafeInteger(record.revision) && record.revision > 0 && Number.isFinite(record.created_at) &&
     typeof record.content_sha256 === 'string' && /^[a-f0-9]{64}$/.test(record.content_sha256) && validSpecification(record.specification);
 }
@@ -9718,7 +9839,7 @@ function hasProposalParameterSelection(spec) {
       .every(key => typeof plan[key] === 'string' && plan[key].trim());
 }
 function proposalStatusLabel(status) {
-  return {submitted: 'Review pending', changes_requested: 'Changes requested', approved: 'Approved'}[status] || status;
+  return {submitted: 'Review pending', changes_requested: 'Changes requested', declined: 'Declined', approved: 'Approved'}[status] || status;
 }
 function previewValue(key, value) {
   if (value === null || value === undefined) return key === 'shared_secret_bytes' ? 'See shared-secret encoding' : 'Not provided';
@@ -9834,6 +9955,7 @@ function resetProposalAccount(previousId) {
   proposals.revisionBase = null;
   proposals.reviewPending = null;
   proposals.reviewBusy = false;
+  proposals.reviewDrafts.clear();
   clearProposalReview();
   $('#proposal-list').replaceChildren();
   $('#proposal-detail-content').replaceChildren();
@@ -9862,7 +9984,10 @@ function enterProposalPage(params, entering) {
   const revise = id ? null : params.get('revise');
   const reviewMode = params.get('review') === '1';
   if (id || revise || reviewMode || params.get('agent') === '1') { proposalNoteEditorRequest++; proposalNoteEditor?.hide(); $('#proposal-write-note').disabled = false; }
-  const agentRouteKey = JSON.stringify([id, revise, reviewMode]);
+  const detailPin = JSON.stringify(['proposal_revision','source_note','source_revision','source_sha256'].map(key => params.get(key)));
+  const pinChanged = detailPin !== proposals.detailPin;
+  proposals.detailPin = detailPin;
+  const agentRouteKey = JSON.stringify([id, revise, reviewMode, detailPin]);
   if (proposals.agentRouteKey !== agentRouteKey) resetProposalAgentInstructions();
   proposals.agentRouteKey = agentRouteKey;
   const modeChanged = proposals.reviewMode !== reviewMode;
@@ -9884,7 +10009,8 @@ function enterProposalPage(params, entering) {
   }
   $('#proposal-page-back').hidden = reviewMode;
   $('#proposal-context').hidden = reviewMode;
-  $('#proposal-detail-back').href = reviewMode ? reviewerRoute('schemes') : '#propose';
+  const implementing = params.get('phase') === 'implementation';
+  $('#proposal-detail-back').href = reviewMode ? reviewerRoute('schemes', implementing ? {phase:'implementation'} : {}) : '#propose';
   setText('#proposal-detail-back', reviewMode ? '← Proposals' : '← Propose a scheme');
   $('#proposal-workspace').classList.toggle('proposal-review-workspace', reviewMode);
   $('#proposal-draft').hidden = Boolean(id) || reviewMode;
@@ -9896,7 +10022,7 @@ function enterProposalPage(params, entering) {
   renderProposalDraft();
   const listKey = JSON.stringify([state.user?.id, reviewMode]);
   if (entering || modeChanged || proposals.listUser !== listKey) loadProposals();
-  if (id && (entering || proposals.detailId !== id)) loadProposalDetail(id);
+  if (id && (entering || pinChanged || proposals.detailId !== id)) loadProposalDetail(id);
   else if (revise && (entering || !proposals.revisionBase)) loadProposalRevision(revise);
   else if (!id && proposals.detailId) {
     proposals.detailRequest++;
@@ -10015,11 +10141,11 @@ async function loadProposals(cursor = null) {
     if (!result.proposals.length && !notesPage?.records.length && !after) return showEmpty(target, reviewing ? 'No proposals awaiting your review.' : 'No proposals yet. Save a proposal note to get started.');
     for (const record of result.proposals) {
       const link = node('a', undefined, 'proposal-list-entry');
-      link.href = reviewing ? reviewerRoute('schemes', {proposal: record.id}) : '#propose?proposal=' + encodeURIComponent(record.id);
+      link.href = reviewing ? reviewerRoute('schemes', {proposal: record.id,proposal_revision:String(record.revision)}) : '#propose?proposal=' + encodeURIComponent(record.id);
       const progressStatus = window.CrucibleImplementation.status(record, 'scheme');
       const badge = node('span', record.review_available === false && record.status === 'submitted' ? 'Publication required' : window.CrucibleImplementation.label(progressStatus), 'proposal-list-state'); badge.dataset.status = progressStatus;
-      const heading = node('span', undefined, 'proposal-list-heading'); heading.append(node('span', record.specification.name, 'proposal-list-name'), badge);
-      link.append(heading, node('span', 'Revision ' + record.revision + (reviewing && record.author?.handle ? ' · ' + record.author.handle : '') + ' · ' + utcDate(record.created_at), 'proposal-list-meta'));
+      const heading = node('span', undefined, 'proposal-list-heading'); heading.append(node('span', reviewing && record.source_note?.title || record.specification.name, 'proposal-list-name'), badge);
+      link.append(heading, node('span', 'Revision ' + record.revision + (reviewing && record.author?.handle ? ' · ' + record.author.handle : '') + ' · ' + utcDate(record.source_note?.submitted_at ?? record.created_at), 'proposal-list-meta'));
       target.append(link);
     }
     if (notesPage) appendProposalNotes(target, notesPage, new Set(result.proposals.map(record => record.source_note?.id).filter(Boolean)), current);
@@ -10065,8 +10191,52 @@ function appendProposalNotes(target, page, submitted, current, pageNumber = 1) {
     if (pageNumber < proposals.notePageCount) void loadMore();
   } else proposals.notePageCount = pageNumber;
 }
+function schemeReviewRoute(revision, source) {
+  const query = new URLSearchParams(window.location.hash.split('?')[1] || '');
+  query.set('proposal_revision', String(revision));
+  if (source?.id && Number.isSafeInteger(source.revision) && source.content_sha256) {
+    query.set('source_note', source.id);
+    query.set('source_revision', String(source.revision));
+    query.set('source_sha256', source.content_sha256);
+  }
+  return '#reviews?' + query;
+}
+function pinDisplayedReview(record) {
+  // A legacy URL can mean "latest" only until we know what was displayed.
+  // Browser Back and a conflict refresh must stay with the material read.
+  const previous = window.location.hash;
+  if (!proposals.reviewMode || !previous.startsWith('#reviews?') || reviewSurface() !== 'scheme-detail') return;
+  const canonical = schemeReviewRoute(record.revision, record.source_note);
+  if (previous === canonical) return;
+  const saved = window.history.state;
+  window.history.replaceState(saved?.crucibleRoute === previous ? {...saved, crucibleRoute:canonical} : saved, '', canonical);
+}
+function archiveSchemeFeedback(target, record) {
+  const draft = proposals.reviewDrafts.get(record.id);
+  if (!draft || draft.key !== schemeReviewKey(record)) return;
+  discardSchemeFeedback(record.id);
+  if (!proposals.reviewMode || !state.canReviewProposals || record.retracted ||
+      record.source_note?.deleted || record.review_available === false || (!draft.notes && !draft.evidence)) return;
+  const copy = node('details', undefined, 'proposal-section');
+  copy.append(node('summary','Your unsent feedback'),node('p',draft.notes,'proposal-summary'));
+  if (draft.evidence) copy.append(node('p',draft.evidence,'proposal-summary'));
+  target.append(copy);
+}
+function schemeSourceMatches(pin, revision) {
+  if (!pin.has('source_note') && !pin.has('source_revision') && !pin.has('source_sha256')) return true;
+  const source = revision.source_note;
+  return source && source.id === pin.get('source_note') && String(source.revision) === pin.get('source_revision') &&
+    source.content_sha256 === pin.get('source_sha256');
+}
+function proposalUnavailable(target, message, id) {
+  const link = node('a', id ? 'View current submission' : 'Back to proposals', 'text-button');
+  link.href = proposals.reviewMode ? reviewerRoute('schemes', id ? {proposal:id} : {}) :
+    id ? '#propose?proposal=' + encodeURIComponent(id) : '#propose';
+  target.replaceChildren(node('p', message, 'panel-footnote'), link);
+}
 async function loadProposalDetail(id) {
   const request = ++proposals.detailRequest;
+  const pin = new URLSearchParams(window.location.hash.split('?')[1] || '');
   const account = state.user?.id;
   proposals.detailId = id;
   const target = $('#proposal-detail-content');
@@ -10081,37 +10251,87 @@ async function loadProposalDetail(id) {
     if (!current()) return;
     if (!validProposal(result.proposal, id)) throw new Error('The proposal details could not be loaded.');
     const record = result.proposal;
+    const number = pin.has('proposal_revision') ? Number(pin.get('proposal_revision')) : record.revision;
+    if (!Number.isSafeInteger(number) || number < 1 || number > record.revision)
+      return proposalUnavailable(target, 'This proposal revision is unavailable.', id);
+    if (number !== record.revision) {
+      // Scheme admissions keep one ID across submissions. A historical link
+      // never opens a form for a newer submission with the same ID.
+      let page = result;
+      if (!page.revisions?.some(rev => rev.revision === number)) {
+        page = await api('/api/protocol/proposals/' + encodeURIComponent(id) + '/revisions?' +
+          new URLSearchParams({before_revision:String(number + 1), limit:'1'}));
+        if (!current()) return;
+      }
+      const prior = page.revisions?.find(rev => rev.revision === number);
+      if (!prior || !schemeSourceMatches(pin, prior)) return proposalUnavailable(target, 'This proposal revision is unavailable.', id);
+      pinDisplayedReview(prior);
+      const reviewed = page.reviews?.find(item => item.revision === number && item.content_sha256 === prior.content_sha256);
+      proposalUnavailable(target, 'Revision ' + number + ' · ' + utcDate(prior.created_at) + ' · A newer submission is available.', id);
+      target.prepend(node('h3', prior.specification.name));
+      if (!record.retracted) archiveSchemeFeedback(target, {...prior, id});
+      if (reviewed) {
+        target.append(node('h4',proposalStatusLabel(reviewed.decision)), node('p',reviewed.notes,'proposal-summary'));
+        if (reviewed.evidence) target.append(node('h4','Evidence'),node('p',reviewed.evidence,'proposal-summary'));
+      } else target.append(node('p','This revision was superseded before a decision was recorded.','panel-footnote'));
+      if (prior.source_note?.id && !prior.source_note.deleted) {
+        const source = node('a','Read this revision','text-button');
+        source.href = '#notebook?' + new URLSearchParams({note:prior.source_note.id,revision:String(prior.source_note.revision),sha256:prior.source_note.content_sha256});
+        target.append(source);
+      }
+      return;
+    }
+    if (!schemeSourceMatches(pin, record)) return proposalUnavailable(target, 'This link does not match the submitted note revision.', id);
+    pinDisplayedReview(record);
+    const old = proposals.reviewDrafts.get(id);
+    if (record.retracted || record.review_available === false || record.source_note?.deleted ||
+        (old && old.key !== schemeReviewKey(record))) discardSchemeFeedback(id);
+    if (proposals.reviewPending?.id === id && !proposals.reviewBusy &&
+        (proposals.reviewPending.payload.expected_revision !== record.revision ||
+         proposals.reviewPending.payload.content_sha256 !== record.content_sha256)) proposals.reviewPending = null;
     proposals.detailRecord = record;
     proposals.detailOwn = result.author?.id === account;
     renderSpecification(target, record.specification);
+    if (record.status !== 'submitted') archiveSchemeFeedback(target, record);
     const sourceDeleted = Boolean(record.source_note?.deleted);
+    const declined = record.status === 'declined';
     if (record.review_available === false && !sourceDeleted) target.prepend(node('p', 'Submit the source note for publication to make this revision available for scheme review.', 'panel-footnote'));
     if (sourceDeleted) target.prepend(node('p', 'The source note was deleted. This submission is retained as history and cannot receive further review or implementation updates.', 'panel-footnote'));
     if (record.source_note?.id && !sourceDeleted) {
-      const source = node('a', 'Read proposal note', 'text-button');
+      const source = node('a', declined ? 'View published note' : 'Read proposal note', 'text-button');
       source.href = '#notebook?' + new URLSearchParams({note:record.source_note.id, revision:String(record.source_note.revision),sha256:record.source_note.content_sha256});
       target.prepend(source);
     }
-    target.prepend(node('p', 'Revision ' + record.revision + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + ' · ' + utcDate(record.created_at), 'proposal-status'));
+    target.prepend(node('p', 'Revision ' + record.revision + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + ' · ' + utcDate(result.revisions?.find(row => row.revision === record.revision)?.created_at ?? record.created_at), 'proposal-status'));
     const implementation = node('div'); target.prepend(implementation);
     const currentReview = (result.reviews || []).find(review => review.revision === record.revision && review.content_sha256 === record.content_sha256);
     if (!sourceDeleted) window.CrucibleImplementation.mountStatus(implementation, {record:{...record,test_only_self_review:currentReview?.checks?.test_only_self_review}, review:currentReview,
       kind:'scheme', api, current, action:result.author?.id === account && record.status === 'changes_requested' && !record.retracted
         ? {label:record.source_note ? 'Open source note' : 'Revise specification',href:record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id)} : null});
-    window.CrucibleRetractions.mount(target, {record, kind:'scheme', api, current, onSuccess:async () => { await loadProposalDetail(id); if (proposalPageActive()) loadProposals(); }});
+    if (!declined) window.CrucibleRetractions.mount(target, {record, kind:'scheme', api, current, onSuccess:async () => { await loadProposalDetail(id); if (proposalPageActive()) loadProposals(); }});
     const testOnlyReview = (result.reviews || []).some(review => review.revision === record.revision && review.checks?.test_only_self_review === true);
-    target.append(node('p', record.retracted ? 'The proposer withdrew this request. Earlier evidence and review decisions remain in the history.' : testOnlyReview ? 'Development self-review only. This decision does not satisfy independent admission review or earn scheme contribution points.' : record.status === 'approved' ? 'A manual reviewer approved this revision for trusted integration. Approval does not activate a live challenge or certify security.' : 'Format checked only. This submitted specification has not been approved or activated as a live challenge.', 'panel-footnote'),
+    target.append(node('p', record.retracted ? 'The proposer withdrew this request. Earlier evidence and review decisions remain in the history.' : testOnlyReview ? 'Development self-review only. This decision does not satisfy independent admission review or earn scheme contribution points.' : record.status === 'approved' ? 'A reviewer approved this revision for trusted integration. Approval does not activate a challenge or certify security.' : declined ? (record.source_note && !sourceDeleted ? 'This submission is closed. The published note remains available.' : 'This submission is closed.') : record.status === 'changes_requested' ? 'The reviewer requested a revised proposal.' : 'Format checked only. This submitted specification has not been approved or activated as a live challenge.', 'panel-footnote'),
       node('p', 'Content SHA-256 · ' + record.content_sha256, 'proposal-digest'));
     renderProposalAudit(target, result);
     const own = result.author?.id === account;
-    proposals.agentRevision = own && !record.retracted && !sourceDeleted ? record : null;
+    proposals.agentRevision = own && !declined && !record.retracted && !sourceDeleted ? record : null;
     renderProposalAgentControls();
     $('#proposal-detail-actions').hidden = !own && !(state.canReviewProposals && result.author?.id);
-    $('#revise-proposal').hidden = !own || record.retracted || sourceDeleted || window.CrucibleImplementation.status(record, 'scheme') === 'completed';
+    $('#revise-proposal').hidden = !own || declined || record.retracted || sourceDeleted || window.CrucibleImplementation.status(record, 'scheme') === 'completed';
     $('#revise-proposal').href = record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id);
     $('#revise-proposal').textContent = record.source_note ? 'Revise proposal note' : 'Upload a revised specification';
-    if (proposals.reviewMode && record.review_available !== false && !record.retracted && !sourceDeleted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) showProposalReview(record, true);
-  } catch (error) { if (current()) showInlineError(target, error.message, () => loadProposalDetail(id)); }
+    if (proposals.reviewMode && record.review_available !== false && !record.retracted && !sourceDeleted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) {
+      showProposalReview(record, true);
+      mountReviewPane($('#proposal-detail'), $('#proposal-review-form'), 'Review proposal',
+        record.specification.name + ' · Revision ' + record.revision);
+    }
+  } catch (error) {
+    if (!current()) return;
+    if ([404,410].includes(error.status)) {
+      discardSchemeFeedback(id);
+      proposalUnavailable(target, 'This proposal is no longer available for review.');
+    } else showInlineError(target, error.message, () => loadProposalDetail(id));
+  }
 }
 async function loadProposalRevision(id) {
   const request = ++proposals.detailRequest;
@@ -10141,7 +10361,7 @@ function renderProposalAudit(target, result) {
   if (!revisions.length && !reviews.length) return;
   const history = node('details', undefined, 'proposal-section');
   history.append(node('summary', 'Revision and review history'));
-  history.open = result.proposal?.status === 'changes_requested';
+  history.open = ['changes_requested','declined'].includes(result.proposal?.status);
   for (const revision of revisions) {
     if (!Number.isSafeInteger(revision.revision) || !validSpecification(revision.specification)) continue;
     const item = node('details', undefined, 'proposal-audit-entry');
@@ -10151,6 +10371,7 @@ function renderProposalAudit(target, result) {
     content.append(node('p', 'Content SHA-256 · ' + revision.content_sha256, 'proposal-digest'));
     if (revision.source_note?.id && !revision.source_note.deleted) {
       const source = node('a', 'Read the note submitted with this revision', 'text-button');
+      if (proposals.reviewMode) source.dataset.reviewRevision = String(revision.revision);
       source.href = '#notebook?' + new URLSearchParams({note:revision.source_note.id, revision:String(revision.source_note.revision),sha256:revision.source_note.content_sha256});
       content.append(source);
     }
@@ -10160,7 +10381,7 @@ function renderProposalAudit(target, result) {
       const note = node('div', undefined, 'proposal-audit-note');
       note.append(node('h4', (review.checks?.test_only_self_review === true ? 'Development self-review · ' : '') + proposalStatusLabel(review.decision) + (review.reviewer?.handle ? ' · ' + review.reviewer.handle : '')),
         node('p', typeof review.notes === 'string' ? review.notes : '', 'proposal-summary'),
-        node('p', 'Evidence', 'eyebrow'), node('p', typeof review.evidence === 'string' ? review.evidence : '', 'proposal-summary'),
+        ...(review.evidence ? [node('p', 'Evidence', 'eyebrow'), node('p', review.evidence, 'proposal-summary')] : []),
         node('p', review.checks?.tier_design === true ? 'Default progression: reviewed.' : 'Default progression: not reviewed in this decision.', 'field-hint'),
         node('p', review.checks?.parameter_selection === true ? 'Parameter selection: reviewed.' : 'Parameter selection: not reviewed in this decision.', 'field-hint'));
       if (review.checks?.test_only_self_review === true) note.append(node('p', 'Test only; independent admission and scheme contribution credit still require another reviewer.', 'field-hint'));
@@ -10187,6 +10408,28 @@ function renderProposalAudit(target, result) {
   }
   target.append(history);
 }
+// Keep unfinished reviews in memory only. A draft must never supply an
+// approval check for a different submission, including a reused specification.
+function schemeReviewKey(record) {
+  const source = record.source_note;
+  return JSON.stringify([state.user?.id, record.id, record.revision, record.content_sha256,
+    source?.id, source?.revision, source?.content_sha256]);
+}
+function discardSchemeFeedback(id) {
+  proposals.reviewDrafts.delete(id);
+}
+function captureSchemeFeedback() {
+  const record = proposals.detailRecord;
+  if (!record || !state.canReviewProposals || !proposals.reviewMode || proposals.reviewPending ||
+      proposals.reviewBusy || $('#proposal-review-form').hidden) return;
+  const draft = {key:schemeReviewKey(record), decision:$('#proposal-decision').value,
+    notes:$('#proposal-review-notes').value, evidence:$('#proposal-review-evidence').value,
+    flag_author:$('#proposal-flag-author').checked, checks:Object.fromEntries([...document.querySelectorAll('[data-proposal-check]')]
+      .map(input => [input.dataset.proposalCheck,input.checked]))};
+  if (draft.notes || draft.evidence || draft.decision || draft.flag_author || Object.values(draft.checks).some(Boolean))
+    proposals.reviewDrafts.set(record.id, draft);
+  else discardSchemeFeedback(record.id);
+}
 function clearProposalReview() {
   proposals.agentRevision = null;
   resetProposalAgentInstructions('revision');
@@ -10197,6 +10440,11 @@ function clearProposalReview() {
   $('#proposal-detail-actions').hidden = true;
   $('#revise-proposal').hidden = true;
   $('#proposal-review-form').hidden = true;
+  const pane = $('#proposal-review-form').closest('.review-pane');
+  if (pane) {
+    pane.querySelector('.review-pane-context').textContent = '';
+    pane.querySelector('.review-pane-toggle').setAttribute('aria-expanded','false');
+  }
   $('#proposal-review-form').reset();
   $('#proposal-flag-option').hidden = true;
   $('#proposal-flag-author').checked = false;
@@ -10214,9 +10462,20 @@ function showProposalReview(record, initialize = false) {
   if (approvalOption) approvalOption.textContent = proposals.detailOwn ? 'Approve for testing only' : 'Approve for trusted integration';
   const artifact = record.specification.implementation?.sha256;
   setText('#proposal-review-artifact', artifact ? 'Implementation SHA-256 · ' + artifact : 'Approval requires an implementation artifact with a SHA-256 identifier.');
-  if (initialize) { $('#proposal-decision').value = 'changes_requested'; $('#proposal-flag-author').checked = false; }
+  if (initialize) {
+    const draft = proposals.reviewDrafts.get(record.id);
+    const restore = draft?.key === schemeReviewKey(record) ? draft : null;
+    if (!restore) discardSchemeFeedback(record.id);
+    $('#proposal-decision').value = restore?.decision || '';
+    $('#proposal-review-notes').value = restore?.notes || '';
+    $('#proposal-review-evidence').value = restore?.evidence || '';
+    $('#proposal-flag-author').checked = restore?.flag_author === true;
+    for (const input of document.querySelectorAll('[data-proposal-check]'))
+      input.checked = restore?.checks[input.dataset.proposalCheck] === true;
+  }
   const pending = proposals.reviewPending;
-  if (pending && pending.id === record.id) {
+  if (pending && pending.id === record.id && pending.payload.expected_revision === record.revision &&
+      pending.payload.content_sha256 === record.content_sha256) {
     $('#proposal-decision').value = pending.payload.decision;
     $('#proposal-review-notes').value = pending.payload.notes;
     $('#proposal-review-evidence').value = pending.payload.evidence;
@@ -10228,7 +10487,8 @@ function showProposalReview(record, initialize = false) {
     }
   }
   $('#proposal-review-fields').disabled = Boolean(pending) || proposals.reviewBusy;
-  $('#proposal-flag-option').hidden = proposals.detailOwn || $('#proposal-decision').value !== 'changes_requested';
+  $('#proposal-feedback-visibility').hidden = proposals.detailOwn;
+  updateSchemeDecision(initialize);
   $('#submit-proposal-review').disabled = proposals.reviewBusy || Boolean(pending && pending.id !== record.id);
   setText('#submit-proposal-review', proposals.reviewBusy ? 'Recording review…' : pending?.id === record.id ? 'Retry review' : 'Record review');
   if (pending && pending.id !== record.id) {
@@ -10252,7 +10512,8 @@ async function submitProposalReview(event) {
   const implementation = record.specification.implementation?.sha256 || null;
   setError('#proposal-review-error', '');
   if (!proposals.reviewPending) {
-    if (!['approved', 'changes_requested'].includes(decision) || !notes || !evidence) return setError('#proposal-review-error', 'Choose a decision and include notes and supporting evidence.');
+    if (!['approved', 'changes_requested', 'declined'].includes(decision) || !notes) return setError('#proposal-review-error', 'Choose a decision and explain it in Feedback.');
+    if (decision === 'approved' && evidence.length < 20) return setError('#proposal-review-error', 'Include the evidence supporting approval.');
     if (decision === 'approved' && !hasProposalTierDesign(record.specification)) return setError('#proposal-review-error', 'Approval requires a default-progression plan in this specification. Ask the proposer to submit a new revision with the completed plan.');
     if (decision === 'approved' && !hasProposalParameterSelection(record.specification)) return setError('#proposal-review-error', 'Approval requires a parameter-selection plan: objective, constraints, pinned model, search domain, candidate comparisons and uncertainty. Submit a completed revision first.');
     const correctness = record.specification.correctness;
@@ -10263,9 +10524,11 @@ async function submitProposalReview(event) {
     const justification = correctness?.justification;
     if (decision === 'approved' && (!['mathematical-proof', 'analytical-bound', 'model-based-analysis', 'conjectural-claim'].includes(justification?.kind) || !['statement', 'conditions', 'configuration_coverage', 'derivation'].every(key => typeof justification?.[key] === 'string' && justification[key].trim()) || typeof record.specification.encoding?.private_key !== 'string' || !record.specification.encoding.private_key.trim())) return setError('#proposal-review-error', 'Approval requires an explicit correctness claim, supporting reasoning and assumptions covering every admitted configuration, plus the private-key representation. Conjectural dependencies must be identified; proof of every assumption is not required. Ask for a completed revision first.');
     if (decision === 'approved' && (!checks.parameter_selection || !checks.tier_design || !Object.values(checks).every(Boolean) || !/^[a-f0-9]{64}$/.test(implementation || '') || [...evidence].length < 20 || record.specification.correctness.kind === 'unknown')) return setError('#proposal-review-error', 'Approval requires all review checks, an explicit correctness claim, an identified implementation artifact, and a documented reproduction record.');
+    captureSchemeFeedback();
     proposals.reviewPending = {id: record.id, payload: {
       expected_revision: record.revision, content_sha256: record.content_sha256, decision,
-      ...(decision === 'changes_requested' && !proposals.detailOwn && $('#proposal-flag-author').checked ? {flag_author:true} : {}),
+      ...(!proposals.detailOwn ? {public_feedback:true} : {}),
+      ...(['changes_requested','declined'].includes(decision) && !proposals.detailOwn && $('#proposal-flag-author').checked ? {flag_author:true} : {}),
       ...(decision === 'approved' && !proposals.detailOwn ? {start_implementation:true} : {}),
       implementation_sha256: implementation, checks, notes, evidence, idempotency_key: crypto.randomUUID()
     }};
@@ -10273,7 +10536,7 @@ async function submitProposalReview(event) {
   const pending = proposals.reviewPending;
   proposals.reviewBusy = true;
   showProposalReview(record);
-  setText('#proposal-review-status', 'Recording your manual review…');
+  setText('#proposal-review-status', 'Recording your review…');
   $('#proposal-review-status').hidden = false;
   try {
     const result = await api('/api/protocol/proposals/' + encodeURIComponent(pending.id) + '/reviews', pending.payload);
@@ -10281,6 +10544,7 @@ async function submitProposalReview(event) {
     if (!validProposal(result.proposal, pending.id) || result.review?.revision !== pending.payload.expected_revision ||
         result.review?.content_sha256 !== pending.payload.content_sha256 || result.review?.decision !== pending.payload.decision) throw new Error('The review receipt could not be confirmed.');
     proposals.reviewPending = null;
+    discardSchemeFeedback(pending.id);
     if (proposalPageActive()) {
       if (proposals.detailId === pending.id) loadProposalDetail(pending.id);
       loadProposals();
@@ -10289,6 +10553,11 @@ async function submitProposalReview(event) {
     if (request !== proposals.reviewRequest || account !== state.user?.id) return;
     const uncertain = !error.status || error.status >= 500;
     if (!uncertain) proposals.reviewPending = null;
+    if (proposalPageActive() && proposals.detailId === pending.id && [404,409,410].includes(error.status)) {
+      await loadProposalDetail(pending.id);
+      if (request !== proposals.reviewRequest || account !== state.user?.id || !proposalPageActive() || proposals.detailId !== pending.id) return;
+      if ($('#proposal-review-form').hidden) return;
+    }
     if (proposalPageActive() && proposals.detailId === pending.id) {
       setError('#proposal-review-error', error.message + (error.fieldErrors?.length ? ' ' + error.fieldErrors.map(item => item.path + ': ' + item.message).join(' ') : ''));
       setText('#proposal-review-status', uncertain ? 'The review could not be confirmed. Retry to recover the same decision receipt.' : 'The review was not recorded. Reopen the proposal if its revision has changed.');
@@ -10297,7 +10566,7 @@ async function submitProposalReview(event) {
   } finally {
     if (request === proposals.reviewRequest) {
       proposals.reviewBusy = false;
-      if (proposalPageActive() && proposals.detailId === pending.id && proposals.detailRecord) showProposalReview(proposals.detailRecord);
+      if (proposalPageActive() && proposals.detailId === pending.id && proposals.detailRecord && !$('#proposal-review-form').hidden) showProposalReview(proposals.detailRecord);
     }
   }
 }
@@ -10309,11 +10578,27 @@ $('#proposal-publication-retry').addEventListener('click', () => { proposals.pub
 $('#refresh-proposals').addEventListener('click', loadProposals);
 $('#proposal-sign-in').addEventListener('click', () => openAuth($('#proposal-sign-in')));
 $('#proposal-review-form').addEventListener('submit', submitProposalReview);
-$('#proposal-decision').addEventListener('change',()=>{
-  const negative=$('#proposal-decision').value==='changes_requested';
-  $('#proposal-flag-option').hidden=proposals.detailOwn||!negative;
-  if(!negative)$('#proposal-flag-author').checked=false;
+for (const event of ['input','change']) $('#proposal-review-form').addEventListener(event, captureSchemeFeedback);
+window.addEventListener('beforeunload', event => {
+  if (proposals.reviewDrafts.size || proposals.reviewPending) { event.preventDefault(); event.returnValue = ''; }
 });
+function updateSchemeDecision(changed) {
+  const decision = $('#proposal-decision').value;
+  const negative = ['changes_requested','declined'].includes(decision);
+  $('#proposal-flag-option').hidden = proposals.detailOwn || !negative;
+  if (!negative) $('#proposal-flag-author').checked = false;
+  $('#proposal-review-evidence').required = decision === 'approved';
+  if (changed) $('#proposal-review-checks').open = decision === 'approved' || Boolean($('#proposal-review-evidence').value);
+  const hint = {
+    changes_requested:'Explain what the author should change before resubmitting.',
+    declined:'Close this submission without requesting a revision. The published note stays available.',
+    approved:proposals.detailOwn ? 'Record a development test only.' : 'Approve this revision and start integration. Challenges stay inactive until deployment.'
+  }[decision] || '';
+  setText('#proposal-decision-help', hint);
+  $('#proposal-decision-help').hidden = !hint;
+}
+$('#proposal-decision').addEventListener('change', () => updateSchemeDecision(true));
+$('#proposal-review-evidence').addEventListener('invalid', () => { $('#proposal-review-checks').open = true; });
 for (const [kind, ui] of Object.entries(PROPOSAL_AGENT_UI)) {
   $(ui.button).addEventListener('click', () => {
     if ($(ui.panel).hidden) showProposalAgentInstructions(kind);
@@ -10922,6 +11207,7 @@ for (const brand of document.querySelectorAll('a.brand, a.brand-wordmark')) bran
   navigateTop('#home');
 });
 $('#nav-challenge').addEventListener('click', () => navigateTop('#challenge'));
+for (const id of ['#review-notebook-workspace', '#proposal-detail']) $(id).addEventListener('click', rememberReviewSource);
 for (const id of ['#profile-review-link','#review-center-button']) $(id).addEventListener('click', event => {
   event.preventDefault();
   if (!canUseReviewCenter()) return;

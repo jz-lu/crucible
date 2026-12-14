@@ -1,4 +1,4 @@
-const {test, expect, signIn, useDataSaver, holdResponse, navigationAction, gate} = require('./helpers.cjs');
+const {test, expect, openReview, signIn, useDataSaver, holdResponse, navigationAction, gate} = require('./helpers.cjs');
 
 // UI-only synthetic tasks follow the disposable app's real session. This does
 // not replace the backend lifecycle tests, publish tasks or award any points.
@@ -217,7 +217,11 @@ for (const width of [1440,390]) test('bounty admission decisions remain in the d
   await expect(page.locator('#review-nav-bounties')).toHaveAttribute('aria-current','page');
   await expect(panel.locator('.bty-management-row')).toHaveCount(1);
   await panel.locator('.bty-management-row').click();
+  await openReview(page);
   await expect(panel.getByRole('heading',{name:'Admission review'})).toBeVisible();
+  await expect(panel.getByLabel('Decision',{exact:true})).toHaveValue('');
+  await expect(panel.getByRole('checkbox')).toHaveCount(0);
+  await panel.getByLabel('Decision',{exact:true}).selectOption('approved');
   await expect(panel.getByRole('checkbox')).toHaveCount(4);
   await expect(panel.getByRole('button',{name:'Record admission decision'})).toBeVisible();
   await expect(panel.getByRole('button',{name:'Boost this bounty'})).toHaveCount(0);
@@ -286,13 +290,20 @@ for (const width of [1440, 390, 320]) test('an unsubmitted bounty draft can be d
   await panel.getByRole('button',{name:'Delete draft',exact:true}).click();
   await confirmation.getByRole('button',{name:'Delete draft',exact:true}).scrollIntoViewIfNeeded();
   await page.screenshot({path:testInfo.outputPath('Delete-draft-confirmation.png')});
+  const isMine = r => new URL(r.url()).pathname === '/api/bounties' && new URL(r.url()).searchParams.get('status') === 'mine';
   const deleted = page.waitForResponse(r => new URL(r.url()).pathname === '/api/bounties/' + id + '/deletions');
+  const afterDelete = page.waitForResponse(isMine);
   await confirmation.getByRole('button',{name:'Delete draft',exact:true}).click();
   const receipt = await deleted;expect(receipt.status()).toBe(200);
   expect((await receipt.json()).deleted).toBe(true);
   await expect(page).toHaveURL(/#bounties\?status=mine$/);
   await expect(panel.locator('[data-bounty="' + id + '"]')).toHaveCount(0);
-  const reloaded = page.waitForResponse(r => new URL(r.url()).pathname === '/api/bounties' && new URL(r.url()).searchParams.get('status') === 'mine');
+  // The switch back to Your bounties also fetches the list. Read that
+  // response before the reload can discard the previous document's body.
+  const first = await afterDelete;
+  expect(first.status()).toBe(200);
+  expect((await first.json()).bounties.some(item=>item.id===id)).toBe(false);
+  const reloaded = page.waitForResponse(isMine);
   await page.reload();
   const listing = await reloaded;expect(listing.status()).toBe(200);
   expect((await listing.json()).bounties.some(item=>item.id===id)).toBe(false);

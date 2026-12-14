@@ -133,18 +133,20 @@ def source_reviewable(session, proposal_id, number):
     return bool(session.scalar(select(reviewable_source_clause(proposal_id, number))))
 
 
-def source_record(session, proposal_id, number):
+def source_record(session, proposal_id, number, *, review_queue=False):
     from . import notebook, notebook_trash, protocol_proposals as proposals
     row = session.execute(select(ProposalNoteLink, notebook.NotebookRevision,
-        ProposalNoteLink.note_id.in_(notebook_trash.deleted_ids()))
+        proposals.ProtocolProposalRevision.created_at, ProposalNoteLink.note_id.in_(notebook_trash.deleted_ids()))
         .join(proposals.ProtocolProposalRevision, proposals.ProtocolProposalRevision.id == ProposalNoteLink.proposal_revision_id)
         .join(notebook.NotebookRevision, notebook.NotebookRevision.id == ProposalNoteLink.note_revision_id)
         .where(ProposalNoteLink.proposal_id == proposal_id, proposals.ProtocolProposalRevision.revision == number)).first()
     if not row:
         return None
-    link, revision, deleted = row
+    link, revision, submitted_at, deleted = row
     return {"id": link.note_id, "revision": revision.revision, "content_sha256": revision.content_sha256,
             "deleted": bool(deleted),
+            **({"title": revision.content.get("title"), "submitted_at": submitted_at}
+               if review_queue and not deleted else {}),
             "url": f"/#notebook?note={link.note_id}&revision={revision.revision}"}
 
 

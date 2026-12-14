@@ -181,7 +181,7 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
         const ownRow=rows[reviewOnly?0:1];
         assert.match(rows[reviewOnly?1:0].textContent,/another_solver/);
         assert.match(ownRow.textContent,/Awaiting review.*solver.*Revision 3.*Revised evidence/);
-        assert.equal(ownRow.querySelector('h3').textContent,'Revised note title');
+        assert.equal(ownRow.querySelector('h3').textContent,reviewOnly?'Revised note titleRead submitted note':'Revised note title');
         assert.match(ownRow.querySelector('.bty-note-ref').getAttribute('href'),/revision=3&sha256=/);
         assert.doesNotMatch(ownRow.textContent,/Not accepted|Earlier private feedback/);
         assert.equal(Boolean(f.host.querySelector('.bty-submission-history-label')),reviewOnly);
@@ -946,6 +946,46 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       decision.value='approved';decision.dispatchEvent({type:'input'});decision.dispatchEvent({type:'change'});assert.equal(flag.checked,false);assert.equal(flag.closest('label').hidden,true);
     }finally{f.close();}
   });
+  await test('approval checks and text stay with one exact bounty revision and cannot move to a resubmission',async()=>{
+    let row=task(id,{status:'pending',revision:1,capabilities:{review_admission:true}});
+    const f=fixture({reviewOnly:true,responder:url=>url.pathname==='/api/bounties/'+id?{bounty:row,policy}:undefined});
+    const route='section=bounties&bounty='+id;
+    const field=name=>f.host.querySelector('[name="admission-'+name+'"]');
+    const boxes=()=>f.host.querySelector('.bty-review-checklist').querySelectorAll('input');
+    try {
+      await f.show(route);assert.equal(field('decision').value,'');
+      fill(f.host,'admission-reason','Feedback on the earlier six values.');
+      submit(f.host);await flush();assert.equal(f.requests.filter(item=>item.body).length,0);
+      fill(f.host,'admission-decision','approved').dispatchEvent({type:'change'});
+      assert.equal(boxes().length,4);
+      for(const input of boxes()){input.checked=true;input.dispatchEvent({type:'change'});}
+      f.model.hide();await f.show(route);
+      assert.equal(field('decision').value,'approved');assert.ok(boxes().every(input=>input.checked));
+      const stale=f.host.querySelector('form');
+      await f.show(route+'&detail=notes');
+      row={...row,revision:2,version:4,terms_sha256:'a'.repeat(64)};
+      await f.show(route);assert.equal(field('decision').value,'');assert.equal(field('reason').value,'');
+      assert.ok(boxes().every(input=>!input.checked));
+      assert.match(f.host.querySelector('.bty-earlier-draft').textContent,/Feedback on the earlier six values/);
+      stale.dispatchEvent({type:'submit',preventDefault(){}});await flush();assert.equal(f.requests.filter(item=>item.body).length,0);
+      click(f.host,'Discard earlier draft');assert.equal(f.host.querySelector('.bty-earlier-draft'),null);
+    }finally{f.close();}
+  });
+  await test('empty later review pages return to real pending work, preserving the selected queue',async()=>{
+    const f=fixture({reviewOnly:true,responder:url=>url.pathname==='/api/bounties/review-queue' && Number(url.searchParams.get('offset'))>0?
+      {bounties:[],pagination:{offset:6,limit:6,has_more:false},policy}:undefined});
+    try {
+      const replacements=[];
+      f.window.history={replaceState:(_state,_title,route)=>replacements.push(route)};
+      await f.show('section=bounties&phase=solutions&page=2');await f.routed();
+      assert.deepEqual(replacements,[f.routes.at(-1)]);
+      assert.match(f.routes.at(-1),/phase=solutions/);assert.doesNotMatch(f.routes.at(-1),/page=2/);
+      assert.match(f.host.textContent,/Reproduce a bounded result/);
+      assert.doesNotMatch(f.host.textContent,/No solution submissions awaiting review/);
+      await f.show('section=bounties&bounty='+id+'&detail=contributions');
+      click(f.host,'← Solution submissions');await f.routed();assert.match(f.routes.at(-1),/phase=solutions/);
+    }finally{f.close();}
+  });
   await test('solution review queue labels the pending solutions, then keeps the task status distinct',async()=>{
     const submission={id:second,claim:'solution',status:'pending',author:{id:note,handle:'solver'},
       contribution_note:pin,capabilities:{qualify:true}};
@@ -1071,7 +1111,10 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
     try {
       await f.show('bounty=' + id + '&detail=contributions');
       assert.ok(button(f.host, 'Record reviewer decision'));
+      assert.equal(f.host.querySelector('[name="bounty-decision"]').value,'');
       fill(f.host, 'bounty-decision-reason', 'Exact criteria and cited evidence verified.');
+      submit(f.host); await flush(); assert.equal(f.requests.filter(r=>r.body).length,0);
+      fill(f.host,'bounty-decision','approved').dispatchEvent({type:'change'});
       submit(f.host); await flush(); await f.routed();
       const writes = f.requests.filter(r => r.body);
       assert.equal(writes.length, 1);

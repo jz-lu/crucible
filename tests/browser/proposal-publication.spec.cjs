@@ -1,4 +1,4 @@
-const {test, expect, signIn} = require('./helpers.cjs');
+const {test, expect, openReview, closeReview, signIn} = require('./helpers.cjs');
 
 for (const width of [1440, 390, 320]) {
   test(`Published proposals submit separately and remain citable after terminal withdrawal at ${width}px`, async ({page, browser, baseURL}, testInfo) => {
@@ -47,8 +47,37 @@ for (const width of [1440, 390, 320]) {
       const queue = await reviewer.evaluate(async () => (await api('/api/protocol/review-queue')).proposals);
       expect(queue.some(row => row.id === proposal.id)).toBe(true);
       await reviewer.goto('/#reviews?section=proposals');
-      await reviewer.locator('#review-schemes-list a[href="#reviews?section=proposals&proposal='+proposal.id+'"]').click();
+      await reviewer.locator('#review-schemes-list a[href^="#reviews?section=proposals&proposal='+proposal.id+'&proposal_revision='+proposal.revision+'"]').click();
+      if (width === 390) await reviewer.goto('/#reviews?section=proposals&proposal='+proposal.id);
+      await expect(reviewer).toHaveURL(/&source_sha256=[a-f0-9]{64}$/);
+      const pinnedReview=reviewer.url();
+      const pin=new URLSearchParams(new URL(pinnedReview).hash.split('?')[1]);
+      expect(pin.get('proposal_revision')).toBe(String(proposal.revision));
+      expect(pin.get('source_revision')).toBe(String(proposal.source_note.revision));
+      expect(pin.get('source_note')).toBe(proposal.source_note.id);
+      expect(pin.get('source_sha256')).toBe(proposal.source_note.content_sha256);
+      await openReview(reviewer);
+      await expect(reviewer.locator('#proposal-decision')).toHaveValue('');
+      await expect(reviewer.locator('#proposal-feedback-visibility')).toContainText('Everyone who can read this proposal');
       await reviewer.locator('#proposal-review-notes').fill('Synthetic proposal feedback: explain the configuration coverage.');
+      if (width < 960) {
+        const position = await reviewer.evaluate(() => scrollY);
+        await reviewer.keyboard.press('Escape');
+        await expect(reviewer.locator('#proposal-review-notes')).toBeHidden();
+        await openReview(reviewer);
+        expect(await reviewer.evaluate(() => scrollY)).toBe(position);
+        await expect(reviewer.locator('#proposal-review-notes')).toHaveValue('Synthetic proposal feedback: explain the configuration coverage.');
+      } else {
+        await reviewer.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await expect(reviewer.locator('#submit-proposal-review')).toBeInViewport();
+      }
+      await closeReview(reviewer);
+      await reviewer.getByRole('link',{name:'Read proposal note',exact:true}).click();
+      await reviewer.getByRole('button',{name:'← Proposal review',exact:true}).click();
+      await expect(reviewer).toHaveURL(pinnedReview);
+      await openReview(reviewer);
+      await expect(reviewer.locator('#proposal-review-notes')).toHaveValue('Synthetic proposal feedback: explain the configuration coverage.');
+      await reviewer.locator('#proposal-review-checks summary').click();
       await reviewer.locator('#proposal-review-evidence').fill('Disposable browser workflow fixture, not a scientific review.');
       await reviewer.locator('#proposal-decision').selectOption('changes_requested');
       expect(await reviewer.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

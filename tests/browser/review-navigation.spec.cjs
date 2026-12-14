@@ -1,4 +1,4 @@
-const {test,expect,signIn,useDataSaver}=require('./helpers.cjs');
+const {test,expect,openReview, closeReview, signIn,useDataSaver}=require('./helpers.cjs');
 
 async function newNotes(page,notes,count,kind='scheme_admission') {
  // Retain every created identity immediately, including partial setup failures.
@@ -92,7 +92,7 @@ test('review proposals keep their queue context after bounty and note readers',a
   });
   const r=reviewer.page,workspace=r.locator('#review-notebook-workspace');
   await r.goto('/#reviews?section=bounties&bounty='+bounty.id);
-  await expect(workspace.locator('.bty-reader-back')).toHaveText('← Bounty reviews');
+  await expect(workspace.locator('.bty-reader-back')).toHaveText('← Bounty proposals');
   await r.locator('#review-nav-proposals').click();
   const list=r.locator('#review-changes-list'),pages=r.locator('#review-changes-pages');
   await expect(list.locator('.proposal-list-entry')).toHaveCount(25);
@@ -105,10 +105,13 @@ test('review proposals keep their queue context after bounty and note readers',a
   await first.click();await expect(r).toHaveURL(new RegExp(href.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'));
   await expect(workspace.locator('.bty-reader-back:visible')).toHaveCount(0);
   await expect(workspace.locator('.nb-back:visible')).toHaveText('← Proposals');
+  await openReview(r);
   await workspace.locator('[name="assessment-findings"]').fill('Retain this unfinished review while I read the exact source.');
+  await closeReview(r);
   await workspace.getByRole('link',{name:'Open submitted note',exact:true}).click();
   await expect(r.locator('#notebook-workspace .nb-full-title')).toBeVisible();
-  await r.goBack();await expect(workspace.locator('[name="assessment-findings"]')).toHaveValue('Retain this unfinished review while I read the exact source.');
+  await r.goBack();await openReview(r);await expect(workspace.locator('[name="assessment-findings"]')).toHaveValue('Retain this unfinished review while I read the exact source.');
+  await closeReview(r);
   await workspace.locator('.nb-back:visible').click();
   await expect(pages).toContainText('Page 2');await expect(first).toHaveAttribute('href',href);
  } finally {

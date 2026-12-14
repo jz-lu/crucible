@@ -1,4 +1,4 @@
-const {test,expect,signIn,useDataSaver, accountAction, navigationAction} = require('./helpers.cjs');
+const {test,expect,openReview, signIn,useDataSaver, accountAction, navigationAction} = require('./helpers.cjs');
 
 // Set up an independently admitted, explicitly synthetic bounty and published
 // evidence through the real APIs/UI in the disposable participant database.
@@ -23,6 +23,9 @@ test('the bounty guide follows a participant through a real evidence submission'
  });
  await as('queuereviewer');await page.goto('/#reviews?section=bounties&bounty='+id);
  await expect(panel().getByRole('heading',{name:'Synthetic guided bounty',exact:true})).toBeVisible();
+ await openReview(page);
+ await expect(panel().getByLabel('Decision',{exact:true})).toHaveValue('');
+ await panel().getByLabel('Decision',{exact:true}).selectOption('approved');
  for(const box of await panel().getByRole('checkbox').all())await box.check();
  await panel().getByLabel('Review findings',{exact:true}).fill('Synthetic fixture has explicit scope, evidence and independent verification; this is not scientific approval.');
  await write('/api/bounties/'+id+'/admission-decisions',()=>panel().getByRole('button',{name:'Record admission decision',exact:true}).click());
