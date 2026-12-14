@@ -195,8 +195,10 @@ for (const width of [1440, 390, 320]) test('CSIDH map citations, parameters and 
   await expect(reader.locator('#nb-readable-view .katex-display').first()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await reader.getByRole('button',{name:'Research details',exact:true}).click();
-  await expect(reader).toContainText('The two coefficients');
-  await expect(reader.locator('.nb-readable-prose:visible .katex-display').first()).toBeVisible();
+  const source=reader.locator('#nb-technical-view .nb-source-text');
+  await expect(source).toContainText('The two coefficients');
+  await expect(source.locator('.nb-source-line').first()).toContainText('## Construction');
+  await expect(source.locator('.katex')).toHaveCount(0);
   await expect(reader.locator('.katex-error')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   // A permanent citation uses the original line anchor in this revision.
@@ -266,8 +268,10 @@ for (const width of [1440, 390, 320]) test('QFESTA retains its sources and reada
   await expect(reader.locator('#nb-readable-view .katex-display').first()).toBeVisible();
   await expect(reader.locator('#nb-readable-view')).toContainText('two curves and their four marks');
   await reader.getByRole('button',{name:'Research details',exact:true}).click();
-  await expect(reader).toContainText('When a product appears early');
-  await expect(reader.locator('.nb-readable-prose:visible .katex-display').first()).toBeVisible();
+  const source=reader.locator('#nb-technical-view .nb-source-text');
+  await expect(source).toContainText('When a product appears early');
+  await expect(source.locator('.nb-source-line').first()).toContainText('## Construction');
+  await expect(source.locator('.katex')).toHaveCount(0);
   await expect(reader.locator('.katex-error')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
