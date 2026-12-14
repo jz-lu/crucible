@@ -28,7 +28,10 @@ for(const width of [1440,390])test('page tours keep real targets and usable cont
  const writes=[];page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
  const routes=[['home','#home'],['schemes','#challenge'],['notes','#notebook'],['bounties','#bounties'],['activity','#activity?kind=notes'],['people','#people'],['about','#about'],['timeline','#notebook?view=timeline'],['map','#challenge?view=map']];
  for(const [name,route] of routes){
-  await page.goto('/'+route);
+  // Sign-in leaves us on Home. Reloading that same URL cancels pending
+  // home requests in WebKit before the tour assertions begin.
+  if(name==='home')await expect(page).toHaveURL(/#home$/);
+  else await page.goto('/'+route);
   if(['home','about'].includes(name)){await expect(page.locator('#how-it-works')).toBeHidden();await expect(page.locator('.orientation-card')).toHaveCount(0);continue;}
   await expect(page.locator('#how-it-works')).toBeVisible();await page.locator('#how-it-works').click();
   await expect(page.locator('.orientation-card')).toBeVisible();let index=0;
