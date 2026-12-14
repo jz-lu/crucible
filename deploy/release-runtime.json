@@ -1921,7 +1921,7 @@
     "crucible/account_identifiers.py": "0666f91b54c4fed17a9bc9cdf80619191e8af7d344983160533ee29041b75694",
     "crucible/account_identity.py": "f9db34d797261420a93e9c8aad88067d581aeb781d6034b6e3b3a646c7383291",
     "crucible/account_moderation.py": "379af246de7e1fece092296c1ca74f54661e23190d9949d16a774e29f10df50a",
-    "crucible/agent_guidance.py": "84ed88764cb07498b8d882c09bf6fa5762b6d6fcf186a36bab66faafc356366c",
+    "crucible/agent_guidance.py": "38ee4dc5b170871b4ad1b2e4be88a70fffd0359d8df613b97a1ac12493993d82",
     "crucible/app.py": "5bbdcff101495aaccde5160a4ac011a24db20ad4823abe8e3602fd62a8e41976",
     "crucible/app_platform.py": "7599115606516508a61cb1402de69fcdcef5c9475212034d1b176eda32ded6f4",
     "crucible/assumption_sheets.py": "06f562451a2838f37a5a84a9d838985b9dbb7363bf74ae58233e9e5a8f07eca4",
@@ -2169,7 +2169,7 @@
     "docs/scheme-foundations-20261203.json": "a48729b19fce1cc3de1ccf610fa0b640a9a610fe39165f6ff0158509bf2a277b",
     "docs/scoring-v14.txt": "56b77b5188f213f7d07a931f3aa9b23c144956e9c60006789b97d69589a09cc4",
     "docs/scoring-v15.txt": "96240d0cfca9825a378dc73c507c805ec1fe73bae49d6cde12a53fbb5189a2e8",
-    "docs/scoring.txt": "6e213495d3adbbf3c9b17e70fb88c5618525e57a489a996d9af79054b2c861c5",
+    "docs/scoring.txt": "3ab210f14ae87ea71fe4dcb689f65a3ff99dc3947856c66e8c14c2d1f03abd86",
     "docs/smoothness-checklist.txt": "a8f06677d655628a768be9f292b334f4f49b7c79ffb253fd48a42c5864f3247b",
     "migrations/env.py": "444da0ef0d9b951b7af3a6189047491c929dc94abfae7192259108a70d775821",
     "migrations/versions/0024_researcher_profiles.py": "669f3cf7e95618cf245dce4d10d0133a085330d920d189958f31be48b49cbf29",
@@ -2359,7 +2359,8 @@
     "scripts/qfesta/settings.json": "f76dfe5abf5e2c2f1fe62bf589e47ae6888d02f5ab95e935e38dc2b686019000",
     "scripts/qfesta/specification.txt": "698ba41ec45585646ae58f562a8f2b59300a440a7893d2b426434bd0813b80d7",
     "scripts/qfesta/worker.c": "5b8f7282fa31ecae50ec380f955002e59561d1103e89615584de097a574009cc",
-    "docs/operating-budget.txt": "8c9ae95df7284163650025d757560f76765b36e04a05bc9232a7e06de937e443"
+    "docs/operating-budget.txt": "8c9ae95df7284163650025d757560f76765b36e04a05bc9232a7e06de937e443",
+    "docs/scoring-v16.txt": "903cc1c9b0037320d1c9cd97fd1bbb12c74a42f9b8d40ce8defb1f9f23a54bb7"
   },
   "csidh_native_addition": {
     "archive": {

@@ -299,8 +299,12 @@ def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
 
     pipeline = json.loads((ROOT / "web/agent/pipeline.json").read_text())
     current_path = agent_guidance.RESOURCES["scoring-policy.txt"][0]
-    assert current_path == "docs/scoring-v15.txt"
-    assert f"Policy ID: {scoring.POLICY_ID}" in (ROOT / current_path).read_text()
+    assert current_path == "docs/scoring-v16.txt"
+    guidance = (ROOT / current_path).read_text()
+    assert f"Policy ID: {scoring.POLICY_ID}" in guidance
+    assert f"earns {scoring.FRONTIER_POINTS} points" in guidance
+    assert "csidh-kem@csidh-action-v1" in guidance
+    assert "qfesta-kem@qfesta-split-v1" in guidance
     assert scoring.POLICY_ID in next(r["role"] for r in pipeline["resources"] if r["id"] == "scoring-policy.txt")
     assert agent_guidance.RESOURCES["scoring-base.txt"] == agent_guidance.RESOURCES["scoring-policy.txt"]
     assert agent_guidance.RESOURCES["scheme-admission-policy.txt"][0] == "docs/scheme-admission-points-v2.txt"
