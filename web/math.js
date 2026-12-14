@@ -20,6 +20,8 @@
   const assetLoads = new Map(), attempts = new Map();
   let rendererReady = typeof window.katex?.render === 'function';
   let rendererLoad = null;
+  let pageLoaded = document.readyState === 'complete';
+  if (!pageLoaded) window.addEventListener?.('load', () => { pageLoaded = true; }, {once:true});
   let readingLayoutPending = false;
 
   function scheduleReadingLayout() {
@@ -79,7 +81,15 @@
         new Error('Math formatting is unavailable.') : undefined);
       element.onerror = () => finish(new Error('Math formatting is unavailable.'));
     });
-    assetLoads.set(path, task); document.querySelector('head').append(element);
+    assetLoads.set(path, task);
+    // In WebKit a dynamic script appended between readyState=complete and
+    // window.load can prevent both load and document.fonts.ready from firing.
+    // Let that last event run first. Ordinary loads and retries start now.
+    if (!stylesheet && attempt === 1 && !pageLoaded && document.readyState === 'complete') {
+      window.addEventListener('load', () => {
+        if (element.onload) document.querySelector('head').append(element);
+      }, {once:true});
+    } else document.querySelector('head').append(element);
     return task;
   }
   function ensureRenderer() {
