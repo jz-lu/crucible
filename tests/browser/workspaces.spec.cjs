@@ -245,7 +245,7 @@ test('notebook Back restores visible focus and changing linked filters survives 
   await expect(page.locator('#nb-note-list')).toContainText('Alice browser-only private note');
 });
 
-test('the map downloads concurrently, keeps one stylesheet, and supports a native keyboard dialog', async ({page, baseURL}) => {
+test('the map downloads concurrently, keeps one stylesheet, and supports a native keyboard dialog', async ({page, baseURL, browserName}) => {
   const names = new Set(['catalogue.js', 'note-ui.js', 'map-views.js', 'app.js', 'index.html', 'styles.css']);
   const started = [], release = gate();
   const noteRequests = [];
@@ -269,7 +269,8 @@ test('the map downloads concurrently, keeps one stylesheet, and supports a nativ
   } finally {release.resolve();}
   const graph = page.locator('#landscape .region-board');
   await expect(graph).toBeVisible();
-  await expect(page.locator('#landscape [data-scheme]')).toHaveCount(10);
+  await expect(page.locator('#landscape [data-scheme]')).toHaveCount(11);
+  await expect(graph.locator('[data-scheme="qfesta-kem"]')).toHaveCount(1);
   const box = await graph.boundingBox();
   expect(box.width).toBeGreaterThan(500); expect(box.height).toBeGreaterThan(200);
   expect(started.filter(path => path === '/map/styles.css')).toHaveLength(1);
@@ -279,7 +280,9 @@ test('the map downloads concurrently, keeps one stylesheet, and supports a nativ
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute('aria-labelledby', 'mobile-detail-title');
   expect(noteRequests).toHaveLength(0);
-  await page.keyboard.press('Tab');
+  // WebKit on macOS uses Option+Tab to include links in keyboard navigation.
+  const linksKey = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await page.keyboard.press(linksKey);
   expect(await dialog.evaluate(element => element.contains(element.getRootNode().activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
