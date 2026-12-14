@@ -1,13 +1,53 @@
 const {test,expect,signIn,useDataSaver,holdResponse}=require('./helpers.cjs');
 
-test('a map arriving during a guide click cannot move Next away from the pointer',async({page})=>{
+for (const width of [1440,390,320]) test('scheme help stays on the selected level through Finish at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:width<600?820:950});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/#scheme/frodokem/anchor-research-v3');
+ await signIn(page,'alice',{navigate:false});
+ const slider=page.locator('#overview-stage-slider');
+ await expect(slider).toBeVisible();
+ await slider.press('End');
+ const profile=await slider.getAttribute('data-profile');
+ await expect.poll(()=>new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('profile')).toBe(profile);
+ const route=new URL(page.url()).hash;
+ const history=[];
+ page.on('framenavigated',frame=>{if(frame===page.mainFrame())history.push(new URL(frame.url()).hash);});
+ await page.locator('#how-it-works').click();
+ const card=page.locator('.orientation-card'),next=card.locator('.guide-next');
+ const sections=card.getByRole('combobox',{name:'Jump to a guide section'});
+ await expect(sections.locator('option',{hasText:'All schemes (map)'})).toHaveCount(0);
+ for(let i=1;i<=7;i++){
+  await expect(card.locator('.orientation-progress')).toHaveText(i+' / 7');
+  expect(new URL(page.url()).hash).toBe(route);
+  if(i===6)await expect(card.locator('.orientation-title')).toHaveText('How it works');
+  if(i===7){
+   await expect(page.locator('#overview-challenges')).toHaveClass(/orientation-target/);
+   await expect(card.locator('.orientation-body')).not.toContainText('back on');
+   await expect(next).toHaveText('Finish');
+   await card.locator('.guide-back').click();
+   await expect(card.locator('.orientation-progress')).toHaveText('6 / 7');
+   await sections.selectOption({label:'Continue with this scheme'});
+   await expect(next).toHaveText('Finish');
+  }
+  await next.click();
+ }
+ await expect(card).toHaveCount(0);
+ await expect(slider).toHaveAttribute('data-profile',profile);
+ expect(new URL(page.url()).hash).toBe(route);
+ expect(history.filter(hash=>hash!==route)).toEqual([]);
+});
+
+test('a map arriving during a guide click cannot move Finish away from the pointer',async({page})=>{
  await useDataSaver(page);
  const held=await holdResponse(page,url=>url.pathname==='/map/catalogue.js');
  try {
-  await page.goto('/#scheme/frodokem/anchor-research-v3');await signIn(page,'alice',{navigate:false});
+  await page.goto('/#challenge');await signIn(page,'alice',{navigate:false});
+  await page.locator('#scheme-map-button').click();
+  await expect(page).toHaveURL(/#challenge\?view=map/);
   await page.locator('#how-it-works').click();
   const card=page.locator('.orientation-card'),next=card.locator('.guide-next');
-  await card.getByRole('combobox',{name:'Jump to a guide section'}).selectOption({label:'All schemes (map)'});
+  await expect(next).toHaveText('Finish');
   await expect(card.locator('.orientation-title')).toHaveText('All schemes (map)');
   await held.arrived;await next.hover();
   const before=await next.boundingBox();await page.mouse.down();
@@ -17,8 +57,8 @@ test('a map arriving during a guide click cannot move Next away from the pointer
   expect(Math.abs(after.x-before.x)).toBeLessThan(1);
   expect(Math.abs(after.y-before.y)).toBeLessThan(1);
   await page.mouse.up();
-  await expect(card.locator('.orientation-title')).toHaveText('Continue with this scheme');
-  await expect(next).toHaveText('Finish');await next.click();await expect(card).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(page).toHaveURL(/#challenge\?view=map/);
  } finally {held.release();await held.remove();}
 });
 

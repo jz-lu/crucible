@@ -3208,10 +3208,11 @@ function orientationHelpSteps(route = window.location.hash || '#home') {
   if (!route.split('?')[0].startsWith('#scheme/')) return steps;
   const scheme = availableReleases().find(candidate => overviewRoute(candidate) === route.split('?')[0]);
   const locked = participationLocked(scheme);
-  return [...steps,...orientationPageSteps('#challenge?view=map'),
-    {route,section:'scheme',target:locked ? '#overview-safety' : '#overview-challenges',title:'Continue with this scheme',interactive:true,
-      body:locked ? 'You’re back on this scheme’s overview. Explore its construction, assumptions and resource estimates. '+generationMessage(scheme) :
-        'You’re back on this scheme’s overview. Open **Solve a challenge** when you’re ready to try a recovery, or keep exploring its evidence and resource estimates.'}];
+  const body = locked ? generationMessage(scheme) : generationUnavailable(scheme)
+    ? 'Open **View challenge details** to see existing challenges and recovery records.'
+    : 'Open **Solve a challenge** to try the selected level.';
+  return [...steps, {route,section:'scheme',target:locked ? '#overview-safety' : '#overview-challenges',
+    title:'Continue with this scheme',interactive:true,body}];
 }
 function createGuideOverlay(maskId) {
   if (!document.createElementNS) return null;
