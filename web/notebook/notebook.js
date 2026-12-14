@@ -1813,9 +1813,9 @@
     function bodyContent(text, onCite, plain = false, offset = 0, allowCite = true) {
       const out = el('section', 'nb-body' + (plain ? ' nb-source-text' : '')); let inCode = false, buffer = [], codeLine = 0;
       const append = (node, line, end = line) => {
-        if (!onCite) { node.setAttribute('data-markdown-start', line + offset); node.setAttribute('data-markdown-end', end + offset); out.append(node); return; }
+        if (!onCite && !plain) { node.setAttribute('data-markdown-start', line + offset); node.setAttribute('data-markdown-end', end + offset); out.append(node); return; }
         const location = 'L' + (line + offset), block = el('div', 'nb-passage');
-        block.setAttribute('data-nb-location', location); block.tabIndex = -1;
+        if (onCite) { block.setAttribute('data-nb-location', location); block.tabIndex = -1; }
         block.setAttribute('data-markdown-start', line + offset); block.setAttribute('data-markdown-end', end + offset);
         block.append(node);
         // Technical source already has section references. Keep exact line
@@ -1830,7 +1830,15 @@
         out.append(block);
       };
       if (plain) {
-        String(text).split('\n').forEach((line, index) => append(el('span', 'nb-source-line', line), index + 1));
+        // Match the heading parser for legacy CR-only line breaks. Leave
+        // CRLF intact so selecting the original Windows source preserves it.
+        const lines = String(text).replace(/\r(?!\n)/g, '\n').split('\n');
+        lines.forEach((line, index) => {
+          const span = el('span', 'nb-source-line', line);
+          // A blank grid row has no text node for a browser selection.
+          if (!line && index + 1 < lines.length) span.append(el('br'));
+          append(span, index + 1);
+        });
         return out;
       }
       if (window.CrucibleMath?.markdown) {
@@ -1855,6 +1863,22 @@
         else if (/^https:\/\/\S+$/.test(line.trim())) { const a = el('a', '', line.trim()); a.href = line.trim(); a.target = '_blank'; a.rel = 'noopener noreferrer'; const p = el('p'); p.append(a); append(p, index + 1); }
         else append(math('p', '', line), index + 1);
       }); flush(); return out;
+    }
+    function sourceCitations(source, destinations, onCite) {
+      // Only offer lines with an actual destination on this revision. A
+      // rendered single-body note may have one anchor for a whole code block.
+      const locations = new Set(Array.from(destinations.querySelectorAll('[data-nb-location]'),
+        target => target.getAttribute('data-nb-location')));
+      for (const row of source.querySelectorAll('.nb-passage')) {
+        const line = row.getAttribute('data-markdown-start'), location = 'L' + line;
+        if (!locations.has(location) || !row.querySelector('.nb-source-line')?.textContent.trim()) continue;
+        const cite = button('', () => onCite(location), 'nb-source-cite');
+        cite.setAttribute('data-line', line);
+        cite.title = 'Cite passage at line ' + line;
+        cite.setAttribute('aria-label', cite.title);
+        row.classList.add('nb-citable-source');
+        row.append(cite);
+      }
     }
     function focusReader() {
       const location = params.get('location');
@@ -2137,18 +2161,16 @@
       const showReaderTools = readerTools === true;
       const articleLayout = ordinaryReader || !showReaderTools;
       const ordinaryBody = articleLayout && !sections?.length && window.CrucibleStatementWorkflow;
-      // All notes share one Markdown reader. Exact citations into a separate
-      // body retain the original line boundaries, even inside a code block.
-      const separateBody = articleLayout && Boolean(sections?.length);
-      const sourceView = separateBody && (params.has('location') || params.has('passage') ||
-        !window.CrucibleMath?.markdown);
+      // A separate technical body always uses the exact numbered source.
+      // This applies equally to member notes, curated notes and citations.
+      const sourceView = Boolean(sections?.length);
       const body = ordinaryBody
         ? window.CrucibleStatementWorkflow.renderReadable(note, revision, {id:'$body',body:r.body}, statementContext(),
             (text, line) => bodyContent(text, citeBody, false, line - 1, canCiteRevision(revision)))
         : bodyContent(r.body, citeBody, sourceView, 0, canCiteRevision(revision));
-      if (separateBody && !sourceView) body.classList.add('nb-readable-prose');
       if (!ordinaryBody) window.CrucibleStatementWorkflow?.decorateHeadings(body, {note_id:note.id,revision:revision.revision,content_sha256:revision.content_sha256,number:note.number,
-        sectionRefs:note.section_refs_by_revision?.[revision.revision] || {}}, r, '$body', statementContext());
+        canCite:canCiteRevision(revision),sectionRefs:note.section_refs_by_revision?.[revision.revision] || {}}, r, '$body', statementContext());
+      if (sourceView && canCiteRevision(revision)) sourceCitations(body, body, citeBody);
       if (ordinaryBody) body.classList.add('nb-body');
       const location = params.get('location');
       if (location) {
@@ -2362,8 +2384,8 @@
         {
           const readablePanel = el('section', 'nb-readable-view nb-reader-panel nb-article-layout');
           readablePanel.id = 'nb-readable-view'; readablePanel.setAttribute('aria-label', 'Human Explanation');
-          if (!readable || !r.body?.trim()) {
-            fullText.replaceChildren(el('summary', '', 'Research details'), el('p', 'nb-readable-unavailable', 'No separate research details have been added.'));
+          if (!r.body?.trim()) {
+            fullText.replaceChildren(el('summary', '', 'Research details'), el('p', 'nb-readable-unavailable', 'No research details have been added.'));
           }
           if (readable) readablePanel.append(readable);
           else if (r.body?.trim()) { body.classList.add('nb-readable-prose'); readablePanel.append(body); }
@@ -2397,6 +2419,13 @@
               const tab = {identity, mode:readerPresentation.mode};
               try { window.history.replaceState({...window.history.state, crucibleReaderTab:tab}, ''); }
               catch { /* Browsers can throttle history changes. Keep the in-memory choice. */ }
+            }
+            // Single-body notes use the rendered body for reading. Build its
+            // source on demand, without duplicating the original link targets.
+            if (readerPresentation.mode === 'full' && !readable && r.body?.trim() && !fullText.querySelector('.nb-source-text')) {
+              const source = bodyContent(r.body, null, true);
+              if (canCiteRevision(revision)) sourceCitations(source, body, citeBody);
+              fullText.append(source);
             }
             readablePanel.hidden = readerPresentation.mode !== 'readable'; fullText.hidden = readerPresentation.mode !== 'full';
             if (reviewPanel) reviewPanel.hidden = readerPresentation.mode !== 'reviews';

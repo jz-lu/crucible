@@ -259,7 +259,7 @@ let passed=0;async function test(name,fn){await fn();passed++;console.log('PASS 
     assert.equal(full.querySelector('.nb-reader-contents'),null);assert.equal(full.querySelector('.nb-statement-index'),null);
     const fullText=full.querySelector('.nb-full-text');assert.equal(fullText.open,true);assert.equal(fullText.hidden,true);
     assert.match(full.querySelector('.nb-readable-view').textContent,/Technical derivation/);
-    byText(full,'Research details').click();assert.match(fullText.textContent,/No separate research details/);
+    byText(full,'Research details').click();assert.equal(fullText.querySelectorAll('.nb-source-line').map(n=>n.textContent).join('\n'),value.body);
     assert.doesNotMatch(full.textContent,/No readable explanation has been added\./);assert.ok(full.querySelector('.nb-reader-views'));
     assert.match(full.textContent,/Illustrative trial/);assert.equal(app.requests.some(x=>x.url.includes('/context')),false);
   });
