@@ -6712,7 +6712,7 @@ const OVERVIEW_ASSUMPTION_USES = {
         let coverage;
         if ([10,11,12,13,14,15,16,17,18,20,22].includes(scale)) {
           coverage = 'Exact counts establish this minimum for both key generation and encryption.';
-        } else if ([24,26,28,30,32,36,40,44].includes(scale)) {
+        } else if ([24,26,28,30,32,36,40,44,48].includes(scale)) {
           coverage = 'The minimum is proved for key generation and still assumed for encryption.';
         } else {
           coverage = 'The minimum remains an assumption for both key generation and encryption.';

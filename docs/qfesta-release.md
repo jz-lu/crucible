@@ -16,12 +16,14 @@ a publication and a playable release have separate admission decisions.
   reaches the largest setting. It carries no measured security rating.
 * Check the conditions on the failure bound in the full note. The two
   sampling searches at each of 32 levels give 64 cases. The note records
-  the 28 original certificates. Two supplemental checks in the producer
-  cover Level 19 key generation and Level 11 encryption. Reproduce them
-  with the instructions in its tests/fixtures/qfesta directory. The
-  remaining 34 cases rely on a frequency assumption. Review the signed
-  quotient and ternary walk arguments against the implementation. A test run alone cannot establish
-  those bounds. Reviewers must assess them before accepting the proposal.
+  the original 28 certificates. Three further checks in the producer
+  extend the key-generation bound through Level 20 and encryption through
+  Level 11. Reproduce them using tests/fixtures/qfesta/README.md. The
+  remaining 33 cases use a frequency assumption. Review NORM-RATE.md for
+  the exact counting problem and RATE-CHECK.md for a separate randomized
+  check. Its soundness guarantee needs a fresh first draw from the reviewer.
+  Review the signed quotient and ternary walk arguments against the
+  implementation before accepting the proposal.
 * Key generation and encapsulation produce one public curve and two
   ciphertext curves, respectively, including their marked points. All
   levels derive a 49-byte key. The protocol name in the original packet
