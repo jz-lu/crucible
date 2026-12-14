@@ -2597,11 +2597,11 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   byText(full,'Human Explanation').click();assert.equal(full.querySelector('.nb-readable-view').hidden,false);assert.equal(full.querySelector('.nb-full-text').hidden,true);
   assert.equal(app.requests.length,requests);assert.equal(stored.revisions[0].content.body,'# Technical record\nExact original text.');assert.equal(stored.revisions[0].content.conditions,'Scope');
  });
- await test('a single-body note keeps both views and explicitly identifies absent research details',async()=>{
+ await test('a single-body note keeps rendered prose and the exact source in separate views',async()=>{
   const stored=readingNote({content:{...content('Technical-only note'),conditions:''}});const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one');
   const full=app.q('full');assert.ok(full.querySelector('.nb-reader-views'));
   assert.equal(full.querySelector('.nb-readable-view').hidden,false);assert.equal(full.querySelector('.nb-full-text').hidden,true);assert.match(full.querySelector('.nb-body').textContent,/Argument as text/);
-  byText(full,'Research details').click();assert.equal(full.querySelector('.nb-full-text').hidden,false);assert.match(full.querySelector('.nb-full-text').textContent,/No separate research details have been added/);
+  byText(full,'Research details').click();assert.equal(full.querySelector('.nb-full-text').hidden,false);assert.equal(full.querySelector('.nb-full-text').querySelectorAll('.nb-source-line').map(n=>n.textContent).join('\n'),stored.revisions[0].content.body);
   assert.equal(full.querySelector('.nb-reader-intro'),null);assert.equal(full.querySelector('.nb-research-context'),null);
  });
  await test('cached reader mode survives fresh authorization but resets on departure and account change',async()=>{

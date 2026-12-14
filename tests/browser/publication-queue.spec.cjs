@@ -251,7 +251,7 @@ for (const width of [1440,390]) test(`human-attention requests retain cached sum
       await expect(full.locator('.nb-readable-view > .nb-body')).toBeVisible();
       await expect(full.locator('.nb-readable-view > .nb-body')).toContainText('QUEUEAUTHOR_PRIVATE_BROWSER_BODY');
       await full.getByRole('button',{name:'Research details',exact:true}).click();
-      await expect(full.locator('.nb-readable-unavailable')).toHaveText('No separate research details have been added.');
+      await expect(full.locator('#nb-technical-view .nb-source-text')).toContainText('QUEUEAUTHOR_PRIVATE_BROWSER_BODY');
       await full.getByRole('button',{name:'Human Explanation',exact:true}).click();
       await expect(full.locator('.nb-readable-view > .nb-body')).toBeVisible();
       await openReview(page);

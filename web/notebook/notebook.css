@@ -623,13 +623,19 @@
 .nb-heading-loc>.nb-passage-cite{flex:none;margin:0}
 @media(min-width:900px){.nb-root:not(.nb-review-workspace) .nb-passage-cite{position:absolute;right:100%;top:0;margin-right:8px}}
 
-/* Technical source reserves a shared reference gutter. Labels stay in flow,
-   including long subsection numbers, instead of overlapping adjacent lines. */
-.nb-source-text{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:12px}
-.nb-source-text>.nb-passage{display:grid;grid-column:1/-1;grid-template-columns:subgrid;column-gap:12px;align-items:baseline;padding-inline-end:0}
+/* A logical Markdown line has one number, even when it wraps. Generated
+   labels stay outside the selected text. Section links have their own column. */
+.nb-source-text{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;color:var(--ink);column-gap:0}
+.nb-source-text>.nb-passage{display:grid;grid-column:1/-1;grid-template-columns:subgrid;column-gap:0;align-items:baseline;padding-inline-end:0}
+.nb-source-text>.nb-passage::before{content:attr(data-markdown-start);grid-column:1;grid-row:1;justify-self:stretch;align-self:stretch;min-width:2ch;margin-inline-end:14px;padding-inline-end:12px;border-inline-end:1px solid var(--line);color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
 .nb-source-text>.nb-passage>:is(.nb-source-line,.nb-heading-title){grid-column:2;grid-row:1;min-width:0}
 .nb-source-text>.nb-passage>.nb-heading-anchor{position:absolute;top:0;left:0;width:0}
-.nb-root:not(.nb-review-workspace) .nb-source-text .nb-passage-cite{position:static;grid-column:1;grid-row:1;justify-self:end;margin:0}
+.nb-root .nb-source-text>.nb-passage>.nb-passage-cite{position:static;grid-column:3;grid-row:1;justify-self:start;margin:0 0 0 6px}
+@media(max-width:600px){
+  .nb-source-text{padding:12px 10px}
+  .nb-source-text>.nb-passage::before{padding-inline-end:7px;margin-inline-end:8px}
+  .nb-root .nb-source-text>.nb-passage>.nb-passage-cite{margin-left:3px}
+}
 .nb-passage-cite{user-select:none}
 
 .nb-linked-passage:focus{outline:none}

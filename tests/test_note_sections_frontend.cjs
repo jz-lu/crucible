@@ -47,20 +47,21 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   await test('readable sections use the normal reader and Full text preserves the original record',async()=>{
     const app=await boot(),full=app.q('full');
     assert.equal(full.querySelectorAll('.nb-readable-section').length,2);
-    assert.equal(full.querySelectorAll('[data-markdown]').length,3);
+    assert.equal(full.querySelectorAll('[data-markdown]').length,2);
+    assert.ok(full.querySelector('.nb-source-text'));
     assert.match(full.querySelector('.nb-readable').textContent,/<img onerror=alert\(1\)>/);
     assert.equal(full.querySelectorAll('img,script').length,0);
     const technical=full.querySelector('.nb-full-text');assert.ok(technical);assert.equal(technical.hidden,true);
     assert.match(technical.textContent,/Complete derivation.*Original technical text.*Exact code/s);
-    assert.ok(technical.querySelector('[data-markdown]'));
-    assert.equal(technical.querySelector('pre').textContent.trim(),'Exact code');
-    assert.equal(technical.querySelector('.nb-source-line'),null);
+    assert.equal(technical.querySelector('[data-markdown]'),null);
+    assert.equal(technical.querySelector('pre'),null);
+    assert.deepEqual(technical.querySelectorAll('.nb-source-line').map(row=>row.textContent),source().body.split('\n'));
     assert.doesNotMatch(full.textContent,/No readable explanation has been added/);
     assert.ok(byText(full,'Edit'));assert.ok(byText(full,'Publish'));assert.ok(full.querySelector('.nb-number-label'));assert.equal(byText(full,'Cite this note'),undefined);
     assert.equal(full.querySelectorAll('.nb-section-cite').length,0);
     assert.ok(full.querySelectorAll('.nb-passage-link').every(button=>button.hidden));
   });
-  await test('curated and participant Research details use identical Markdown and preserve exact line citations',async()=>{
+  await test('curated and participant Research details use identical source lines and preserve citations',async()=>{
     const snapshot=JSON.parse(fs.readFileSync(path.join(web,'../map/notes.json'),'utf8'));
     const saved=snapshot.notes.find(note=>note.id==='research-qfesta-i');
     const pins=JSON.parse(fs.readFileSync(path.join(__dirname,'../crucible/data/scheme_note_bindings.json'),'utf8'));
@@ -76,8 +77,22 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
     assert.equal(relayouts,1,'recheck the width of equations after showing a hidden panel');
     const body=full.querySelector('#nb-technical-view');
     assert.equal(body.hidden,false);
-    assert.ok(body.querySelector('[data-markdown]'));
-    assert.equal(body.querySelector('.nb-source-line'),null);
+    // A contributor needs only ordinary fields to get the same presentation.
+    // In particular, a historical technical_format extension cannot opt out.
+    const member=source();
+    member.body=original.body;
+    delete member.extensions;
+    const ordinary=await boot({record:note(member)});
+    byText(ordinary.q('full'),'Research details').click();
+    for(const panel of [body,ordinary.q('full').querySelector('#nb-technical-view')]){
+      assert.equal(panel.hidden,false);
+      assert.ok(panel.querySelector('.nb-source-text'));
+      assert.equal(panel.querySelector('[data-markdown]'),null);
+      const rows=panel.querySelectorAll('.nb-source-line');
+      assert.deepEqual(rows.map(row=>row.textContent),original.body.split('\n'));
+      assert.deepEqual(panel.querySelectorAll('.nb-passage').map(row=>row.getAttribute('data-markdown-start')),
+        rows.map((_,i)=>String(i+1)));
+    }
     assert.equal(full.querySelector('.exchange-figure'),null);
     params.set('location','L3');
     await app.show(params);
@@ -185,8 +200,11 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
       assert.equal(disclosure.tagName,'DETAILS');assert.equal(disclosure.open,true);assert.equal(disclosure.hidden,true);
       assert.match(app.q('full').querySelector('.nb-readable-view').textContent,/Complete derivation.*Original technical text.*Exact code/s);
       byText(app.q('full'),'Research details').click();assert.equal(disclosure.hidden,false);
-      assert.match(disclosure.textContent,/No separate research details have been added/);
+      assert.deepEqual(disclosure.querySelectorAll('.nb-source-line').map(row=>row.textContent),content.body.split('\n'));
+      assert.equal(disclosure.querySelectorAll('[data-nb-location]').length,0);
       byText(app.q('full'),'Human Explanation').click();assert.equal(disclosure.hidden,true);
+      byText(app.q('full'),'Research details').click();
+      assert.equal(disclosure.querySelectorAll('.nb-source-text').length,1);
     }
   });
   await test('passage citations select the panel containing the exact source with or without a readable companion',async()=>{
