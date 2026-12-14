@@ -1901,13 +1901,13 @@
       "version": "mr39-ladder-v1"
     },
     {
-      "manifests_sha256": "15b557ba77a2e6ca5ebfff39b4fd163e6f7634799d5812f23edf32b5b72e8d97",
+      "manifests_sha256": "5213469706ee85a3cd035ee5c9b44359731757ff1d604b47f9ce6bee18934d31",
       "profiles": 64,
       "scheme_id": "csidh-kem",
       "version": "csidh-action-v1"
     },
     {
-      "manifests_sha256": "380b65bf7734bfb912fed3dfe5a9ded93397ff81e786dfe0155dc55c6c39b37e",
+      "manifests_sha256": "9cbbbd0bacea336635dfe443c3c35fbe185c8a805052dceaa7fe80cd56ef384f",
       "profiles": 32,
       "scheme_id": "qfesta-kem",
       "version": "qfesta-split-v1"

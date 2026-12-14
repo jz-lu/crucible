@@ -242,9 +242,17 @@ def test_pinned_candidate_checks_the_size_before_qualification(tmp_path, monkeyp
 
 
 def test_packaged_research_workers_match_the_reviewed_release(family):
+    from crucible import registry
     contract = release.policy()
     selection = release.research_selection(release.ROOT, contract, family)
     spec = release.RESEARCH_WORKERS[family]
+    # The adapter includes its build script in the downloadable artifact.
+    # A linker-only change can therefore change every manifest digest.
+    profiles = registry.adapter_for(spec.scheme, spec.version).manifests()
+    row, = (r for r in contract['releases']
+            if (r['scheme_id'], r['version']) == (spec.scheme, spec.version))
+    assert row['profiles'] == len(profiles) == spec.levels
+    assert row['manifests_sha256'] == release.digest(release.canonical(profiles))
     assert selection['version'] == spec.version
     assert selection['scheme_id'] == spec.scheme
     assert selection['archive']['source_revision'] == 'b7bfd2f2cdbc88023bf34f9f93d5aec5da59e27c'
