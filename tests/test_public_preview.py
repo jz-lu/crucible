@@ -14,6 +14,20 @@ from test_bounties import system, create as bounty, request, decision
 from test_notebook import content, create, revise, request_publication, approve
 
 
+@pytest.mark.parametrize('locked', [True, False])
+def test_preview_only_shows_recovery_records_for_unlocked_schemes(locked):
+    from crucible.public_preview_data import _schemes
+    scheme = {'id': 'sample', 'name': 'Sample scheme', 'participant_count': 12,
+              'profiles': [{'id': 'p', 'stage_label': 'Level 7'}],
+              'largest_recovered_profile_id': 'p', 'first_recovery': {'handle': 'prior_solver'},
+              'generation_admission': {'reason': 'deployed_scheme' if locked else 'active',
+                                       'admitted': not locked, 'history_retained': True}}
+    (row,), _ = _schemes({'schemes': [scheme], 'recovery_scoring': {}})
+    assert row['participants'] == 12
+    assert row['largest_recovery'] == (None if locked else 'Level 7')
+    assert row['recovered_by'] == (None if locked else 'prior_solver')
+
+
 def test_preview_reads_no_database_and_keeps_private_endpoints_private(private_app):
     client = TestClient(private_app)
     reads = []

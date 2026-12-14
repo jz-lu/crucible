@@ -158,33 +158,30 @@
     const target=content.querySelector('#kem-catalogue'),wrap=el('div','kem-table-wrap'),table=el('table','kem-table'),head=el('thead'),heading=el('tr');
     for(const label of ['KEM','Proposed by','Largest recovery','Recovered by','Participants']){const th=el('th','',label);th.scope='col';heading.append(th);}
     head.append(heading);table.append(head);
-    const groups=['lattices','codes','number-theory',null],names={lattices:'Lattice-based',codes:'Code-based','number-theory':'Number-theoretic'};
-    for(const group of groups) {
-      const rows=data.schemes.filter(s=>(s.group||null)===group).sort((a,b)=>Number(b.id==='frodokem')-Number(a.id==='frodokem')||(b.participants??-1)-(a.participants??-1)||a.name.localeCompare(b.name,'en',{sensitivity:'base'})||a.id.localeCompare(b.id));
-      if(!rows.length)continue;
-      const body=el('tbody'),groupRow=el('tr','kem-group-row'),title=el('th','',names[group]||'Miscellaneous');title.colSpan=5;title.scope='rowgroup';
-      title.append(el('span','kem-group-count',rows.length));groupRow.append(title);body.append(groupRow);
-      for(const scheme of rows) {
-        const row=el('tr'),name=el('td'),nameRow=el('div','kem-name-row');
-        if(scheme.locked){
-          const lock=el('details','participation-notice kem-lock'),summary=el('summary','button button-quiet');summary.setAttribute('aria-label','Crucible does not host attack challenges for this scheme.');
-          const icon=svg('svg',{viewBox:'0 0 16 16',class:'participation-lock','aria-hidden':'true'});
-          icon.append(svg('path',{d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':1.4,'stroke-linejoin':'round'}));summary.append(icon);lock.append(summary);nameRow.append(lock);
-        }
-        nameRow.append(action('a',scheme.name,'kem-name'));name.append(nameRow);row.append(name);
-        for(const [label,value,cls,handle] of [
-          ['Proposed by',scheme.proposed_by,'kem-user-handle kem-proposer-handle',true],
-          ['Largest recovery',scheme.largest_recovery,'kem-progress',false],
-          ['Recovered by',scheme.recovered_by,'kem-user-handle kem-first-handle',true],
-          ['Participants',scheme.participants===null?null:scheme.participants.toLocaleString('en-US'),'kem-participants',false]]){
-          const cell=el('td');cell.dataset.label=label;
-          const text=value===null?'—':(handle&&/^[A-Za-z0-9_]{3,32}$/.test(value)?'@':'')+value;
-          cell.append(value!==null&&label!=='Participants'?action('a',text,cls):el('span',value===null?'kem-meta':cls,text));row.append(cell);
-        }
-        body.append(row);
+    const rows=[...data.schemes].sort((a,b)=>
+      Number(!!a.locked)-Number(!!b.locked)||(b.participants??-1)-(a.participants??-1)||
+      a.name.localeCompare(b.name,'en',{sensitivity:'base'})||a.id.localeCompare(b.id));
+    const body=el('tbody');
+    for(const scheme of rows) {
+      const row=el('tr'),name=el('td'),nameRow=el('div','kem-name-row');
+      if(scheme.locked){
+        const lock=el('details','participation-notice kem-lock'),summary=el('summary','button button-quiet');summary.setAttribute('aria-label','Crucible does not host attack challenges for this scheme.');
+        const icon=svg('svg',{viewBox:'0 0 16 16',class:'participation-lock','aria-hidden':'true'});
+        icon.append(svg('path',{d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':1.4,'stroke-linejoin':'round'}));summary.append(icon);lock.append(summary);nameRow.append(lock);
       }
-      table.append(body);
+      nameRow.append(action('a',scheme.name,'kem-name'));name.append(nameRow);row.append(name);
+      for(const [label,value,cls,handle] of [
+        ['Proposed by',scheme.proposed_by,'kem-user-handle kem-proposer-handle',true],
+        ['Largest recovery',scheme.locked?null:scheme.largest_recovery,'kem-progress',false],
+        ['Recovered by',scheme.locked?null:scheme.recovered_by,'kem-user-handle kem-first-handle',true],
+        ['Participants',scheme.participants===null?null:scheme.participants.toLocaleString('en-US'),'kem-participants',false]]){
+        const cell=el('td');cell.dataset.label=label;
+        const text=value===null?'—':(handle&&/^[A-Za-z0-9_]{3,32}$/.test(value)?'@':'')+value;
+        cell.append(value!==null&&label!=='Participants'?action('a',text,cls):el('span',value===null?'kem-meta':cls,text));row.append(cell);
+      }
+      body.append(row);
     }
+    table.append(body);
     wrap.append(table);target.replaceChildren(wrap);target.setAttribute('aria-busy','false');
   }
   function bounties() {

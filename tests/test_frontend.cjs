@@ -230,22 +230,27 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     }
     assert.equal(app.requests.some(request => request.options.method === 'POST'), false);
   });
-  await test('mixed catalogues label every group and preserve exact named recovery links', async () => {
+  await test('catalogues show unlocked schemes first across families and preserve exact recovery links', async () => {
     const named = (id, group) => ({...namedScheme, id, name: id, display_group: group});
     const input = [named('codes-b', 'codes'), schemes[1], named('lattice-b', 'lattices'),
       named('curve', null), named('lattice-a', 'lattices'), schemes[0], named('codes-a', 'codes'), named('frodokem', 'lattices'),
       named('teaching-dh-kem', null), named('rsa-kem', null), named('dhkem-x25519', null)];
-    const app = await createApp({schemes: input});
+    const locked = new Set(['codes-a', 'teaching-dh-kem', 'lattice-b', 'frodokem']);
+    const catalogue = input.map(item => locked.has(item.id) ? {...item, participant_count: item.id === 'lattice-b' ? 100 : 10,
+      generation_admission: {admitted:false, reason:'deployed_scheme'}} : item);
+    const app = await createApp({schemes: catalogue});
     const table = app.$('#kem-catalogue');
-    assert.equal(table.querySelectorAll('.kem-name').length, 11);
-    assert.deepEqual(table.querySelectorAll('.kem-group-row').map(row => row.textContent), ['Lattice-based3', 'Code-based2', 'Number-theoretic3', 'Miscellaneous3']);
+    assert.equal(table.querySelectorAll('tbody').length, 1);
+    assert.equal(table.querySelectorAll('.kem-group-row').length, 0);
+    assert.equal(table.querySelectorAll('.kem-lock').length, locked.size);
     assert.deepEqual(table.querySelectorAll('.kem-name').map(link => link.href.split('/')[1]),
-      ['frodokem', 'lattice-a', 'lattice-b', 'codes-a', 'codes-b', 'dhkem-x25519', 'rsa-kem', 'finite-field-dh', 'fixture-alpha', 'fixture-beta', 'curve']);
+      ['fixture-alpha', 'fixture-beta', 'codes-b', 'curve', 'dhkem-x25519', 'lattice-a', 'rsa-kem',
+       'lattice-b', 'codes-a', 'frodokem', 'finite-field-dh']);
     const link = table.querySelectorAll('.kem-name').find(link => link.textContent === 'curve');
     const progress = link.closest('tr').querySelector('.kem-progress');
     assert.equal(progress.textContent, 'ML-KEM-768');
     assert.equal(progress.href, route(input.find(scheme => scheme.id === 'curve'), 'named-768'));
-    assert.equal(table.querySelectorAll('th').find(th => th.textContent === 'Participants').getAttribute('aria-sort'), null, 'Grouped ordering is not a global participant ranking');
+    assert.equal(table.querySelectorAll('th').find(th => th.textContent === 'Participants').getAttribute('aria-sort'), null, 'Availability takes priority over participant counts');
   });
   await test('named sets select exact profiles without a tier ladder or inherited recovery colors', async () => {
     const app = await createApp({schemes: [namedScheme], hash: route(namedScheme, 'named-1024')});

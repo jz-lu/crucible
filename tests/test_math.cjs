@@ -159,6 +159,19 @@ check('readable sections reject executable and credential-bearing links and boun
   assert.equal(element.querySelectorAll('.katex').length, 128);
 });
 
+check('a full-length note keeps its headings and line anchors within the Markdown budget', () => {
+  const element = target();
+  const body = '## Note\n\n' + 'x'.repeat(120000 - '## Note\n\n'.length);
+  const blocks = [];
+  context.CrucibleMath.markdown(element, body, {onBlock(node, first, last, kind) {
+    blocks.push([first, last, kind]); element.append(node);
+  }});
+  assert.deepEqual(blocks, [[1, 1, 'heading'], [3, 3, 'paragraph']]);
+  assert.equal(element.querySelector('h4').textContent, 'Note');
+  context.CrucibleMath.markdown(element, body + 'x');
+  assert.equal(element.textContent, body + 'x');
+});
+
 check('exact internal note links render without permitting cross-origin relative escapes', () => {
   const element = target();
   const route = '/#notebook?note=test&revision=1&sha256=' + 'a'.repeat(64) + '&statement=bound';
@@ -277,7 +290,7 @@ check('dollar expressions retain the existing safety and size bounds', () => {
 });
 check('failed pairing has a shared linear character-comparison budget', () => {
   const {scanner, searchBudget} = context.module.exports;
-  for (const length of [4000, 16000, 40000, 64000]) {
+  for (const length of [4000, 16000, 40000, 64000, 120000]) {
     for (const [value, token] of [[String.raw`\(`.repeat(length / 2), String.raw`\)`],
                                  ['['.repeat(length), ']'], ['`'.repeat(length - 1) + 'x', '```y']]) {
       const budget = searchBudget(value.length), initial = budget.remaining;
@@ -296,7 +309,7 @@ check('failed pairing has a shared linear character-comparison budget', () => {
 check('max-size malformed Markdown and fields remain intact and inert', () => {
   // Test the real rendering entry points, not only the scanner. The explicit
   // work-count test above establishes the bound independently of wall time.
-  for (const length of [4000, 16000, 40000, 64000]) {
+  for (const length of [4000, 16000, 40000, 64000, 120000]) {
     for (const text of [String.raw`\(`.repeat(length / 2), '['.repeat(length),
                         'x' + '`'.repeat(length - 1), '*'.repeat(length - 1) + 'x']) {
       context.boundInput = text;

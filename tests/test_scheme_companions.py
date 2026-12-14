@@ -23,7 +23,7 @@ def inputs():
     return ({'notes': notes}, read('crucible/data/scheme_note_bindings.json'),
             read('web/map/catalogue.json'), read('docs/examples/scheme-companions-v3.json'),
             read('docs/examples/qfesta-split-reading-v4.json'),
-            read('docs/examples/qfesta-split-sampling-v5.json'))
+            read('docs/examples/qfesta-split-sampling-v5.json'), read('docs/examples/scheme-exchange-costs.json'))
 
 
 def content(revision):
@@ -31,17 +31,28 @@ def content(revision):
 
 
 def test_all_companions_rebuild_from_the_exact_preceding_edition():
-    workspace, bindings, catalogue, text, fourth, fifth = inputs()
+    workspace, bindings, catalogue, text, fourth, fifth, costs = inputs()
     expected = deepcopy((workspace, bindings, catalogue))
     assert {n['id'] for n in workspace['notes']} == set(text) == set(PREVIOUS)
     for note in workspace['notes']:
         name = note['id']
         history = note['revisions']
         qfesta = name == 'research-qfesta-i'
-        expected_revisions = [1, 2, 3, 4, 5] if qfesta else [1, 2, 3]
+        expected_revisions = [1, 2, 3, 4, 5, 6] if qfesta else [1, 2, 3, 4]
         assert [rev['revision'] for rev in history] == expected_revisions
         original, latest = content(history[1]), content(history[-1])
+        previous = content(history[-2])
+        assert notebook._hash(previous) == costs[name]['prior_sha256']
+        assert latest['sections'][0] == {**previous['sections'][0], 'body': costs[name]['opening']}
+        assert latest['sections'][1:-1] == previous['sections'][1:-1]
+        assert latest['sections'][-1] == costs[name]['section']
+        assert latest['references'] == previous['references'] + costs[name]['references']
+        assert latest['arguments'] == previous['arguments'] and latest['statements'] == previous['statements']
         if qfesta:
+            assert 'provisional timings' not in latest['sections'][-1]['body']
+            assert latest['body'] == previous['body'].replace(
+                'This proposal asks for a 32-level research challenge.',
+                'This note describes the 32 levels of the QFESTA Split challenge.')
             third = content(history[2])
             assert notebook._hash(third) == fourth['prior_sha256'] == 'b1398cf856fa4504fd7a147e3027b15552c9efd68399066b0d27cd3e97e934f8'
             replacement = deepcopy(third)
@@ -52,7 +63,7 @@ def test_all_companions_rebuild_from_the_exact_preceding_edition():
             replacement['sections'][1]['body'] += '\n\n' + fifth['correctness_addendum']
             replacement['statements'][4]['definition'] = fifth['definition']
             replacement['body'] = replacement['body'].replace(fifth['previous_evidence'], fifth['evidence'])
-            assert replacement == latest
+            assert replacement == previous
             assert '36 cases' not in json.dumps(latest)
             assert 'Levels 21–32' in latest['body'] and 'Levels 12–32' in latest['body']
             assert 'remaining 33 searches' in latest['sections'][1]['body']
@@ -64,7 +75,7 @@ def test_all_companions_rebuild_from_the_exact_preceding_edition():
             assert 'all four masked points' in fourth['section']['body']
         assert notebook._hash(original) == text[name]['prior_sha256'] == PREVIOUS[name]
         for key in ('statements', 'arguments', 'artifacts', 'references', 'body'):
-            assert original[key] == (content(history[3]) if qfesta else latest)[key]
+            assert original[key] == (content(history[3]) if qfesta else previous)[key]
         # The reading order now explains agreement before discussing security.
         # Existing section identifiers still anchor every cross-reference.
         trailing = 'resources' if name == 'research-mr39' else 'parameters'
@@ -81,15 +92,15 @@ def test_all_companions_rebuild_from_the_exact_preceding_edition():
             card = next(row for row in catalogue['schemes'] if row['id'] == scheme)
             card['note_ref'].update(prior)
         del history[2:]
-    apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth)
+    apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth, costs)
     assert (workspace, bindings, catalogue) == expected
-    apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth)
+    apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth, costs)
     assert (workspace, bindings, catalogue) == expected
 
 
 @pytest.mark.parametrize('change', ['source', 'revision', 'statement', 'anchor', 'binding', 'proposal'])
 def test_reading_changes_cannot_retarget_or_overwrite_a_citation(change):
-    workspace, bindings, catalogue, text, fourth, fifth = inputs()
+    workspace, bindings, catalogue, text, fourth, fifth, costs = inputs()
     mr = next(n for n in workspace['notes'] if n['id'] == 'research-mr39')
     if change == 'source':
         text[mr['id']]['prior_sha256'] = '1' * 64
@@ -105,26 +116,26 @@ def test_reading_changes_cannot_retarget_or_overwrite_a_citation(change):
     elif change == 'proposal':
         next(row for row in catalogue['schemes'] if row['id'] == 'mr39')['note_ref']['revision'] = 3
     with pytest.raises(ValueError):
-        apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth)
+        apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth, costs)
 
 
-@pytest.mark.parametrize('previous', [3, 4])
+@pytest.mark.parametrize('previous', [3, 4, 5])
 def test_qfesta_reading_can_advance_the_previous_editions(previous):
-    workspace, bindings, catalogue, text, fourth, fifth = inputs()
+    workspace, bindings, catalogue, text, fourth, fifth, costs = inputs()
     expected = deepcopy((workspace, bindings, catalogue))
     note = next(n for n in workspace['notes'] if n['id'] == 'research-qfesta-i')
     del note['revisions'][previous:]
-    source = fourth if previous == 3 else fifth
+    source = {3: fourth, 4: fifth, 5: costs['research-qfesta-i']}[previous]
     prior = {'revision': previous, 'content_sha256': source['prior_sha256']}
     next(row for row in bindings['releases'] if row['scheme_id'] == 'qfesta-kem')['note'].update(prior)
     next(row for row in catalogue['schemes'] if row['id'] == 'qfesta-kem')['note_ref'].update(prior)
-    apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth)
+    apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth, costs)
     assert (workspace, bindings, catalogue) == expected
 
 
 @pytest.mark.parametrize('change', ['predecessor', 'target', 'old_text', 'new_text'])
 def test_qfesta_security_revision_rejects_a_changed_source_or_an_overwrite(change):
-    workspace, bindings, catalogue, text, fourth, fifth = inputs()
+    workspace, bindings, catalogue, text, fourth, fifth, costs = inputs()
     history = next(n for n in workspace['notes'] if n['id'] == 'research-qfesta-i')['revisions']
     if change == 'predecessor':
         fourth['prior_sha256'] = '0' * 64
@@ -135,12 +146,12 @@ def test_qfesta_security_revision_rejects_a_changed_source_or_an_overwrite(chang
     else:
         history[3]['sections'][2]['body'] += ' edited'
     with pytest.raises(ValueError):
-        apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth)
+        apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth, costs)
 
 
 @pytest.mark.parametrize('change', ['predecessor', 'anchor', 'extra', 'prior_text', 'current_text'])
 def test_qfesta_sampling_revision_requires_pinned_evidence(change):
-    workspace, bindings, catalogue, text, fourth, fifth = inputs()
+    workspace, bindings, catalogue, text, fourth, fifth, costs = inputs()
     history = next(n for n in workspace['notes'] if n['id'] == 'research-qfesta-i')['revisions']
     if change == 'predecessor':
         fifth['prior_sha256'] = '0' * 64
@@ -153,4 +164,22 @@ def test_qfesta_sampling_revision_requires_pinned_evidence(change):
     else:
         history[4]['statements'][4]['definition'] += ' edited'
     with pytest.raises(ValueError):
-        apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth)
+        apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth, costs)
+
+
+@pytest.mark.parametrize('change', ['prior', 'section', 'history', 'evidence'])
+def test_exchange_costs_require_the_reviewed_text_and_evidence(change):
+    workspace, bindings, catalogue, text, fourth, fifth, costs = inputs()
+    identifier = 'research-csidh-kem'
+    update = costs[identifier]
+    if change == 'prior':
+        update['prior_sha256'] = '0' * 64
+    elif change == 'section':
+        update['section']['id'] = 'security'
+    elif change == 'evidence':
+        update['references'] = []
+    else:
+        history = next(n for n in workspace['notes'] if n['id'] == identifier)['revisions']
+        history[-1]['sections'][-1]['body'] += ' edited'
+    with pytest.raises(ValueError):
+        apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth, costs)

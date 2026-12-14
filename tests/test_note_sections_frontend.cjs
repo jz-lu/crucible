@@ -24,7 +24,9 @@ async function boot({record=note(),params=new URLSearchParams({note:'note-one'})
   vm.runInContext(fs.readFileSync(path.join(web, '../math.js'),'utf8'),app.sandbox,{filename:'math.js'});
   const math = app.window.CrucibleMath;
   app.window.CrucibleMath={render:math.render,markdown:(target,text,options)=>{math.markdown(target,text,options);target.dataset.markdown='true';}};
-  for(const file of ['store.js','seed.js','notebook.js'])vm.runInContext(fs.readFileSync(path.join(web,file),'utf8'),app.sandbox,{filename:file});
+  const files=['store.js','seed.js'];
+  if (params.get('note')?.startsWith('curated:')) files.push('statement-workflow.js');
+  for(const file of [...files,'notebook.js'])vm.runInContext(fs.readFileSync(path.join(web,file),'utf8'),app.sandbox,{filename:file});
   const json=value=>vm.runInContext('('+JSON.stringify(value)+')',app.sandbox);record=json(record);
   const requests=[], root=app.$('#notebook-workspace'), q=name=>root.querySelector(`[data-nb="${name}"]`);
   const api=async(url,body,options)=>{requests.push({url,body,options});const custom=await respond?.(url,body,options);if(custom!==undefined)return json(custom);
@@ -45,15 +47,44 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   await test('readable sections use the normal reader and Full text preserves the original record',async()=>{
     const app=await boot(),full=app.q('full');
     assert.equal(full.querySelectorAll('.nb-readable-section').length,2);
-    assert.equal(full.querySelectorAll('[data-markdown]').length,2);
+    assert.equal(full.querySelectorAll('[data-markdown]').length,3);
     assert.match(full.querySelector('.nb-readable').textContent,/<img onerror=alert\(1\)>/);
     assert.equal(full.querySelectorAll('img,script').length,0);
     const technical=full.querySelector('.nb-full-text');assert.ok(technical);assert.equal(technical.hidden,true);
     assert.match(technical.textContent,/Complete derivation.*Original technical text.*Exact code/s);
+    assert.ok(technical.querySelector('[data-markdown]'));
+    assert.equal(technical.querySelector('pre').textContent.trim(),'Exact code');
+    assert.equal(technical.querySelector('.nb-source-line'),null);
     assert.doesNotMatch(full.textContent,/No readable explanation has been added/);
     assert.ok(byText(full,'Edit'));assert.ok(byText(full,'Publish'));assert.ok(full.querySelector('.nb-number-label'));assert.equal(byText(full,'Cite this note'),undefined);
     assert.equal(full.querySelectorAll('.nb-section-cite').length,0);
     assert.ok(full.querySelectorAll('.nb-passage-link').every(button=>button.hidden));
+  });
+  await test('curated and participant Research details use identical Markdown and preserve exact line citations',async()=>{
+    const snapshot=JSON.parse(fs.readFileSync(path.join(web,'../map/notes.json'),'utf8'));
+    const saved=snapshot.notes.find(note=>note.id==='research-qfesta-i');
+    const pins=JSON.parse(fs.readFileSync(path.join(__dirname,'../crucible/data/scheme_note_bindings.json'),'utf8'));
+    const {revision,content_sha256}=pins.releases.find(entry=>entry.scheme_id==='qfesta-kem').note;
+    const original=saved.revisions.find(item=>item.revision===revision);
+    const params=new URLSearchParams({note:'curated:'+saved.id,revision:String(revision),sha256:content_sha256});
+    const app=await boot({params,respond:url=>url==='/map/notes.json'?{...snapshot,notes:[saved]}:undefined});
+    const full=app.q('full');
+    assert.ok(full.querySelector('.nb-readable-section'),full.textContent.slice(0,205));
+    let relayouts=0;
+    app.window.CrucibleMath.scheduleReadingLayout=()=>relayouts++;
+    byText(full,'Research details').click();
+    assert.equal(relayouts,1,'recheck the width of equations after showing a hidden panel');
+    const body=full.querySelector('#nb-technical-view');
+    assert.equal(body.hidden,false);
+    assert.ok(body.querySelector('[data-markdown]'));
+    assert.equal(body.querySelector('.nb-source-line'),null);
+    assert.equal(full.querySelector('.exchange-figure'),null);
+    params.set('location','L3');
+    await app.show(params);
+    assert.equal(app.document.activeElement.getAttribute('data-nb-location'),'L3');
+    const sourceLines=full.querySelector('#nb-technical-view').querySelectorAll('.nb-passage');
+    assert.equal(sourceLines.map(row=>row.querySelector('.nb-source-line').textContent).join('\n'),original.body);
+    assert.equal(app.document.activeElement.textContent,original.body.split('\n')[2]);
   });
   await test('ordinary body uses safe Markdown and preserves adjacent source-line destinations',async()=>{
     const content=source();delete content.sections;

@@ -301,9 +301,11 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   const cleanApp = await createApp({schemes: [scheme], hash: '#scheme/resource-fixture/1', responder: url => url.pathname === '/api/protocol/resources' ? cleanReport : undefined});
   const cleanModel = cleanApp.window.CrucibleResources, attachments = new Map();
   cleanApp.window.CrucibleGraphPoints = {attach(options) {attachments.set(options.svg.parentElement.id, options);}};
+  const intro = cleanApp.$('#overview-resource-intro'), fallback = intro.textContent;
   const cleanRender = () => {
     for (const cardId of ['public', 'cipher', 'computation']) cleanModel.render({scheme, cardId,
       target: cleanApp.$('#overview-chart-' + cardId), profiles, profileId: p => p.id,
+      intro: cardId === 'computation' ? intro : null,
       profileLabel: p => 'Stage ' + p.instance_size, stagePosition: p => p.instance_size,
       named: false, redraw: cleanRender, api: async () => {throw new Error('Unexpected clean-mode fetch');}, cleanPresentation: true});
   };
@@ -318,6 +320,7 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   }
   assert.deepEqual(cleanApp.$('#overview-chart-public').querySelectorAll('.chart-point').map(p => p.dataset.value), ['32', '33']);
   const cleanChart = cleanApp.$('#overview-chart-computation');
+  assert.match(intro.textContent,/Stage 2.*97 bytes.*4 µs for encapsulation.*2 µs for decapsulation/);
   assert.match(cleanChart.querySelector('.resource-measurement-summary').textContent, /Median warm time · Fixture CPU/);
   assert.doesNotMatch(cleanChart.textContent, /5 workers × 20|Machine & measurement settings|Comparison profile/);
   assert.equal(cleanChart.querySelector('.resource-measurement-summary').querySelector('a').href, '/api/resource-publications/' + id + '/download');
@@ -340,6 +343,20 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   assert.match(cleanChart.textContent, /Refresh failed · retained measurements shown/);
   assert.equal(cleanChart.querySelector('[data-resource-refresh]').textContent, 'Try again');
   assert.deepEqual(cleanChart.querySelectorAll('.chart-point').map(p => p.dataset.value), ['4', '4']);
+  for (const modify of [
+    data => {data.state='outdated';},
+    data => {data.publication.completeness='incomplete';},
+    data => {data.resources.configurations[1].communication.fresh_exchange_bytes=123;},
+    data => {data.resources.configurations[1].native_evidence[0].platform_identified=false;},
+    data => {data.resources.configurations[1].native_evidence[0].computation.decapsulate.complete=false;}
+  ]) {
+    const changed=structuredClone(cleanReport);
+    modify(changed);
+    await cleanModel.load(scheme,async()=>changed,cleanRender,{refresh:true});
+    assert.equal(intro.textContent,fallback);
+    await cleanModel.load(scheme,async()=>structuredClone(cleanReport),cleanRender,{refresh:true});
+    assert.match(intro.textContent,/97 bytes/);
+  }
   const packaged = structuredClone(report);
   delete packaged.publication.received_at;
   packaged.publication.source = {kind:'packaged-reference', measured_at:'2026-12-04T06:35:56+00:00'};
@@ -356,6 +373,7 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   assert.match(referenceChart.textContent,/Provisional typical costs; not a precise speed ranking/);
   // Same report in the compact overview retains the qualification and a reader link.
   await cleanModel.load(scheme,async()=>packaged,cleanRender,{refresh:true});
+  assert.equal(intro.textContent,fallback);
   const caption = cleanChart.querySelector('.resource-measurement-summary');
   assert.match(caption.textContent,/Provisional median time · Linux ARM64/);
   assert.doesNotMatch(caption.textContent,/CPU implementer/);

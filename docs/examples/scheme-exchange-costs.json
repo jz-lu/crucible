@@ -1,0 +1,51 @@
+{
+  "research-mr39": {
+    "prior_sha256": "c5d573fafaf01b664e959b86d10eb10bd9bdb4da3a36dc0a5ad3dcbef05a7898",
+    "section": {
+      "id": "resources",
+      "title": "Why 39 equations?",
+      "body": "Bob uses the seven message symbols as the coefficients of a polynomial. Evaluating it at 39 points spreads the message across 39 outputs. The code needs 32 symbols of redundancy to correct errors of rank 16. With 38 symbols of 38 bits each, the same correction requirement would leave \\(6\\times38=228\\) message bits. With 39 symbols, we have \\(7\\times39=273\\). **39 is the smallest width in this construction that fits a 256-bit key.**\n\nThe paper uses 35 equations for a different message space. MR39 keeps its own code fixed across all ten levels. What grows is the side of each binary matrix, from 9 to 81. The paper’s estimates of difficulty need fresh justification for this variant.\n\n**Where the bytes go.** A seed lets Bob reconstruct the public checks. Alice still has to send their answers. At the largest setting, 3,360 checks each give 39 bits. Those answers take 16,380 bytes. The seed and header bring the public key to **16,420 bytes**.\n\nThe ciphertext adds **15,803 bytes**, even if Bob already has the public key. A fresh exchange therefore sends 32,223 bytes. For comparison, ML-KEM-768 sends 2,272 bytes for the same two objects. This compares traffic alone. The security of MR39 at this setting remains an open question."
+    },
+    "references": [
+      {
+        "title": "Linux measurements, 14 December 2026 (ZIP)",
+        "url": "https://crucible.fail/api/resource-publications/20a0155b095073f0aad67ab605bf91385555aad9c4fd89fb9e4bd8e157105338/download"
+      },
+      {
+        "title": "FIPS 203, Table 3. ML-KEM key and ciphertext sizes",
+        "url": "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf"
+      }
+    ],
+    "opening": "A binary matrix can contain thousands of ones and still have a simple structure. If four columns suffice to generate every column by addition modulo two, the matrix has **rank** at most four.\n\nAlice publishes 39 equations made from binary matrices. She adds a different error to each equation, always using the same four hidden columns.\n\nBob starts with **seven symbols of 39 bits each**, or 273 random bits. The first 256 bits form the shared key. He encodes the seven symbols as **39 symbols**, each still 39 bits long. The extra 32 symbols let Alice correct errors.\n\nBob mixes the encoded message with Alice’s equations and adds errors built from four hidden rows. Alice has to recover the original seven symbols from this noisy result."
+  },
+  "research-csidh-kem": {
+    "prior_sha256": "a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de",
+    "section": {
+      "id": "parameters",
+      "title": "What changes each level",
+      "body": "Each odd prime gives Alice and Bob one more choice of how far to move and in which direction. Level 1 uses 11 primes. Each level adds one, up to 74 at Level 64. Different choices can lead to the same curve.\n\nWe choose the last prime afresh to keep the field size prime. Nearby levels can still need the same number of bytes. Levels 2 and 3, for example, both send seven bytes per public curve.\n\nThe last level uses the field and exponent range of **CSIDH-512**. The field prime has 511 bits, so one curve fits in 64 bytes.\n\n**Small messages, many steps.** At the last level Alice and Bob send only the two endpoints, 128 bytes in total. To produce them and agree on a key, they still have to follow the paths. Bob computes two paths during encapsulation. Alice validates the curve she receives and follows her private path during decapsulation.\n\nThe reference implementation took **117 ms** to encapsulate and **73 ms** to decapsulate. These are median times over 100 trials on the Linux machine in the measurement report. Faster curve arithmetic could reduce the waiting time without changing a single byte on the wire."
+    },
+    "references": [
+      {
+        "title": "Linux measurements, 14 December 2026 (ZIP)",
+        "url": "https://crucible.fail/api/resource-publications/fbf1771dc4cfeb443b1ee642100ccfb59a985807ae41887a8d7f4bd884432e49/download"
+      }
+    ],
+    "opening": "In ordinary elliptic-curve Diffie–Hellman, Alice and Bob move points on a fixed curve. In CSIDH, they change the curve itself. Each move is an **isogeny**, a map between curves that preserves the way points add.\n\nAlice and Bob begin on the same public curve. Each chooses a private sequence of moves. Alice follows hers and sends the curve she reaches as her **public key**. Bob follows his and sends the curve he reaches as the **ciphertext**.\n\nNow each starts again on the curve the other person sent. Alice applies her moves to Bob’s curve. Bob applies his moves to Alice’s curve. The two routes use the same moves in opposite orders and end on the same **shared curve**. Neither sends that final curve."
+  },
+  "research-qfesta-i": {
+    "prior_sha256": "b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf",
+    "section": {
+      "id": "parameters",
+      "title": "Why Split, and what changes each level?",
+      "body": "When Alice combines the paths, the calculation can separate into two curves earlier than expected. **Split keeps both curves and continues from there.** Checking that every possible separation carries the right points forward is part of the mathematical review.\n\nA single scale sets the lengths of the paths. The first eight levels take small steps. Later groups take larger ones, reaching the arithmetic of QFESTA-128 at Level 32. This version specifies its own sampling and encoding rules.\n\n**The cost of combining the paths.** With the shared setup already installed, Alice sends a 255-byte public key and Bob returns a 502-byte ciphertext at the largest setting. Alice first combines the two paths to recover Bob’s message. She then encrypts it again to check that it gives exactly the ciphertext she received.\n\nEncapsulation took **258 ms** and decapsulation took **500 ms** in the reference implementation. These are median times over 100 trials on the Linux machine in the measurement report. A useful next measurement would separate the time spent combining the paths from the time spent checking the result."
+    },
+    "references": [
+      {
+        "title": "Linux measurements, 14 December 2026 (ZIP)",
+        "url": "https://crucible.fail/api/resource-publications/c8bc7ec5c4805a46ca248d58a93e7354daeb478ab498a0fe8ea4f109c799a434/download"
+      }
+    ],
+    "opening": "Alice begins with an elliptic curve and two marked points. She carries the points along a path of curves. Each step is an **isogeny**, a map that preserves addition.\n\nPartway along the path Alice saves a point and keeps it private. At the end she masks the two marks with a private number and its inverse. Her **public key** is the final curve with these masked points.\n\nBob encodes a fresh message as an odd number. He takes two paths. One starts where Alice began. The other starts where she finished. On each destination curve Bob multiplies the first mark by his number and the second by its inverse. The two curves and their four marks form the **ciphertext**.\n\nCombining the two paths brings Alice back to the intermediate curve. The point she saved there lets her read Bob’s number."
+  }
+}
