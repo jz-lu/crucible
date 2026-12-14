@@ -222,3 +222,20 @@ def test_changed_transcripts_or_setup_cannot_qualify(tmp_path, monkeypatch):
     (construction/'setup/settings.json').write_text('[]')
     with pytest.raises(ValueError, match='settings.json'):
         check.check_inputs(tmp_path)
+
+
+def test_pinned_candidate_checks_the_size_before_qualification(tmp_path, monkeypatch, family):
+    builder = build_csidh_worker if family == 'csidh' else build_qfesta_worker
+    monkeypatch.setattr(builder, '_openssl', lambda _: ('3.6.3', [], {'machine': 'x86_64'}))
+
+    def link(command, **kwargs):
+        assert '-Wl,--strip-all' in command
+        with open(command[command.index('-o') + 1], 'wb') as output:
+            output.truncate(6 * 1024 * 1024 + 1)
+
+    monkeypatch.setattr(builder.subprocess, 'run', link)
+    out = tmp_path / family
+    with pytest.raises(RuntimeError, match='release size limit'):
+        builder.build(out, dependency=tmp_path / 'dependency.json')
+    assert not (out / 'worker').exists()
+    assert not (out / 'receipt.json').exists()

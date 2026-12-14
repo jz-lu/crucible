@@ -84,10 +84,15 @@ def build(output=BUILD, *, dependency=None):
     profiles_hash = digest(PROFILES)
     with tempfile.TemporaryDirectory(dir=output) as scratch:
         binary = Path(scratch) / 'worker'
+        # Static libcrypto adds a large symbol table. Link the exact release
+        # binary before any size, dependency, exchange or receipt checks.
+        link = ['-Wl,--strip-all'] if pinned else []
         subprocess.run([os.getenv('CC', 'cc'), '-std=c11', '-O3', '-Wall', '-Wextra', '-Werror',
                         str(SOURCE / 'worker.c'), str(SOURCE / 'csidh_adapter.c'),
-                        *flags, '-o', str(binary)], check=True, timeout=90)
+                        *flags, *link, '-o', str(binary)], check=True, timeout=90)
         if pinned:
+            if not 0 < binary.stat().st_size <= 6 * 1024 * 1024:
+                raise RuntimeError('Worker exceeds the reviewed release size limit')
             dynamic = subprocess.check_output(['readelf', '-dW', binary], text=True, env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
             needed = set(re.findall(r'\(NEEDED\).*?\[([^\]]+)\]', dynamic))
             if not needed or not needed <= {'libc.so.6', 'libdl.so.2', 'libpthread.so.0'}:
