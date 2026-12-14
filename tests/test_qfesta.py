@@ -35,7 +35,11 @@ def test_route_and_wire_sizes():
     assert registry.adapter_for('qfesta-kem') is qfesta
     assert registry.adapter_for('qfesta-kem', qfesta.SCHEME_VERSION) is qfesta
     assert tuple(row['instance_size'] for row in qfesta.manifests()) == SCALES
-    assert scoring.enrolled_release(qfesta.SCHEME_ID, qfesta.SCHEME_VERSION) is None
+    release = scoring.enrolled_release(qfesta.SCHEME_ID, qfesta.SCHEME_VERSION)
+    assert release['profile_sizes'] == SCALES
+    for size in range(1, 130):
+        assert scoring.eligible_record(qfesta.SCHEME_ID, qfesta.SCHEME_VERSION,
+                                       f'qfesta-t{size}', size) == (size in SCALES)
     assert 'qfesta-kem@qfesta-split-v1' in approved_beta_releases()
     for row in qfesta.manifests():
         params = row['parameters']
@@ -84,7 +88,8 @@ def test_website_and_resource_route_share_the_exact_profile_set():
                                      beta_releases=('csidh-kem@csidh-action-v1',))
         assert generation_admission(restricted, row, current_version=release) == {
             'admitted': False, 'reason': 'release_not_admitted'}
-        assert not scoring.manifest_eligible(row)
+        assert scoring.manifest_eligible(row)
+        assert not scoring.eligible_record('qfesta-kem', release, row['id'], row['instance_size'] + 1)
     assert digest(resource_publications.validate_binding(data)) == qfesta.RESOURCE_BINDING_SHA256
     data['profiles'][0]['configuration'] = '0' * 64
     with pytest.raises(ValueError, match='release binding'):
@@ -125,7 +130,7 @@ def test_worker_receipt_and_mismatch_reporting(native, tmp_path, monkeypatch):
         qfesta.generate('qfesta-t10')
 
 
-def test_local_site_issuance_download_reuse_without_scoring(native, tmp_path, monkeypatch):
+def test_local_site_issuance_download_reuse_and_points(native, tmp_path, monkeypatch):
     version = qfesta.SCHEME_VERSION
     monkeypatch.setattr(registry, 'ADAPTERS', {('qfesta-kem', version): qfesta})
     monkeypatch.setattr(registry, 'CURRENT', {'qfesta-kem': version})
@@ -150,6 +155,7 @@ def test_local_site_issuance_download_reuse_without_scoring(native, tmp_path, mo
         assert full.status_code == 200
         scheme = full.json()['scheme']
         assert scheme['generation_admission']['admitted']
+        assert scheme['scoring_eligible'] and scheme['scoring_policy_id'] == scoring.POLICY_ID
         assert [s['profile_id'] for s in scheme['default_progression']['stages']] == [
             f'qfesta-t{n}' for n in SCALES]
         for part in ('spec', 'assumptions', 'source', 'artifacts', 'note-justifications'):
@@ -183,7 +189,7 @@ def test_local_site_issuance_download_reuse_without_scoring(native, tmp_path, mo
             assert len(targets) == index
             answer = submit(actor, challenge, targets[-1], method)
             assert answer.json()['submission']['status'] == 'correct'
-            assert actor.client.get('/api/people/qfesta_tester').json()['person']['points'] == 0
+            assert actor.client.get('/api/people/qfesta_tester').json()['person']['points'] == index * 100
         for size in (9, 19, 129):
             assert actor.post('/api/challenges', {'scheme_id': 'qfesta-kem', 'instance_size': size}).status_code == 404
     finally:

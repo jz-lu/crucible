@@ -18,8 +18,11 @@ Use the published order of the exact profiles for each scheme and version.
   is a matrix dimension in the sequence 9, 11, 14, 18, 23, 30, 39, 50, 64, 81.
 * CSIDH-KEM (csidh-kem@csidh-action-v1) adds 64 profiles. The identifiers run
   from csidh-n11 through csidh-n74, one for each number of primes.
-* QFESTA Split (qfesta-kem@qfesta-split-v1) has no recovery points under this
-  policy. Inclusion in the catalogue alone does not enroll a release.
+* QFESTA Split (qfesta-kem@qfesta-split-v1) adds 32 profiles. The qfesta-t
+  suffixes are 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32,
+  36, 40, 44, 48, 52, 56, 60, 64, 72, 80, 88, 96, 104, 112, 120 and 128.
+  A move from scale 18 to scale 24 earns one award if it sets a new record.
+  Filling in scales 20 and 22 afterward earns no additional points.
 
 Check the release's scoring_eligible field and the exact profile before
 submitting. A profile's size and any compatibility weight are independent of

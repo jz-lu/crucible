@@ -2,6 +2,11 @@
 
 The beta selection includes the 32 levels of `qfesta-kem@qfesta-split-v1`.
 The [beta policy](beta-release-policy.txt) records the selected Linux worker.
+The 32 enrolled profiles use the same record rule as MinRank and CSIDH.
+A new global record earns 100 points, even if it skips several levels.
+Reviewer records set the frontier and earn zero. The exact identifiers
+are listed in the [scoring policy](scoring-v16.txt).
+
 The correctness claim is conditional. Enrollment in the research map, the
 measurement catalogue and hosted play each require separate review.
 

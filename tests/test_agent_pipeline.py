@@ -311,7 +311,16 @@ def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     rules = {item["id"]: item for item in pipeline["rules"]}
     recovery = rules["scoring.evidence-not-labels"]["instruction"]
     admission = rules["scoring.admission-and-credit"]["instruction"]
+    for name in ("agent-workflow.txt", "note-requests.txt", "proposal-guide.txt", "note-format.txt"):
+        text = (ROOT / agent_guidance.RESOURCES[name][0]).read_text()
+        assert "scoring-policy.txt" in text
+        assert all(label not in text for label in ("crucible-points-v12", "crucible-points-v13"))
+    assert "init rsa-kem" not in (ROOT / agent_guidance.RESOURCES["agent-workflow.txt"][0]).read_text()
     assert scoring.POLICY_ID in recovery
+    assert "RSA5 is explicitly enrolled" not in recovery
+    assert "retired from recovery scoring across all versions" in recovery
+    assert "MR39, CSIDH-KEM and QFESTA Split" in recovery
+    assert scoring.enrolled_release("qfesta-kem", "qfesta-split-v1")["max_tier"] == 128
     assert f"earns {scoring.FRONTIER_POINTS} points, including later advances by the same account" in recovery
     assert "ordinary personal progress" in recovery.lower() and "add no numerical points" in recovery
     assert ADMISSION_POLICY_ID in admission
