@@ -839,11 +839,11 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False,
     withdrawal = proposal_retractions.ProposalRetraction
     # Older submissions had a promise of privacy. Use a positive marker written
     # only by the review endpoint, never a date cutoff or an authored extension.
-    def shared_text(model, column, author):
+    def shared_text(model, column, author, *conditions):
         if not include_feedback:
             return literal(None)
         return case((and_(model.checks["public_feedback"].as_boolean().is_(True),
-                          model.reviewer_id != author), column))
+                          model.reviewer_id != author, *conditions), column))
 
     def attach_feedback(item, feedback, created_at):
         if (feedback and item.get("review_available") and not item.get("retracted")
@@ -891,7 +891,8 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False,
         withdrawal.created_at, request.author_id,
         or_(request.purpose.not_in(research_reviews.PROPOSAL_PURPOSES), research_reviews.published_packet_clause(request.sources)),
         research_proposal_cases.current_clause(request),
-        shared_text(assessment, assessment.findings, request.author_id), assessment.created_at)
+        shared_text(assessment, assessment.findings, request.author_id,
+                    research_proposal_cases.managed_clause(request)), assessment.created_at)
         .select_from(request).outerjoin(assessment, assessment.request_id == request.id)
         .outerjoin(withdrawal, and_(withdrawal.target_kind == proposal_retractions.RESEARCH,
             withdrawal.target_id == request.id))

@@ -1640,7 +1640,13 @@
       const title = el('a', 'nb-title'); title.href = destination; title.title = r.title;
       const line = el('span', 'nb-title-line'); line.append(el('span', 'nb-title-text', r.title)); title.append(line);
       title.addEventListener('click', follow);
-      for (const intent of ['pointerenter', 'focus']) title.addEventListener(intent, () => prepareNote(note, visibility === 'proposals' && proposal ? proposal.revision : null));
+      // Closing a dialog can put a title under a stationary pointer. Wait for
+      // actual movement or keyboard focus before fetching a full note.
+      const prepare = () => prepareNote(note, visibility === 'proposals' && proposal ? proposal.revision : null);
+      title.addEventListener('focus', prepare);
+      title.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'touch') prepare();
+      }, {once:true});
       heading.append(title);
       const main = el('div', 'nb-reading-main'), labels = readingLabels(note, shown, proposal);
       main.append(heading);
@@ -2189,10 +2195,10 @@
         const submitLabel = resubmitting ? 'Submit revised note' : 'Submit proposal';
         const newest = Math.max(latestRevision(note).revision, note.history?.revisions?.[0]?.revision || 0);
         noteActions.append(button(revision.revision < newest ? 'Edit latest revision' : 'Edit', () => editNote(note), 'nb-button'));
-        if (canPublish(note, revision)) noteActions.append(button('Publish', () => publicationDialog(note, revision), 'nb-button'));
-        if (canPublishAndSubmit(note, revision)) noteActions.append(button(revision.publication_status==='submitted'?'Submit proposal':'Publish and submit proposal', () => publicationDialog(note, revision, {submitProposal:true}), 'nb-button'));
+        if (canPublish(note, revision)) noteActions.append(button('Publish', event => publicationDialog(note, revision, {trigger:event.currentTarget}), 'nb-button'));
+        if (canPublishAndSubmit(note, revision)) noteActions.append(button(revision.publication_status==='submitted'?'Submit proposal':'Publish and submit proposal', event => publicationDialog(note, revision, {submitProposal:true, trigger:event.currentTarget}), 'nb-button'));
         if (revision.publication_status === 'submitted' && revision.publication?.screening?.retryable && revision.revision === latestRevision(note)?.revision) {
-          noteActions.append(button('Retry screening', () => publicationDialog(note, revision), 'nb-button'));
+          noteActions.append(button('Retry screening', event => publicationDialog(note, revision, {trigger:event.currentTarget}), 'nb-button'));
         }
         if (ordinaryReader && !showReaderTools && canRequestSchemeReview(note, revision)) noteActions.append(button(submitLabel, () => schemeSubmissionDialog(note, revision), 'nb-button'));
         if (ordinaryReader && !showReaderTools && noteType(r) === 'proposal' && revision.publication_status === 'approved' && revision.revision === latestRevision(note).revision &&
@@ -2846,11 +2852,28 @@
       const current=guard(),token=++request,full=q('full');full.replaceChildren(button(reviewOnly ? '← Proposals' : '← Research requests',()=>navigate(reviewOnly ? reviewUrl('research', params.get('phase') === 'implementation' ? {phase:'implementation'} : {}) : '#notebook?research=1'),'nb-link nb-back'));
       try{
         const {request:record}=await api('/api/notebook/research-requests/'+encodeURIComponent(id));if(!current()||token!==request)return;
+        let unsent;
         for (const draft of assessmentDrafts.values()) {
-          if (draft.requestId === id && (!record.can_review || record.packet_sha256 !== draft.packet)) clearAssessmentDraft(draft);
+          if (draft.requestId !== id) continue;
+          const same = reviewOnly && draft.account === accountId && draft.credential === currentSession &&
+            record.id === id && record.packet_sha256 === draft.packet && !record.withdrawn_source &&
+            !record.source_withdrawn_by_author && !record.retracted && record.proposal_case?.closed !== 'withdrawn';
+          if (same && record.can_review) continue;
+          // The reviewer may copy their words on the exact readable submission.
+          // Never carry them forward to a replacement or a withheld packet.
+          if (same && record.review_available === true && draft.dirty) {
+            unsent = [draft.values['assessment-findings'], draft.values['assessment-limitations']].filter(text => text?.trim());
+          }
+          clearAssessmentDraft(draft);
         }
         if(record.withdrawn_source){full.append(el(reviewOnly?'h2':'h1','nb-full-title','Review packet withheld'),el('p','nb-hint',record.scope));return;}
         const proposal=proposalKinds.has(record.purpose), source=record.sources[0], present=() => current() && token === request && params.get('research_request') === id;
+        if (unsent?.length) {
+          const copy = el('details','nb-details');
+          copy.append(el('summary','','Your unsent feedback'));
+          for (const text of unsent) copy.append(el('p','nb-review-feedback',text));
+          full.append(copy);
+        }
         if (proposal) { renderProposalRequest(record, full, present); return; }
         full.append(el(reviewOnly?'h2':'h1','nb-full-title',record.title),el('p','nb-kind',purposeLabel(record)));
         if (proposal) window.CrucibleImplementation?.mountStatus(full, {record, kind:'research', api, current:present,
@@ -2936,7 +2959,9 @@
       const outcomes = proposal ? {changes_requested:'Request changes',recommend:'Accept and start implementation',decline:'Decline'} : outcomeNames;
       const outcome=add('Decision','assessment-outcome',proposal ? '' : 'changes_requested',{required:true,options:[...(proposal?[{value:'',label:'Choose a decision'}]:[]),...Object.entries(outcomes).map(([value,label])=>({value,label}))]});
       const checks={};for(const [key,label]of Object.entries({sources:'Source checking',mathematics:'Mathematical checking',reproduction:'Computational reproduction'}))checks[key]=simple ? {value:'not_checked'} : add(label,'assessment-'+key,'not_checked',{options:[{value:'not_checked',label:'Not checked'},{value:'checked',label:'Checked within the scope below'},{value:'gaps',label:'Gaps or objections found'}]});
-      if (proposal && !record.self_review) form.append(el('p','nb-hint','Everyone who can read this proposal will see your decision and feedback. Your name is hidden. Leave out private details.'));
+      const shareFeedback = proposal && record.proposal_case?.is_current === true && !record.self_review;
+      if (shareFeedback) form.append(el('p','nb-hint','Everyone who can read this proposal will see your decision and feedback. Your name is hidden. Leave out private details.'));
+      else if (proposal && !record.self_review) form.append(el('p','nb-hint','Only the requester and reviewers can read this feedback.'));
       const findings=add(proposal ? 'Feedback' : 'Findings and supporting citations','assessment-findings','',{required:true,rows:4,max:20000});
       const limitations=simple ? {value:''} : add('Limits and remaining work','assessment-limitations','',{required:true,rows:3,max:10000});
       if (proposal && !simple) {
@@ -2986,7 +3011,7 @@
       draft.render();
       form.addEventListener('submit',async event=>{
         event.preventDefault();if(draft.busy||!visible())return;if(!Object.hasOwn(outcomes,outcome.value)){error.textContent='Choose a decision.';return;}capture();
-        draft.pending||={packet_sha256:record.packet_sha256,outcome:outcome.value,...(proposal&&!record.self_review?{public_feedback:true}:{}),checks:Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v.value])),findings:findings.value,limitations:limitations.value.trim() || (simple ? 'No additional verification claims.' : ''),...(proposal && outcome.value === 'recommend' && !record.self_review ? {start_implementation:true} : {}),...(negative()&&!record.self_review&&flagAuthor.checked?{flag_author:true}:{}),idempotency_key:crypto.randomUUID()};
+        draft.pending||={packet_sha256:record.packet_sha256,outcome:outcome.value,...(shareFeedback?{public_feedback:true}:{}),checks:Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v.value])),findings:findings.value,limitations:limitations.value.trim() || (simple ? 'No additional verification claims.' : ''),...(proposal && outcome.value === 'recommend' && !record.self_review ? {start_implementation:true} : {}),...(negative()&&!record.self_review&&flagAuthor.checked?{flag_author:true}:{}),idempotency_key:crypto.randomUUID()};
         draft.busy=true;draft.error='';draft.render();
         try {
           await api('/api/notebook/research-requests/'+encodeURIComponent(record.id)+'/assessments',draft.pending);
@@ -2998,13 +3023,7 @@
             draft.error=err.message+(uncertain(err)?' Retry the same assessment.':'');
             if (!uncertain(err)) draft.pending=null;
             if (visible() && [404,409,410].includes(err.status)) {
-              const text = findings.value;
               await readResearchRequest(record.id);
-              if (active && identity() === draft.account && session() === draft.credential && params.get('research_request') === record.id &&
-                  text.trim() && !q('full').querySelector('.nb-proposal-review-form')) {
-                const copy = el('details','nb-details'); copy.append(el('summary','','Your unsent feedback'),el('p','nb-review-feedback',text));
-                q('full').append(copy);
-              }
             }
           }
         } finally { if(owns()) { draft.busy=false;draft.render(); } }
@@ -3270,7 +3289,7 @@
     }
     async function publishAllDialog() {
       if (reviewOnly || !active || !accountId || !publicationAvailable || identity() !== accountId || session() !== currentSession) return;
-      const container = openDialog('Request publication', 'publication'), alive = dialogGuard(), credential = currentSession;
+      const container = openDialog('Request publication', 'publication', q('publish-all')), alive = dialogGuard(), credential = currentSession;
       const owned = () => alive() && currentSession === credential && session() === credential;
       const preparation = request, preparing = () => owned() && active && request === preparation;
       const noticePanel = el('div'), selectionHint = el('p', 'nb-hint',
@@ -3430,10 +3449,10 @@
         if (policy.mode === 'shadow') container.append(el('p', 'nb-hint', 'The automated check is an evaluation only; it will not publish these notes.'));
       }
     }
-    function publicationDialog(note, revision, {submitProposal = false} = {}) {
+    function publicationDialog(note, revision, {submitProposal = false, trigger = null} = {}) {
       if (!ownsNote(note)) return;
       const proposalLabel=revision.publication_status==='submitted'?'Submit proposal':'Publish and submit proposal';
-      const container = openDialog(submitProposal ? proposalLabel : 'Request publication', 'publication'), present = dialogGuard();
+      const container = openDialog(submitProposal ? proposalLabel : 'Request publication', 'publication', trigger), present = dialogGuard();
       container.append(publicationSelection(revision.content.title, revision.revision));
       if (submitProposal) container.append(el('p','nb-publication-intro','Once publication screening passes, reviewers can assess this proposal. Readers will see their decision and feedback.'));
       if (revision.revision !== latestRevision(note).revision) {
@@ -3607,7 +3626,7 @@
         } finally { if (present()) { busy = false; save.disabled = policyBlocked; save.textContent = pending ? 'Retry the same request' : requestLabel; } }
       });
     }
-    function openDialog(title, variant = '') { returnFocus = document.activeElement; hasUnsavedDraft = () => false; dismissOnBackdrop = () => true; backdropPointer = null; discardMessage = 'Discard the unsaved changes to this note?'; suspendedDialog = false; dialogEpoch++; q('dialog-title').textContent = title; q('dialog').setAttribute('aria-label', title); q('dialog').classList.toggle('nb-publish-dialog', variant === 'publication'); q('close').setAttribute('aria-label', 'Close dialog'); q('dialog-body').replaceChildren(); q('dialog').showModal(); return q('dialog-body'); }
+    function openDialog(title, variant = '', trigger = null) { returnFocus = trigger || document.activeElement; hasUnsavedDraft = () => false; dismissOnBackdrop = () => true; backdropPointer = null; discardMessage = 'Discard the unsaved changes to this note?'; suspendedDialog = false; dialogEpoch++; q('dialog-title').textContent = title; q('dialog').setAttribute('aria-label', title); q('dialog').classList.toggle('nb-publish-dialog', variant === 'publication'); q('close').setAttribute('aria-label', 'Close dialog'); q('dialog-body').replaceChildren(); q('dialog').showModal(); return q('dialog-body'); }
     function closeDialog(saved = false) { backdropPointer = null; if (saved !== true && hasUnsavedDraft() && !window.confirm(discardMessage)) return; hasUnsavedDraft = () => false; dismissOnBackdrop = () => false; suspendedDialog = false; dialogEpoch++; q('dialog').close(); }
     function field(label, name, value = '', options = {}) {
       const wrap = el('label', 'nb-field'), labelRow = el('span'), caption = el('span', '', label); caption.id = (composerOnly ? 'nb-proposal-field-' : reviewOnly ? 'nb-review-field-' : 'nb-field-') + name; labelRow.append(caption); wrap.append(labelRow); let input;

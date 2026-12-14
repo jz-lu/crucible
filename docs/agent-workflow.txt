@@ -302,8 +302,10 @@ The first publication submission fixes Note/Proposal type and proposal purpose.
 General proposals have one active submitted revision per authored note; a new
 submission supersedes its earlier pending case, while saving alone does not.
 Acceptance freezes the exact reviewed target. Use a new linked proposal for
-further changes. On a published proposal revision, readers may see
-published_review with text and created_at for a new independent review.
+further changes. On a published proposal submitted by its author, readers may
+see published_review with text and created_at for a new independent review
+of that revision. Nominating someone else's note does not add public feedback
+to that note.
 The author and reviewers keep access to publication screening and the earlier
 private feedback. Internal flags and reviewer identities stay out of public
 history. Bounty and other research feedback keep their existing permissions.

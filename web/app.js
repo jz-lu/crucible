@@ -1746,7 +1746,7 @@ function mountReviewPane(host, editor, title, context = '') {
   if (existing) {
     existing.querySelector('.review-pane-context').textContent = context;
     existing.querySelector('.review-pane-toggle').setAttribute('aria-expanded','false');
-    existing.scrollTop = 0;
+    existing.querySelector('.review-pane-fields').scrollTop = 0;
     return;
   }
   const layout = node('div',undefined,'review-reading-layout');
@@ -2147,7 +2147,10 @@ function rememberReviewSource(event) {
   const pin = new URLSearchParams(link.hash.split('?')[1]);
   if (!pin.get('note') || !pin.get('revision') || !pin.get('sha256')) return;
   state.noteOrigin = {noteId:pin.get('note'), revision:pin.get('revision'), digest:pin.get('sha256'),
-    review:true, href, label:solution ? 'Solution review' : screen === 'bounties' ? 'Bounty review' : 'Proposal review'};
+    review:true, label:solution ? 'Solution review' : screen === 'bounties' ? 'Bounty review' : 'Proposal review',
+    href:screen === 'scheme-detail' && link.dataset.reviewRevision
+      ? schemeReviewRoute(link.dataset.reviewRevision, {id:pin.get('note'), revision:Number(pin.get('revision')), content_sha256:pin.get('sha256')})
+      : href};
 }
 function getNotebookWorkspace(reviewing = false) {
   const target = $(reviewing ? '#review-notebook-workspace' : '#notebook-workspace');
@@ -10188,6 +10191,37 @@ function appendProposalNotes(target, page, submitted, current, pageNumber = 1) {
     if (pageNumber < proposals.notePageCount) void loadMore();
   } else proposals.notePageCount = pageNumber;
 }
+function schemeReviewRoute(revision, source) {
+  const query = new URLSearchParams(window.location.hash.split('?')[1] || '');
+  query.set('proposal_revision', String(revision));
+  if (source?.id && Number.isSafeInteger(source.revision) && source.content_sha256) {
+    query.set('source_note', source.id);
+    query.set('source_revision', String(source.revision));
+    query.set('source_sha256', source.content_sha256);
+  }
+  return '#reviews?' + query;
+}
+function pinDisplayedReview(record) {
+  // A legacy URL can mean "latest" only until we know what was displayed.
+  // Browser Back and a conflict refresh must stay with the material read.
+  const previous = window.location.hash;
+  if (!proposals.reviewMode || !previous.startsWith('#reviews?') || reviewSurface() !== 'scheme-detail') return;
+  const canonical = schemeReviewRoute(record.revision, record.source_note);
+  if (previous === canonical) return;
+  const saved = window.history.state;
+  window.history.replaceState(saved?.crucibleRoute === previous ? {...saved, crucibleRoute:canonical} : saved, '', canonical);
+}
+function archiveSchemeFeedback(target, record) {
+  const draft = proposals.reviewDrafts.get(record.id);
+  if (!draft || draft.key !== schemeReviewKey(record)) return;
+  discardSchemeFeedback(record.id);
+  if (!proposals.reviewMode || !state.canReviewProposals || record.retracted ||
+      record.source_note?.deleted || record.review_available === false || (!draft.notes && !draft.evidence)) return;
+  const copy = node('details', undefined, 'proposal-section');
+  copy.append(node('summary','Your unsent feedback'),node('p',draft.notes,'proposal-summary'));
+  if (draft.evidence) copy.append(node('p',draft.evidence,'proposal-summary'));
+  target.append(copy);
+}
 function schemeSourceMatches(pin, revision) {
   if (!pin.has('source_note') && !pin.has('source_revision') && !pin.has('source_sha256')) return true;
   const source = revision.source_note;
@@ -10231,9 +10265,11 @@ async function loadProposalDetail(id) {
       }
       const prior = page.revisions?.find(rev => rev.revision === number);
       if (!prior || !schemeSourceMatches(pin, prior)) return proposalUnavailable(target, 'This proposal revision is unavailable.', id);
+      pinDisplayedReview(prior);
       const reviewed = page.reviews?.find(item => item.revision === number && item.content_sha256 === prior.content_sha256);
       proposalUnavailable(target, 'Revision ' + number + ' · ' + utcDate(prior.created_at) + ' · A newer submission is available.', id);
       target.prepend(node('h3', prior.specification.name));
+      if (!record.retracted) archiveSchemeFeedback(target, {...prior, id});
       if (reviewed) {
         target.append(node('h4',proposalStatusLabel(reviewed.decision)), node('p',reviewed.notes,'proposal-summary'));
         if (reviewed.evidence) target.append(node('h4','Evidence'),node('p',reviewed.evidence,'proposal-summary'));
@@ -10246,8 +10282,9 @@ async function loadProposalDetail(id) {
       return;
     }
     if (!schemeSourceMatches(pin, record)) return proposalUnavailable(target, 'This link does not match the submitted note revision.', id);
+    pinDisplayedReview(record);
     const old = proposals.reviewDrafts.get(id);
-    if (record.status !== 'submitted' || record.retracted || record.review_available === false || record.source_note?.deleted ||
+    if (record.retracted || record.review_available === false || record.source_note?.deleted ||
         (old && old.key !== schemeReviewKey(record))) discardSchemeFeedback(id);
     if (proposals.reviewPending?.id === id && !proposals.reviewBusy &&
         (proposals.reviewPending.payload.expected_revision !== record.revision ||
@@ -10255,6 +10292,7 @@ async function loadProposalDetail(id) {
     proposals.detailRecord = record;
     proposals.detailOwn = result.author?.id === account;
     renderSpecification(target, record.specification);
+    if (record.status !== 'submitted') archiveSchemeFeedback(target, record);
     const sourceDeleted = Boolean(record.source_note?.deleted);
     const declined = record.status === 'declined';
     if (record.review_available === false && !sourceDeleted) target.prepend(node('p', 'Submit the source note for publication to make this revision available for scheme review.', 'panel-footnote'));
@@ -10333,6 +10371,7 @@ function renderProposalAudit(target, result) {
     content.append(node('p', 'Content SHA-256 · ' + revision.content_sha256, 'proposal-digest'));
     if (revision.source_note?.id && !revision.source_note.deleted) {
       const source = node('a', 'Read the note submitted with this revision', 'text-button');
+      if (proposals.reviewMode) source.dataset.reviewRevision = String(revision.revision);
       source.href = '#notebook?' + new URLSearchParams({note:revision.source_note.id, revision:String(revision.source_note.revision),sha256:revision.source_note.content_sha256});
       content.append(source);
     }
@@ -10485,6 +10524,7 @@ async function submitProposalReview(event) {
     const justification = correctness?.justification;
     if (decision === 'approved' && (!['mathematical-proof', 'analytical-bound', 'model-based-analysis', 'conjectural-claim'].includes(justification?.kind) || !['statement', 'conditions', 'configuration_coverage', 'derivation'].every(key => typeof justification?.[key] === 'string' && justification[key].trim()) || typeof record.specification.encoding?.private_key !== 'string' || !record.specification.encoding.private_key.trim())) return setError('#proposal-review-error', 'Approval requires an explicit correctness claim, supporting reasoning and assumptions covering every admitted configuration, plus the private-key representation. Conjectural dependencies must be identified; proof of every assumption is not required. Ask for a completed revision first.');
     if (decision === 'approved' && (!checks.parameter_selection || !checks.tier_design || !Object.values(checks).every(Boolean) || !/^[a-f0-9]{64}$/.test(implementation || '') || [...evidence].length < 20 || record.specification.correctness.kind === 'unknown')) return setError('#proposal-review-error', 'Approval requires all review checks, an explicit correctness claim, an identified implementation artifact, and a documented reproduction record.');
+    captureSchemeFeedback();
     proposals.reviewPending = {id: record.id, payload: {
       expected_revision: record.revision, content_sha256: record.content_sha256, decision,
       ...(!proposals.detailOwn ? {public_feedback:true} : {}),
@@ -10514,17 +10554,9 @@ async function submitProposalReview(event) {
     const uncertain = !error.status || error.status >= 500;
     if (!uncertain) proposals.reviewPending = null;
     if (proposalPageActive() && proposals.detailId === pending.id && [404,409,410].includes(error.status)) {
-      const feedback = pending.payload.notes;
       await loadProposalDetail(pending.id);
       if (request !== proposals.reviewRequest || account !== state.user?.id || !proposalPageActive() || proposals.detailId !== pending.id) return;
-      if ($('#proposal-review-form').hidden) {
-        discardSchemeFeedback(pending.id);
-        const copy = node('details', undefined, 'proposal-section');
-        copy.append(node('summary','Your unsent feedback'),node('p',feedback,'proposal-summary'));
-        if (pending.payload.evidence) copy.append(node('p',pending.payload.evidence,'proposal-summary'));
-        $('#proposal-detail-content').append(copy);
-        return;
-      }
+      if ($('#proposal-review-form').hidden) return;
     }
     if (proposalPageActive() && proposals.detailId === pending.id) {
       setError('#proposal-review-error', error.message + (error.fieldErrors?.length ? ' ' + error.fieldErrors.map(item => item.path + ': ' + item.message).join(' ') : ''));

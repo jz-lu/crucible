@@ -501,6 +501,32 @@ def test_only_explicit_new_proposal_feedback_is_visible_to_members(system):
     assert archived.status_code == 200 and feedback not in archived.text
 
 
+@pytest.mark.parametrize('purpose', ['general_proposal', 'highlight_nomination'])
+def test_third_party_nominations_do_not_publish_feedback_on_the_source(system, purpose):
+    app, author, reviewer, requester, _ = system
+    note = create(author)
+    publish_fixture(author, note)
+    response = requester.post('/api/notebook/research-requests', request_body(note, purpose=purpose))
+    assert response.status_code == 200, response.text
+    record = response.json()['request']
+    path = '/api/notebook/research-requests/' + record['id']
+    assert 'proposal_case' not in reviewer.client.get(path).json()['request']
+    feedback = 'Assessment of the nomination, unrelated to the note author.'
+    body = decision(record, outcome='decline', findings=feedback)
+    assert reviewer.post(path + '/assessments', {**body, 'public_feedback':True}).status_code == 422
+    result = reviewer.post(path + '/assessments', body)
+    assert result.status_code == 200, result.text
+    assert requester.client.get(path).json()['request']['assessment']['findings'] == feedback
+    assert author.client.get(path).status_code == 404
+    # Even a legacy record with an inappropriate marker must stay private.
+    with app.state.db.transaction(write=True) as session:
+        assessment = session.get(reviews.ResearchAssessment, record['id'])
+        assessment.checks = {**assessment.checks, 'public_feedback':True}
+    source = author.client.get('/api/notebook/notes/' + note['id'])
+    assert source.status_code == 200 and feedback not in source.text
+    assert all('published_review' not in r for r in source.json()['note']['revisions'][0]['requests'])
+
+
 def test_no_public_feedback_for_source_checks_or_legacy_reviews(system):
     _, owner, reviewer, member, _ = system
     note = create(owner)

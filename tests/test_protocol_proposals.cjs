@@ -332,6 +332,52 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     app.$('#proposal-decision').value='approved';app.$('#proposal-decision').dispatchEvent({type:'change'});
     assert.match(app.$('#proposal-decision-help').textContent,/inactive until deployment/);
   });
+  for (const conflict of [false,true]) await test('legacy scheme link keeps the displayed submission on '+(conflict?'a stale decision':'a return from its note'),async()=>{
+    const first=receipt({source_note:{id:'source-note',revision:17,content_sha256:'a'.repeat(64)}});
+    const updated=receipt({revision:2,content_sha256:'b'.repeat(64),source_note:{id:'source-note',revision:18,content_sha256:'c'.repeat(64)}});
+    let current=first;
+    const legacy='#reviews?section=proposals&proposal=proposal-one';
+    const app=await boot({account:reviewer,canReview:true,hash:legacy,hook:url=>{
+      if(url.pathname.endsWith('/proposal-one'))return{proposal:current,author:user,revisions:[first,updated].filter(r=>r.revision<=current.revision)};
+    }});
+    const pinned=app.location.hash;
+    assert.equal(pinned,legacy+'&proposal_revision=1&source_note=source-note&source_revision=17&source_sha256='+'a'.repeat(64));
+    assert.equal(app.$('#proposal-review-form').hidden,false);
+    fillReview(app);
+    app.$('#proposal-review-notes').dispatchEvent({type:'input',bubbles:true});
+    current=updated;
+    if(conflict){
+      const original=app.sandbox.fetch;
+      app.sandbox.fetch=async(path,options)=>String(path).endsWith('/proposal-one/reviews')?
+        {ok:false,status:409,json:async()=>({detail:'The proposal changed.'})}:original(path,options);
+      await recordReview(app);await flush();
+    }else{
+      await app.navigate('#notebook?note=source-note&revision=17&sha256='+'a'.repeat(64));
+      await app.navigate(pinned);
+    }
+    assert.equal(app.location.hash,pinned);
+    assert.equal(app.$('#proposal-review-form').hidden,true);
+    assert.match(app.$('#proposal-detail-content').textContent,/A newer submission is available/);
+    assert.match(app.$('#proposal-detail-content').textContent,/Your unsent feedback.*Review the parameter mapping/);
+    await app.navigate(legacy);
+    assert.equal(app.$('#proposal-review-form').hidden,false);
+    assert.equal(app.$('#proposal-review-notes').value,'');
+    assert.match(app.location.hash,/proposal_revision=2.*source_revision=18/);
+  });
+  for (const removed of [false,true]) await test('completed scheme review '+(removed?'clears text on a removed source':'keeps a private copy on the same revision'),async()=>{
+    let current=receipt({source_note:{id:'proposal-source',revision:4,content_sha256:digest}});
+    const app=await boot({account:reviewer,canReview:true,hash:'#reviews?section=proposals&proposal=proposal-one',
+      hook:url=>url.pathname.endsWith('/proposal-one')?{proposal:current,author:user}:undefined});
+    const pinned=app.location.hash;
+    fillReview(app);app.$('#proposal-review-notes').dispatchEvent({type:'input',bubbles:true});
+    await app.navigate('#about');
+    current={...current,status:'declined',source_note:{...current.source_note,deleted:removed}};
+    await app.navigate(pinned);
+    assert.equal(app.$('#proposal-review-form').hidden,true);
+    assert.equal(app.$('#proposal-detail-content').textContent.includes('Your unsent feedback'),!removed);
+    assert.equal(app.$('#proposal-detail-content').textContent.includes('Review the parameter mapping.'),!removed);
+    assert.equal(reviews(app).length,0);
+  });
   await test('approval needs every check, an exact implementation artifact, and substantive evidence',async()=>{
     for(const missing of ['artifact','check','tier-check','evidence','correctness']){
       const value=justify(spec());value.tier_design=tierDesign();if(missing!=='artifact')value.implementation={url:'https://example.invalid/artifact',sha256:'b'.repeat(64)};

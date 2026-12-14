@@ -65,10 +65,11 @@ function fill(app,title='New mathematical claim'){for(const [key,value]of Object
 const byText=(root,label)=>root.querySelectorAll('button').find(n=>n.textContent===label);
 let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegExp(process.env.CRUCIBLE_NOTE_TEST_PATTERN):null;async function test(name,fn){if(selectedTests&&!selectedTests.test(name))return;await fn();console.log('PASS '+name);passed++;}
 (async()=>{
- await test('MVP proposal review uses the traditional reader and only decision and feedback',async()=>{
+ for (const managed of [true,false]) await test('general proposal review discloses the correct audience for '+(managed?'author proposals':'nominations'),async()=>{
   let sent;const source={note_id:'note-one',revision:3,content_sha256:'a'.repeat(64),content:content('Long proposal')};
   source.content.body='LONG_BODY_MUST_USE_NOTE_READER';
   let record={id:'mvp-review',title:'Long proposal',purpose:'general_proposal',question:'Please assess the proposal and supporting evidence in this exact note revision.',packet_sha256:'b'.repeat(64),sources:[source],can_review:true,review_available:true,can_retract:false,assessment:null};
+  if(managed)record.proposal_case={note_id:source.note_id,current_request_id:record.id,is_current:true,closed:null};
   const app=await boot({reviewOnly:true,initialParams:new URLSearchParams('section=research&research_request=mvp-review'),respond:(url,body)=>{
    if(url.endsWith('/assessments')&&body){sent=JSON.parse(JSON.stringify(body));record={...record,can_review:false,assessment:{outcome:'recommend',findings:body.findings,limitations:body.limitations,checks:body.checks}};return{request:record};}
    if(url.endsWith('/mvp-review'))return{request:record};
@@ -81,7 +82,8 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(form.querySelectorAll('textarea').length,1);assert.equal(form.querySelectorAll('select').length,1);
   form.querySelector('[name="assessment-outcome"]').value='recommend';form.querySelector('[name="assessment-findings"]').value='Accepted for implementation.';
   form.dispatchEvent({type:'submit'});await flush();
-  assert.equal(sent.start_implementation,true);assert.equal(sent.public_feedback,true);assert.equal(sent.packet_sha256,'b'.repeat(64));
+  assert.equal(sent.start_implementation,true);assert.equal(sent.public_feedback,managed ? true : undefined);assert.equal(sent.packet_sha256,'b'.repeat(64));
+  assert.match(form.textContent,managed ? /Everyone who can read this proposal/ : /Only the requester and reviewers/);
   assert.deepEqual(sent.checks,{sources:'not_checked',mathematics:'not_checked',reproduction:'not_checked'});
  });
  await test('unfinished proposal feedback follows the account and exact packet across multiple review pages',async()=>{
@@ -103,6 +105,26 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   digest='d'.repeat(64);await app.controller.show(params('second'));assert.equal(field('findings').value,'');
   digest='a'.repeat(64);app.setAccount({id:2,handle:'reviewer_two'});await app.controller.show(params('first'));
   assert.equal(field('findings').value,'');assert.equal(field('outcome').value,'');
+ });
+ for (const state of ['superseded','withheld','changed']) await test('only the same readable proposal can show unsent feedback on return – '+state,async()=>{
+  const params=id=>new URLSearchParams({section:'research',research_request:id});
+  const source={note_id:'note-one',revision:2,content_sha256:'a'.repeat(64),content:content()};
+  let replaced=false;
+  const app=await boot({reviewOnly:true,initialParams:params('first'),respond:url=>{
+   const id=url.split('/').pop(),old=replaced&&id==='first';
+   if(['first','second'].includes(id))return{request:{id,title:id,purpose:'general_proposal',sources:[source],
+    can_review:!old,review_available:true,packet_sha256:(old&&state==='changed'?'b':'a').repeat(64),
+    withdrawn_source:old&&state==='withheld',proposal_case:{is_current:!old,current_request_id:'second'}}};
+  }});
+  const text=app.q('full').querySelector('[name="assessment-findings"]');
+  text.value='Private unsent observation.';text.dispatchEvent({type:'input'});
+  await app.controller.show(params('second'));
+  replaced=true;await app.controller.show(params('first'));
+  assert.equal(app.q('full').querySelector('.nb-proposal-review-form'),null);
+  assert.equal(app.q('full').textContent.includes('Private unsent observation.'),state==='superseded');
+  await app.controller.show(params('second'));
+  assert.equal(app.q('full').querySelector('[name="assessment-findings"]').value,'');
+  assert.doesNotMatch(app.q('full').textContent,/unsent observation/);
  });
  await test('declined proposals show the published note, not a request for revisions',async()=>{
   const record={id:'declined',title:'A proposal',purpose:'general_proposal',packet_sha256:'b'.repeat(64),sources:[{note_id:'note-one',revision:1,content_sha256:'a'.repeat(64),content:content()}],can_review:false,can_retract:true,assessment:{outcome:'decline',findings:'Not in scope.'}};
@@ -866,21 +888,24 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
 
  await test('reading intent prefetches the note body and the reader shares the in-flight GET',async()=>{
   const late=deferred();const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?{notes:[note()]}:url==='/api/notebook/notes/note-one'?late.promise:undefined});
-  app.q('list').querySelector('.nb-title').dispatchEvent({type:'pointerenter'});await flush();
+  const title=app.q('list').querySelector('.nb-title');
+  title.dispatchEvent({type:'pointerenter'});await flush();
+  assert.equal(app.requests.filter(row=>row.url==='/api/notebook/notes/note-one').length,0,'A title appearing under a stationary pointer does not load a note');
+  title.dispatchEvent({type:'pointermove',pointerType:'mouse'});await flush();
   assert.equal(app.requests.filter(row=>row.url==='/api/notebook/notes/note-one').length,1);
   const loading=app.show('note-one');await flush();assert.equal(app.requests.filter(row=>row.url==='/api/notebook/notes/note-one').length,1);
   late.resolve({note:note()});await loading;assert.match(app.q('full').textContent,/Argument as text/);assert.equal(byText(app.q('full'),'Edit').disabled,false);
  });
  await test('note intent results cannot restore private caches after an account switch',async()=>{
   const late=deferred();const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?{notes:[note()]}:url==='/api/notebook/notes/note-one'?late.promise:undefined});
-  app.q('list').querySelector('.nb-title').dispatchEvent({type:'pointerenter'});await flush();app.setAccount(null);
+  app.q('list').querySelector('.nb-title').dispatchEvent({type:'pointermove'});await flush();app.setAccount(null);
   late.resolve({note:note()});await flush();assert.equal(app.q('list').textContent,'');assert.equal(app.q('full').textContent,'');
  });
  await test('an older consumed note intent cannot replace a newer cached body',async()=>{
   const old=deferred(),refresh=deferred();let reads=0;
   const newer=note({content:content('Newer saved note')});
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?{notes:[note()]}:url==='/api/notebook/notes/note-one'?(++reads===1?old.promise:reads===2?{note:newer}:refresh.promise):undefined});
-  app.q('list').querySelector('.nb-title').dispatchEvent({type:'pointerenter'});const first=app.show('note-one');
+  app.q('list').querySelector('.nb-title').dispatchEvent({type:'pointermove'});const first=app.show('note-one');
   await app.show();await app.show('note-one');assert.match(app.q('full').textContent,/Newer saved note/);
   old.resolve({note:note({content:content('Older saved note')})});await first;await flush();
   assert.match(app.q('full').textContent,/Newer saved note/,'Late intent cannot change the selected reader');
@@ -1007,7 +1032,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
  await test('reading intent on retained rows cannot reactivate paging or edits before the requested page arrives',async()=>{
   const late=deferred();const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?(listQuery(url).has('after')?late.promise:{notes:[note()],next_after:'page:25'}):undefined});
   app.q('more').click();await flush();assert.equal(listQuery(app.requests.at(-1).url).get('after'),'page:25');
-  app.q('list').querySelector('.nb-title').dispatchEvent({type:'pointerenter'});await flush();
+  app.q('list').querySelector('.nb-title').dispatchEvent({type:'pointermove'});await flush();
   assert.equal(app.q('prev').disabled,true);assert.equal(app.q('more').disabled,true);
   assert.equal(cardActions(app).length,0);
   late.resolve({notes:[note({id:'next-page',content:content('Next page result')})],next_after:null});await flush();

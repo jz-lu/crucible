@@ -468,8 +468,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(422, 'Implementation can start only when accepting a proposal.')
             checks = body.checks.model_dump()
             if body.public_feedback:
-                if record.purpose not in PROPOSAL_PURPOSES:
-                    raise HTTPException(422, 'Only published proposals have public feedback.')
+                if not research_proposal_cases.managed(record):
+                    raise HTTPException(422, 'Only a proposal submitted by the author of its published proposal note can share review feedback.')
                 if not self_review:
                     checks['public_feedback'] = True
             session.add(ResearchAssessment(request_id=record.id, reviewer_id=user.id, created_at=clock(),

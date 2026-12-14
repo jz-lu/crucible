@@ -48,6 +48,14 @@ for (const width of [1440, 390, 320]) {
       expect(queue.some(row => row.id === proposal.id)).toBe(true);
       await reviewer.goto('/#reviews?section=proposals');
       await reviewer.locator('#review-schemes-list a[href^="#reviews?section=proposals&proposal='+proposal.id+'&proposal_revision='+proposal.revision+'"]').click();
+      if (width === 390) await reviewer.goto('/#reviews?section=proposals&proposal='+proposal.id);
+      await expect(reviewer).toHaveURL(/&source_sha256=[a-f0-9]{64}$/);
+      const pinnedReview=reviewer.url();
+      const pin=new URLSearchParams(new URL(pinnedReview).hash.split('?')[1]);
+      expect(pin.get('proposal_revision')).toBe(String(proposal.revision));
+      expect(pin.get('source_revision')).toBe(String(proposal.source_note.revision));
+      expect(pin.get('source_note')).toBe(proposal.source_note.id);
+      expect(pin.get('source_sha256')).toBe(proposal.source_note.content_sha256);
       await openReview(reviewer);
       await expect(reviewer.locator('#proposal-decision')).toHaveValue('');
       await expect(reviewer.locator('#proposal-feedback-visibility')).toContainText('Everyone who can read this proposal');
@@ -66,6 +74,7 @@ for (const width of [1440, 390, 320]) {
       await closeReview(reviewer);
       await reviewer.getByRole('link',{name:'Read proposal note',exact:true}).click();
       await reviewer.getByRole('button',{name:'← Proposal review',exact:true}).click();
+      await expect(reviewer).toHaveURL(pinnedReview);
       await openReview(reviewer);
       await expect(reviewer.locator('#proposal-review-notes')).toHaveValue('Synthetic proposal feedback: explain the configuration coverage.');
       await reviewer.locator('#proposal-review-checks summary').click();
