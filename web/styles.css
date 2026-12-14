@@ -5062,6 +5062,9 @@ dialog.scheme-assumptions-dialog { width: min(680px, calc(100% - 32px)); padding
   .chart-point-values { gap: 12px 18px; }
   .chart-point-value { font-size: 17px; }
 }
+@media (max-width: 420px) {
+  .scheme-argument-premises .scheme-assumption-link { flex-direction:column; align-items:flex-start; gap:6px; }
+}
 .nb-reading-equation { display: block; overflow-x: auto; overflow-y: hidden; margin: 1rem 0; padding: .25rem 0; }
 .nb-reading-equation .katex-display { margin: .2rem 0; }
 

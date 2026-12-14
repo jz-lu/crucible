@@ -56,6 +56,16 @@ const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', name)
         const use = {statement:{id:statementId, source:linked, definition:'Current definition'}, use:'Current application'};
         const key = api.overviewAssumptionGuide(scheme,category,{source},use);
         assert.ok(key?.titles[statementId], id+'/'+category+'/'+statementId);
+        if (statementId==='bounded-sampling') {
+          for(const [i,parameters] of values.entries()){
+            const profile={profile_id:'qfesta-t'+parameters.scale,parameters};
+            const text=api.overviewAssumptionUse(scheme,category,{source},use,profile);
+            assert.match(text,/2,097,152 tries.*one in 16,384/);
+            assert.match(text,i<11?/Exact counts.*both/:i<19?/proved for key generation and still assumed for encryption/:/assumption for both/);
+            assert.equal(api.overviewAssumptionUse(scheme,category,{source},use,{...profile,profile_id:'different'}),text.split('\n\n')[0]);
+            assert.equal(api.overviewAssumptionUse(scheme,category,{source:{...source,revision:99}},use,profile),'Current application');
+          }
+        }
         if (category==='security') {
           const explanation=api.overviewAssumptionDefinition(key,use);
           const application=api.overviewAssumptionUse(scheme,category,{source},use);

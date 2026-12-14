@@ -6373,10 +6373,10 @@ function openSchemeAssumptions(trigger, category, statementId = null) {
         .sort((a,b) => String(a.statement.label).localeCompare(String(b.statement.label), undefined, {numeric:true}));
       for (const use of uses) {
         const premise = {...use.statement, formal_statement:use.statement.definition, stages:use.stages};
-        const guide = !correctnessView && overviewAssumptionGuide(scheme, category, argument, use);
-        const reviewed = guide?.definitions?.[premise.id];
-        if (reviewed) {
-          premise.title = guide.titles[premise.id];
+        const guide = overviewAssumptionGuide(scheme, category, argument, use);
+        const reviewed = !correctnessView && guide?.definitions?.[premise.id];
+        if (reviewed) premise.title = guide.titles[premise.id];
+        if (reviewed || (correctnessView && guide?.definitions)) {
           // Keep the range when the premise only applies to some levels.
           const profiles = overviewProfiles(scheme);
           if (profiles.length && Array.isArray(use.stages) && use.stages.length === profiles.length &&
@@ -6389,7 +6389,7 @@ function openSchemeAssumptions(trigger, category, statementId = null) {
           if (!selectedUse) item.append(link);
           const explanation = selectedUse
             ? overviewAssumptionDefinition(selectedGuide, use)
-            : overviewAssumptionUse(scheme, category, argument, use);
+            : overviewAssumptionUse(scheme, category, argument, use, profile);
           if (typeof explanation === 'string' && explanation.trim()) {
             item.append(prose(explanation, 'scheme-premise-use-text'));
           } else if (!correctnessView) item.append(node('p', selectedUse ? 'The assumption has not been recorded yet.' :
@@ -6703,7 +6703,22 @@ const OVERVIEW_ASSUMPTION_USES = {
     },
     correctness: {
       'split-quotient': 'When the calculation separates into two curves, the code must keep the marks and their relative signs consistent. This has to work even if separation happens before the last step.',
-      'bounded-sampling': 'The original argument gives integer bounds for 28 of the 64 searches. Two further checks cover 30 in total. For the other 34, the bound still assumes that each trial succeeds often enough.'
+      'bounded-sampling': profile => {
+        const limit = 'Each search stops after 2,097,152 tries. The failure bound uses a success probability of at least one in 16,384 on each independent try.';
+        const scale = profile?.parameters?.scale;
+        if (!Number.isInteger(scale) || profileId(profile) !== 'qfesta-t'+scale) return limit;
+        // The published note proves the first 10 and 18 levels respectively.
+        // The producer's checked integer certificates extend both lists.
+        let coverage;
+        if ([10,11,12,13,14,15,16,17,18,20,22].includes(scale)) {
+          coverage = 'Exact counts establish this minimum for both key generation and encryption.';
+        } else if ([24,26,28,30,32,36,40,44].includes(scale)) {
+          coverage = 'The minimum is proved for key generation and still assumed for encryption.';
+        } else {
+          coverage = 'The minimum remains an assumption for both key generation and encryption.';
+        }
+        return limit + '\n\n' + coverage;
+      }
     }
   },
   'teaching-dh-kem/7': {
@@ -6812,9 +6827,12 @@ function overviewAssumptionDefinition(guide, use) {
   if (guide) return guide.definitions?.[id] || guide.security[id];
   return definition;
 }
-function overviewAssumptionUse(scheme, category, argument, use) {
+function overviewAssumptionUse(scheme, category, argument, use, profile = null) {
   const guide = overviewAssumptionGuide(scheme, category, argument, use);
-  if (guide) return guide[category][use.statement.id];
+  if (guide) {
+    const explanation = guide[category][use.statement.id];
+    return typeof explanation === 'function' ? explanation(profile) : explanation;
+  }
   return typeof use.use === 'string' && use.use.trim() ? use.use : use.required;
 }
 function overviewExchange(scheme) {
