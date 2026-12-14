@@ -5008,7 +5008,6 @@ function renderCatalogue() {
       navigateTop(overviewRoute(scheme, first));
     });
     prepareSchemeLink(link, scheme);
-    nameRow.append(link);
     const family = scheme.display_group || (['teaching-dh-kem','rsa-kem','dhkem-x25519'].includes(scheme.id) ? 'number-theory' : null);
     const labels = {'number-theory':'Number-theoretic', lattices:'Lattice-based', codes:'Code-based'};
     if (Object.hasOwn(labels, family)) {
@@ -5019,7 +5018,7 @@ function renderCatalogue() {
       icon.addEventListener('keydown', event => { if (event.key === 'Escape') icon.blur(); });
       nameRow.append(icon);
     }
-    name.append(nameRow);
+    nameRow.append(link); name.append(nameRow);
     const proposed = node('td'); proposed.dataset.label = 'Proposed by';
     if (scheme.proposed_by?.handle) {
       const active = validPersonHandle(scheme.proposed_by.handle);

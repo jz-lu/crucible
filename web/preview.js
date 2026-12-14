@@ -170,7 +170,6 @@
         const icon=svg('svg',{viewBox:'0 0 16 16',class:'participation-lock','aria-hidden':'true'});
         icon.append(svg('path',{d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':1.4,'stroke-linejoin':'round'}));summary.append(icon);lock.append(summary);nameRow.append(lock);
       }
-      nameRow.append(action('a',scheme.name,'kem-name'));
       const labels={'number-theory':'Number-theoretic',lattices:'Lattice-based',codes:'Code-based'};
       if(Object.hasOwn(labels,scheme.group)){
         const icon=el('span','kem-family');
@@ -180,7 +179,7 @@
         icon.addEventListener('keydown',event=>{if(event.key==='Escape')icon.blur();});
         nameRow.append(icon);
       }
-      name.append(nameRow);row.append(name);
+      nameRow.append(action('a',scheme.name,'kem-name'));name.append(nameRow);row.append(name);
       for(const [label,value,cls,handle] of [
         ['Proposed by',scheme.proposed_by,'kem-user-handle kem-proposer-handle',true],
         ['Largest recovery',scheme.locked?null:scheme.largest_recovery,'kem-progress',false],
