@@ -95,11 +95,12 @@ def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate(
     entry = next(item for item in projected['schemes'] if item['id'] == 'csidh-kem')
     assert entry['name'] == 'CSIDH-KEM' and entry['scoring_admission'] is None
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 3)
+    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 4)
     history = next(note for note in workspace['notes'] if note['id'] == ref['note_id'])['revisions']
     assert builder.content_hash(history[0]) == '9b0eb4f771d0d76c104752164c43a382b1a99b9c612098e52ed4c43f0f0253ec'
     assert builder.content_hash(history[1]) == 'dfe686b24697f0689437eeba3627cb0170a7f404113f206d570a1eb1a2ddd1cd'
-    article = history[2]
+    assert builder.content_hash(history[2]) == 'a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de'
+    article = history[3]
     assert article['extensions']['scheme_context'] == {'scheme_id': 'csidh-kem', 'version': 'csidh-action-v1'}
     assert all([d['configuration_ids'] == [f'csidh-n{n}' for n in range(11, 75)]
                 for arg in article['arguments'] for d in arg['dependencies']])
@@ -152,17 +153,19 @@ def test_qfesta_preserves_source_pins_and_adds_a_separate_research_version():
     assert end['encoding']['public_key_bytes'] == record + 8
     assert end['encoding']['ciphertext_bytes'] == 2 * record + 8
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 5)
-    article, prior, third, fourth, companion = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions']
+    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 6)
+    article, prior, third, fourth, fifth, companion = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions']
     assert builder.content_hash(fourth) == '763c31460c6e8fb1da025df8f7311f71d8b1b65d4f4acd6102e055f8eb24db15'
     assert builder.content_hash(third) == 'b1398cf856fa4504fd7a147e3027b15552c9efd68399066b0d27cd3e97e934f8'
     assert builder.content_hash(article) == '577ea6598b335e5c0f0408604faf859422eb2a3ff81d8b655ec19523d7ba886b'
     assert builder.content_hash(prior) == '6d827cb8a818467e84fcf4b9dd67b66c63817a6c5eda694488c059615ce5b573'
+    assert builder.content_hash(fifth) == 'b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf'
     assert builder.content_hash(companion) == ref['content_sha256']
     assert companion['extensions']['scheme_context'] == {'scheme_id': 'qfesta-kem', 'version': version}
     assert all(dep['configuration_ids'] == [row['id'] for row in profiles]
                for arg in companion['arguments'] for dep in arg['dependencies'])
-    assert [r['url'] for r in article['references']] == [r['url'] for r in companion['references']]
+    assert [r['url'] for r in article['references']] == [r['url'] for r in companion['references'][:-1]]
+    assert companion['references'][-1]['url'].endswith('/download')
     # Keep the original map candidate and its earlier, narrower argument intact.
     assert [s['id'] for s in article['sections']] == ['overview', 'correctness', 'security', 'parameters']
     assert 'scheme_context' not in article['extensions']

@@ -59,8 +59,8 @@ def pinned(note, section="security"):
     return f"/api/notebook/notes/{note['id']}?revision={note['revision']}&sha256={note['content_sha256']}&section={section}"
 
 
-def manifest_for(note, scheme_id="rsa-kem"):
-    version = registry.CURRENT[scheme_id]
+def manifest_for(note, scheme_id="rsa-kem", *, version=None):
+    version = version or registry.CURRENT[scheme_id]
     descriptor = registry.descriptor(registry.adapter_for(scheme_id, version))
     initial = descriptor.get("initial_security_model") or {}
     models = {initial["id"]: {"section_id": "attack", "metric": "classical", "kind": "attack-reference",
@@ -70,8 +70,8 @@ def manifest_for(note, scheme_id="rsa-kem"):
         "sections": {"security": "security", "correctness": "correctness"}, "graph_models": models}]}
 
 
-def binding_url(scheme_id="rsa-kem"):
-    return f"/api/protocol/note-justifications?scheme_id={scheme_id}&version={registry.CURRENT[scheme_id]}"
+def binding_url(scheme_id="rsa-kem", *, version=None):
+    return f"/api/protocol/note-justifications?scheme_id={scheme_id}&version={version or registry.CURRENT[scheme_id]}"
 
 
 def test_sections_preserve_full_text_hash_and_old_revision(system):
@@ -247,7 +247,9 @@ def test_all_current_scheme_releases_have_independent_exact_note_bindings(local_
     _, owner, reviewer, reader, path = local_system
     manifest = {"format": "crucible-local-note-bindings-v1", "releases": []}
     notes = {}
-    assert len(registry.CURRENT) == 9
+    assert set(registry.CURRENT) == {
+        'teaching-dh-kem', 'rsa-kem', 'dhkem-x25519', 'ml-kem', 'frodokem', 'sntrup',
+        'hqc', 'classic-mceliece', 'mr39', 'csidh-kem', 'qfesta-kem'}
     for scheme_id, version in registry.CURRENT.items():
         value = content()
         value["extensions"] = {"scheme_context": {"scheme_id": scheme_id, "version": version}, "assumptions": []}
@@ -270,8 +272,9 @@ def test_all_current_scheme_releases_have_independent_exact_note_bindings(local_
 
 def test_exact_profile_scope_supports_nonstage_configurations(local_system):
     _, owner, reviewer, reader, path = local_system
-    scheme_id = next(identifier for identifier in registry.CURRENT if "ntru" in identifier)
-    version = registry.CURRENT[scheme_id]
+    # Release 3 retains the two intermediate configurations. Release 4
+    # deliberately uses numbered levels throughout.
+    scheme_id, version = "sntrup", "3"
     descriptor = registry.descriptor(registry.adapter_for(scheme_id, version))
     intermediate = next(profile for profile in descriptor["profiles"] if profile.get("stage_number") is None)
     value = content()
@@ -279,14 +282,14 @@ def test_exact_profile_scope_supports_nonstage_configurations(local_system):
     assumption = value["extensions"]["assumptions"][0]
     assumption.update(stages=[], profile_ids=[intermediate["id"]])
     note = create(owner, value); publish(owner, reviewer, note)
-    path.write_text(json.dumps(manifest_for(note, scheme_id)))
-    response = reader.client.get(binding_url(scheme_id))
+    path.write_text(json.dumps(manifest_for(note, scheme_id, version=version)))
+    response = reader.client.get(binding_url(scheme_id, version=version))
     assert response.status_code == 200, response.text
     assert response.json()["assumptions"][0]["profile_ids"] == [intermediate["id"]]
     value["extensions"]["assumptions"][0]["profile_ids"] = ["not-in-this-release"]
     later = revise(owner, note, value); publish(owner, reviewer, later)
-    path.write_text(json.dumps(manifest_for(later, scheme_id)))
-    assert reader.client.get(binding_url(scheme_id)).status_code == 404
+    path.write_text(json.dumps(manifest_for(later, scheme_id, version=version)))
+    assert reader.client.get(binding_url(scheme_id, version=version)).status_code == 404
 
 
 def test_local_binding_path_comes_from_explicit_fresh_data_directory(tmp_path, monkeypatch):
@@ -628,15 +631,20 @@ def test_canonical_cross_note_and_normative_sources_require_visibility(local_sys
     premise_content = content(); premise_content["statements"] = canonical_argument_content()["statements"]
     premise_content["statements"][0]["definitions"] = [{"note_id": definition["id"], "revision": definition["revision"],
         "content_sha256": definition["content_sha256"], "section_id": "premise"}]
+    def require_published_source(draft):
+        result = owner.post('/api/notebook/notes', {'content': draft, 'idempotency_key': str(uuid4())})
+        assert result.status_code == 422
+        assert 'published note version' in result.json()['detail']
+
+    require_published_source(premise_content)
+    publish(owner, reviewer, definition)
     premise = create(owner, premise_content)
     value = canonical_argument_content(); value.pop("statements")
     value["arguments"][1]["dependencies"][0]["statement"].update(note_id=premise["id"], revision=premise["revision"], content_sha256=premise["content_sha256"])
+    require_published_source(value)
+    publish(owner, reviewer, premise)
     note = create(owner, value); publish(owner, reviewer, note)
     path.write_text(json.dumps(canonical_manifest(note)))
-    assert reader.client.get(binding_url()).status_code == 404
-    publish(owner, reviewer, premise)
-    assert reader.client.get(binding_url()).status_code == 404
-    publish(owner, reviewer, definition)
     response = reader.client.get(binding_url())
     assert response.status_code == 200, response.text
     assert response.json()["scheme_arguments"]["correctness"]["dependencies"][0]["statement"]["source"]["id"] == premise["id"]

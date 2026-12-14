@@ -162,7 +162,7 @@ for (const width of [1440, 390, 320]) test('CSIDH map citations, parameters and 
   await expect(details.locator('.map-credits')).toContainText('Reference code by jzlu');
   await expect(details.locator('.scheme-action,.challenge-policy')).toHaveCount(0);
   const read = details.getByRole('link',{name:'Read research note'});
-  await expect(read).toHaveAttribute('href',/^#notebook\?note=curated%3Aresearch-csidh-kem&revision=3&sha256=[a-f0-9]{64}$/);
+  await expect(read).toHaveAttribute('href',/^#notebook\?note=curated%3Aresearch-csidh-kem&revision=4&sha256=010490f9c81f6a9913efbeb9c588168b367de233bc35cc6907fdfb9522f8d3d3$/);
   await expect(details.getByRole('link',{name:'christine'})).toHaveAttribute('href',/1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=[a-f0-9]{64}$/);
   await page.screenshot({path:testInfo.outputPath('csidh-card.png')});
   await expect(details.locator('.parameter-toggle')).toHaveText('View candidate parameters');
@@ -188,7 +188,8 @@ for (const width of [1440, 390, 320]) test('CSIDH map citations, parameters and 
   const reader = page.locator('[data-nb="full"]');
   await expect(reader.locator('.nb-full-title')).toHaveText('CSIDH-KEM');
   await expect(reader.locator('#nb-readable-view')).toContainText('Two paths to the same curve');
-  await expect(reader.locator('#nb-readable-view .exchange-figure svg')).toBeVisible();
+  await expect(reader.locator('#nb-readable-view .exchange-figure')).toHaveCount(0);
+  await expect(reader.locator('#nb-readable-view')).toContainText('same moves in opposite orders');
   await expect(reader.locator('#nb-readable-view')).toContainText('One rule applied to two curves');
   await expect(reader.locator('#nb-readable-view')).toContainText('three corners of a square');
   await expect(reader.locator('#nb-readable-view .katex-display').first()).toBeVisible();
@@ -261,9 +262,9 @@ for (const width of [1440, 390, 320]) test('QFESTA retains its sources and reada
   await expect(reader.locator('#nb-readable-view')).toContainText('Which points are public?');
   await expect(reader.locator('#nb-readable-view')).toContainText('all four masked points');
   await expect(reader.locator('#nb-readable-view')).toContainText('the ciphertext omits the map');
-  await expect(reader.locator('#nb-readable-view .exchange-figure')).toHaveCount(1);
+  await expect(reader.locator('#nb-readable-view .exchange-figure')).toHaveCount(0);
   await expect(reader.locator('#nb-readable-view .katex-display').first()).toBeVisible();
-  await expect(reader.locator('#nb-readable-view .exchange-figure svg')).toBeVisible();
+  await expect(reader.locator('#nb-readable-view')).toContainText('two curves and their four marks');
   await reader.getByRole('button',{name:'Research details',exact:true}).click();
   await expect(reader).toContainText('When a product appears early');
   await expect(reader.locator('.nb-readable-prose:visible .katex-display').first()).toBeVisible();

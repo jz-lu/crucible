@@ -1129,10 +1129,6 @@ function cataloguePreview() {
     headings.append(heading);
   }
   head.append(headings);
-  const groupRow = node('tr', undefined, 'kem-group-row'), groupHeading = node('th');
-  groupHeading.colSpan = 5;
-  groupHeading.append(node('span', undefined, 'catalogue-placeholder catalogue-group-placeholder'));
-  groupRow.append(groupHeading); body.append(groupRow);
   for (let index = 0; index < 6; index++) {
     const row = node('tr');
     for (const [column, label] of labels.entries()) {
@@ -2488,11 +2484,19 @@ function guideVisible(element) {
 function guideControl(selector) { return [...document.querySelectorAll(selector)].find(guideVisible); }
 function revealIntroTarget(guide,view) {
   const target = view.target;
-  if (guide.kind !== 'challenge' || view.disabled || !target?.closest?.('#workspace') || target.closest('dialog') || state.screen !== 'scheme' || state.view !== 'challenge' || state.schemeId !== guide.schemeId || state.schemeVersion !== guide.schemeVersion || profileId() !== guide.profileId || guide.introRevealTarget === target || !window.requestAnimationFrame) return;
+  const catalogue = state.screen === 'catalogue' && target?.closest?.('#catalogue-workspace') && target.classList.contains('kem-name');
+  const challenge = state.screen === 'scheme' && state.view === 'challenge' && target?.closest?.('#workspace') &&
+    state.schemeId === guide.schemeId && state.schemeVersion === guide.schemeVersion && profileId() === guide.profileId;
+  if (guide.kind !== 'challenge' || view.disabled || !(catalogue || challenge) || target.closest('dialog') || !window.requestAnimationFrame) return;
+  if (liveGuideMinimized) { delete guide.introRevealTarget; return; }
+  if (guide.introRevealTarget === target) return;
   guide.introRevealTarget = target; const route = window.location.hash;
   window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-    if (documentRetired || liveGuide !== guide || !hasAccess() || guide.owner !== state.user?.id || window.location.hash !== route || orientationSuspended || liveGuideMinimized || !guideVisible(target)) {
-      if (liveGuide === guide) delete guide.introRevealTarget; return;
+    // Navigation may have reset scroll or replaced the catalogue while the
+    // guide was loading. Only the current target may reposition the page.
+    if (documentRetired || liveGuide !== guide || !hasAccess() || guide.owner !== state.user?.id || window.location.hash !== route || orientationSuspended || liveGuideMinimized || liveGuideHighlight !== target || !guideVisible(target)) {
+      if (liveGuide === guide && guide.introRevealTarget === target) delete guide.introRevealTarget;
+      return;
     }
     const boxes = [target,view.extraTarget].filter(guideVisible).map(element => element.getBoundingClientRect());
     const top = ($('.site-header')?.getBoundingClientRect().bottom || 0)+16, bottom = window.innerHeight-16;
@@ -2501,7 +2505,11 @@ function revealIntroTarget(guide,view) {
     const visible = group.top >= top && group.bottom <= bottom;
     if (!visible || group.top-top < room && bottom-group.bottom < room) {
       const current = window.scrollY, maximum = Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
-      const candidates = [top,bottom-height].map(wanted => {
+      // The recommended scheme can be far down the flat list. Keep its name
+      // and nearby row context in view, with space for the guide underneath.
+      const free = bottom - top - room - height;
+      const positions = catalogue && free >= 0 ? [top + free / 2] : [top,bottom-height];
+      const candidates = positions.map(wanted => {
         const scroll = Math.max(0,Math.min(maximum,current+group.top-wanted)), y = group.top-(scroll-current);
         const clipped = Math.max(0,top-y)+Math.max(0,y+height-bottom);
         const shortage = Math.min(Math.max(0,room-(y-top)),Math.max(0,room-(bottom-y-height)));
@@ -4945,12 +4953,6 @@ function participantCount(scheme) {
   const value = scheme?.participant_count;
   return Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
-function catalogueGroup(scheme) {
-  if (['number-theory', 'lattices', 'codes'].includes(scheme.display_group)) return scheme.display_group;
-  // These established entries predate catalogue groups. Keep this display-only
-  // classification separate from their immutable protocol manifests.
-  return ['teaching-dh-kem', 'rsa-kem', 'dhkem-x25519'].includes(scheme.id) ? 'number-theory' : null;
-}
 function prepareSchemeLink(link, scheme) {
   const prepare = () => {
     if (!hasAccess() || !state.catalogueLoaded || navigator.connection?.saveData || releaseLoads.size >= 2 ||
@@ -4962,6 +4964,10 @@ function prepareSchemeLink(link, scheme) {
   link.addEventListener('pointerenter', prepare); link.addEventListener('focus', prepare);
 }
 function renderCatalogue() {
+  // Rank explicit release-wide denials below open releases. A restriction on
+  // one selected profile must not reorder the catalogue.
+  const unavailable = scheme => scheme.generation_admission?.admitted === false ||
+    scheme.generation_admission?.reason === 'deployed_scheme';
   renderCatalogueWeekly();
   const target = $('#kem-catalogue');
   if (target.getAttribute('aria-busy') === 'true') $('#refresh-catalogue').disabled = false;
@@ -4980,34 +4986,21 @@ function renderCatalogue() {
       heading.append(node('span', label));
       th.replaceChildren(heading);
     }
-    if (label === 'Participants' && new Set(state.schemes.map(catalogueGroup)).size === 1) th.setAttribute('aria-sort', 'descending');
+    if (label === 'Participants' && new Set(state.schemes.map(unavailable)).size === 1) th.setAttribute('aria-sort', 'descending');
     if (label === 'Participants') th.title = 'Distinct accounts with at least one submitted recovery attempt, successful or unsuccessful, including compatible releases.';
     headings.append(th);
   }
   head.append(headings);
-  const groups = ['lattices', 'codes', 'number-theory', null];
-  const groupLabels = {'number-theory': 'Number-theoretic', lattices: 'Lattice-based', codes: 'Code-based'};
   const catalogue = [...state.schemes].sort((a, b) =>
-    groups.indexOf(catalogueGroup(a)) - groups.indexOf(catalogueGroup(b)) ||
-    Number(b.id === 'frodokem') - Number(a.id === 'frodokem') ||
+    Number(unavailable(a)) - Number(unavailable(b)) ||
     (participantCount(b) ?? -1) - (participantCount(a) ?? -1) ||
     a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}) || a.id.localeCompare(b.id));
-  table.append(head);
-  let body, currentGroup;
+  const body = node('tbody');
+  table.append(head, body);
   for (const scheme of catalogue) {
-    const group = catalogueGroup(scheme);
-    if (!body || group !== currentGroup) {
-      body = node('tbody'); currentGroup = group;
-      const row = node('tr', undefined, 'kem-group-row');
-      const title = node('th', groupLabels[group] || 'Miscellaneous');
-      title.scope = 'rowgroup'; title.colSpan = 5;
-      title.append(node('span', String(catalogue.filter(item => catalogueGroup(item) === group).length), 'kem-group-count'));
-      row.append(title); body.append(row);
-      table.append(body);
-    }
     const profiles = scheme.profiles || [];
     const locked = participationLocked(scheme);
-    const largest = !historyRetired(scheme) && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
+    const largest = !locked && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
     const row = node('tr');
     const name = node('td');
     const nameRow = node('div', undefined, 'kem-name-row');
@@ -5027,6 +5020,22 @@ function renderCatalogue() {
       navigateTop(overviewRoute(scheme, first));
     });
     prepareSchemeLink(link, scheme);
+    const family = scheme.display_group || (['teaching-dh-kem','rsa-kem','dhkem-x25519'].includes(scheme.id) ? 'number-theory' : null);
+    const labels = {'number-theory':'Number-theoretic', 'elliptic-curves':'Elliptic-curve', isogenies:'Isogeny-based',
+      lattices:'Lattice-based', codes:'Code-based'};
+    if (Object.hasOwn(labels, family)) {
+      const icon = node('span', undefined, 'kem-family');
+      icon.dataset.family = family; icon.tabIndex = 0;
+      icon.setAttribute('role', 'img'); icon.setAttribute('aria-label', labels[family]);
+      if (family === 'elliptic-curves' || family === 'isogenies') {
+        const curve = svgNode('svg', {viewBox:'0 0 16 16', 'aria-hidden':'true'});
+        curve.append(svgNode('path', {d:family === 'isogenies' ? 'M9 1.5L7 14.5M13 8a5 4.25 0 1 1-10 0a5 4.25 0 1 1 10 0Z' : 'M14 1C10 11 2 0 2 8S10 5 14 15'}));
+        icon.append(curve);
+      }
+      icon.addEventListener('click', () => icon.focus());
+      icon.addEventListener('keydown', event => { if (event.key === 'Escape') icon.blur(); });
+      nameRow.append(icon);
+    }
     nameRow.append(link); name.append(nameRow);
     const proposed = node('td'); proposed.dataset.label = 'Proposed by';
     if (scheme.proposed_by?.handle) {
@@ -6664,7 +6673,8 @@ const OVERVIEW_EXCHANGES = {
 // alone must never attach an old explanation to a new or external statement.
 const OVERVIEW_ASSUMPTION_USES = {
   'mr39/mr39-ladder-v1': {
-    content_sha256: 'c5d573fafaf01b664e959b86d10eb10bd9bdb4da3a36dc0a5ad3dcbef05a7898',
+    content_sha256: '2ed2d77570f417b83db1319e622f3d09b1580ca2e78781fc52d569aa5330e999',
+    reviewed_sha256: ['c5d573fafaf01b664e959b86d10eb10bd9bdb4da3a36dc0a5ad3dcbef05a7898'],
     titles: {'shared-support': 'Shared column space', 'seed-expansion': 'Seed expansion', 'honest-randomness': 'Random draws'},
     definitions: {
       'shared-support': 'The 39 hidden binary matrices share a four-dimensional column space. Only 16 distinct columns can occur across the entire collection.\n\nA public mask selects the same random positions in every matrix. Adding the selected bits modulo two gives one bit per matrix.\n\n\\[(1,0,1)\\mapsto 0,\\quad (1,1,1)\\mapsto 1.\\]\n\nEach mask gives one row of 39 bits. At larger sizes, the assumption is that this table is hard to distinguish from one filled with independent coin flips, even when every mask is known.',
@@ -6679,7 +6689,8 @@ const OVERVIEW_ASSUMPTION_USES = {
     }
   },
   'csidh-kem/csidh-action-v1': {
-    content_sha256: 'a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de',
+    content_sha256: '010490f9c81f6a9913efbeb9c588168b367de233bc35cc6907fdfb9522f8d3d3',
+    reviewed_sha256: ['a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de'],
     titles: {'joint-curve': 'Composing curve moves', 'hash-model': 'Key derivation', 'commuting-actions': 'Order of the moves', 'honest-draws': 'Random draws'},
     definitions: {
       'joint-curve': 'Alice and Bob choose private rules for moving between curves, \\(A\\) and \\(B\\). The starting curve \\(E\\) and the two endpoints \\(A(E)\\) and \\(B(E)\\) are public. The shared curve is\n\n\\[A(B(E))=B(A(E)).\\]\n\nAlice can compute the left side and Bob the right. The Diffie–Hellman problem here is to compute that same curve from the three public curves alone.',
@@ -6695,7 +6706,8 @@ const OVERVIEW_ASSUMPTION_USES = {
     }
   },
   'qfesta-kem/qfesta-split-v1': {
-    content_sha256: 'b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf',
+    content_sha256: '13ba130f7be4729c5c3319bf3797d9bd23f8b37925596d94c0b23b38aa1bcfb3',
+    reviewed_sha256: ['b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf'],
     titles: {'hidden-number': 'Reciprocal masks', 'transcript-hash': 'Key derivation', 'split-quotient': 'Combining curves', 'bounded-sampling': 'Sampling limits'},
     definitions: {
       'hidden-number': 'Each path starts with public points \\(P,Q\\). Bob’s private isogeny \\(\\phi\\) maps them to \\(X=\\phi(P)\\) and \\(Y=\\phi(Q)\\) on another curve while preserving point addition.\n\nBob sends the destination curve with \\(uX,u^{-1}Y\\). He keeps the map and the unmasked images private. The same odd number \\(u\\) masks both pairs. The masks cancel in the Weil pairing.\n\n\\[e(uX,u^{-1}Y)=e(X,Y).\\]\n\nAt full size, recovering \\(u\\) from both masked pairs and Alice’s public key is assumed hard.',
@@ -6907,7 +6919,6 @@ function exchangeFigure(schemeId, version) {
   })[schemeId + '/' + version];
   return slug && document.getElementById('exchange-figure-' + slug)?.content?.firstElementChild?.cloneNode(true);
 }
-window.CrucibleExchangeFigure = exchangeFigure;
 
 function overviewParameterFacts(scheme, profile) {
   const p = profile.parameters || {};
@@ -7104,7 +7115,7 @@ function svgNode(tag, attributes = {}, text) {
 // Stored resource reports and security-reference charts annotate the same
 // release-scoped recovery records. Named sets never inherit a numeric frontier.
 function overviewRecovery(scheme, values, named) {
-  if (historyRetired(scheme)) return {points:[], tier:null, label:'', meaning:''};
+  if (participationLocked(scheme)) return {points:[], tier:null, label:'', meaning:''};
   const exact = exactProfileRecords(scheme), recoveredIds = new Set(recoveredProfileIds(scheme));
   const recorded = exact ? values.filter(point => recoveredIds.has(point.profileId)) :
     values.filter(point => point.profileId === scheme.largest_recovered_profile_id);
@@ -7158,6 +7169,7 @@ function renderOverviewChart(scheme, cardId) {
     const useLevels = Boolean(evidence?.value || evidence?.unavailable) && !availability.ram && !availability.quantum;
     window.CrucibleResources?.render({scheme, cardId, target, profiles: overviewProfiles(scheme), cleanPresentation: state.noteJustificationsAvailable === true,
         profileId, profileLabel, stagePosition, named: namedParameters(scheme), api,
+        intro: cardId === 'computation' ? $('#overview-resource-intro') : null,
         levelAxisLabel: namedParameters(scheme) ? 'Parameter set' : participationLocked(scheme) ? 'Level' : 'Challenge level',
         securityAxis: state.noteJustificationsAvailable === true && !useLevels ? {
           metric, kind: metric === 'ram' || metric === 'quantum' ? 'attack-bound' : 'security-estimate',
@@ -7402,7 +7414,7 @@ function renderOverview(scheme, contextProfile = null) {
   challengeLink.href = entry ? schemeRoute(scheme, entry, 'challenge') : '#challenge';
   $('#overview-generation-status').hidden = locked || archived || !unavailable;
   setText('#overview-generation-status', unavailable ? generationMessage(scheme) : '');
-  const record = !historyRetired(scheme) && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
+  const record = !locked && profiles.find(profile => profileId(profile) === scheme.largest_recovered_profile_id);
   setText('#overview-progress', record ? `${namedParameters(scheme) ? 'Recovered parameter set' : 'Largest recovery'} · ${profileLabel(record, scheme)}` : '');
   $('#overview-progress').hidden = !record;
   if (!$('#overview-chart-security')) {

@@ -4,6 +4,9 @@
   'use strict';
 
   const MAX_TEXT_LENGTH = 64000;
+  // Markdown bodies can span the entire note. Keep ordinary field, search
+  // and formula budgets independent of the editor's full body limit.
+  const MAX_MARKDOWN_LENGTH = 120000;
   const MAX_EXPRESSION_LENGTH = 2000;
   const MAX_EXPRESSIONS = 64;
   // A readable section contains several paragraphs and definitions. Keep the
@@ -263,7 +266,7 @@
     const source = String(value ?? '');
     const doc = target.ownerDocument;
     target.replaceChildren();
-    if (source.length > MAX_TEXT_LENGTH) { target.append(source); return target; }
+    if (source.length > MAX_MARKDOWN_LENGTH) { target.append(source); return target; }
     const node = (tag, text) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     let expressions = 0;
     const budget = searchBudget(source.length);
@@ -387,7 +390,7 @@
     return target;
   }
 
-  window.CrucibleMath = Object.freeze({render, markdown});
+  window.CrucibleMath = Object.freeze({render, markdown, scheduleReadingLayout});
   // Pure scanner access for deterministic Node work-bound checks; no browser
   // global or renderer setting is added by the test entry point.
   if (typeof module !== 'undefined' && module.exports) module.exports = {scanner, searchBudget};

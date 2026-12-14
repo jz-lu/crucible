@@ -5,14 +5,14 @@ container, not a claim that a research derivative is standard-conformant.
 """
 SCHEMES = {
     "qfesta-kem": {
-        "name": "QFESTA Split", "display_group": "number-theory",
+        "name": "QFESTA Split", "display_group": "isogenies",
         "summary": "Recover the shared key from three curves and their marked points.",
         "construction": "The sender hides the same number on two curves. A point the recipient kept private lets them read it back.",
         "strengths": ["At the largest level, the public key and ciphertext together fit in 757 bytes."],
         "limitations": ["Agreement depends on the geometric and sampling assumptions for this variant."],
     },
     "csidh-kem": {
-        "name": "CSIDH-KEM", "display_group": "number-theory",
+        "name": "CSIDH-KEM", "display_group": "isogenies",
         "summary": "Recover the key that Alice and Bob derive by taking different paths to the same curve.",
         "construction": "Each person sends the curve they reach. Applying their own steps to the other person’s curve brings both to the same destination.",
         "strengths": ["The two paths can be followed in either order. Each public value fits in one field element."],

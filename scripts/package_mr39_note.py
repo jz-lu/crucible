@@ -13,16 +13,16 @@ from crucible import notebook, note_sections
 from scripts.package_scheme_dossiers import preserve_history
 
 
-def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_reading, sampling):
+def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_reading, sampling, costs):
     """Pin new editions and preserve the full contents of every prior revision."""
     required = {'research-mr39', 'research-csidh-kem', 'research-qfesta-i'}
-    if set(inputs) != required:
+    if set(inputs) != required or set(costs) != required:
         raise ValueError('Expected exactly three reading companions')
     for identifier, update in inputs.items():
         note = next(n for n in workspace['notes'] if n['id'] == identifier)
         history = note['revisions']
         qfesta = identifier == 'research-qfesta-i'
-        if not 2 <= len(history) <= (5 if qfesta else 3) or history[1]['revision'] != 2:
+        if not 2 <= len(history) <= (6 if qfesta else 4) or history[1]['revision'] != 2:
             raise ValueError('Missing prior companion or unexpected later revision')
         old = {k: v for k, v in history[1].items() if k not in ('createdAt', 'revision')}
         previous = notebook._hash(old)
@@ -71,6 +71,28 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_readin
             notebook.NoteContent.model_validate(content)
             additions.append({'revision': 5, 'createdAt': 1797222360000, **content})
             pins.append({'revision': 5, 'content_sha256': notebook._hash(content)})
+
+        # Explain the exchange in prose and add the measured costs. Preserve the
+        # exact argument, premises and citations of the preceding edition.
+        cost = costs[identifier]
+        if (set(cost) != {'prior_sha256', 'opening', 'section', 'references'} or
+                content['sections'][0]['id'] != 'overview' or
+                cost['prior_sha256'] != pins[-1]['content_sha256'] or
+                cost['section']['id'] != content['sections'][-1]['id'] or
+                not cost['references']):
+            raise ValueError('Expected the measured costs on the pinned prior edition')
+        content = deepcopy(content)
+        content['sections'][0]['body'] = cost['opening']
+        content['sections'][-1] = cost['section']
+        content['references'].extend(cost['references'])
+        if qfesta:
+            content['body'] = content['body'].replace(
+                'This proposal asks for a 32-level research challenge.',
+                'This note describes the 32 levels of the QFESTA Split challenge.')
+        notebook.NoteContent.model_validate(content)
+        revision = pins[-1]['revision'] + 1
+        additions.append({'revision': revision, 'createdAt': 1797235500000, **content})
+        pins.append({'revision': revision, 'content_sha256': notebook._hash(content)})
         for new in additions:
             position = new['revision'] - 1
             if len(history) == position:
@@ -141,7 +163,8 @@ def plan(root=ROOT):
     catalogue = read('web/map/catalogue.json')
     apply_reading_revision(workspace, bindings, catalogue, read('docs/examples/scheme-companions-v3.json'),
                            read('docs/examples/qfesta-split-reading-v4.json'),
-                           read('docs/examples/qfesta-split-sampling-v5.json'))
+                           read('docs/examples/qfesta-split-sampling-v5.json'),
+                           read('docs/examples/scheme-exchange-costs.json'))
     preserve_history(original, workspace)
     notebook.validate_curated_workspace(workspace)
     note_sections.BindingManifest.model_validate(bindings)

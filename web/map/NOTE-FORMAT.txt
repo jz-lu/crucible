@@ -35,9 +35,10 @@ Raw HTML and embedded images are inert text. Keep the explanation rigorous but
 accessible; explain the claim, scope, dependencies, uncertainty and sources.
 Choose the sections needed by this note rather than filling a mandatory outline.
 
-With sections present, Human Explanation shows that explanation; Research details shows
-the original body as plain source. Without sections the body itself is readable.
-An exact body-line citation reveals its target. These are views of one exact
+When a note has sections, Human Explanation shows the sections and Research
+details renders the body using the same bounded Markdown and LaTeX reader.
+With no sections the body itself is the readable article. A line citation
+into a separate body shows the original lines. These are views of one exact
 note revision, not independently approved documents. Agents receive both through
 the same API. All content is covered by publication and visibility checks.
 

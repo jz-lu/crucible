@@ -139,17 +139,26 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
     const app=await boot({admission:yes,exact:{admitted:'true'},view:'challenge',started:true});
     assert.equal(postCount(app),0);assert.equal(app.$('#issue-button').disabled,true);
   });
-  await test('a paused scheme keeps counts, chart markers and record navigation after refresh',async()=>{
+  await test('a paused scheme hides recovery levels and markers while retaining direct history and counts',async()=>{
     const pause={admitted:false,reason:'deployed_scheme',history_retained:true};
     const scheme={...release(pause),participant_count:11,largest_recovered_profile_id:'level-1',
-      recovered_profile_ids:['level-1'],first_recovery:null};
+      recovered_profile_ids:['level-1'],first_recovery:{profile_id:'level-1',handle:'prior_solver'}};
     const app=await boot({admission:pause,schemeOverride:scheme});
     const point={profileId:'level-1',tier:1,label:'Level 1'};
-    assert.equal(app.sandbox.overviewRecovery(scheme,[point],false).tier,1);
+    for (const named of [false,true]) {
+      const recovery=app.sandbox.overviewRecovery(scheme,[point],named);
+      assert.equal(recovery.tier,null);assert.equal(recovery.label,'');assert.equal(recovery.points.length,0);
+    }
     assert.equal(app.sandbox.overviewRecovery({...scheme,generation_admission:{...pause,history_retained:false}},[point],false).tier,null);
     await app.navigate('#challenge');
     assert.equal(app.$('.kem-participants').textContent,'11');
-    assert.equal(app.$('.kem-progress').href,route());
+    assert.equal(app.document.querySelector('.kem-progress'),null);
+    assert.equal(app.document.querySelector('.kem-first-handle'),null);
+    await app.navigate('#scheme/fixture/2');
+    assert.equal(app.$('#overview-progress').hidden,true);
+    assert.equal(app.$('#overview-progress').textContent,'');
+    assert.equal(app.$('#overview-safety').hidden,false);
+    assert.equal(app.$('#overview-stage-control').hidden,false);
     await app.navigate(route());
     await app.sandbox.refreshProfiles({background:true});
     await flush();

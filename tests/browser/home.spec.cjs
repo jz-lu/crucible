@@ -221,6 +221,21 @@ test('GitHub sign-in opens the two paths on the private home page',async({page})
  await expect(page).toHaveURL(/#home$/);await expect(page.locator('.home-weekly-card')).toBeVisible();await expect(page.locator('#home-get-started')).toBeVisible();
 });
 
+test('a short phone reveals the suggested scheme on entry and on resuming the guide',async({page})=>{
+ await page.setViewportSize({width:320,height:640});
+ await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);
+ await page.goto('/#home');await signIn(page,'alice',{navigate:false});
+ await page.evaluate(()=>navigateTop('#home?guide=challenge'));
+ await expect(page.locator('#live-guide-title')).toHaveText('Choose a scheme.');
+ const target=page.locator('#catalogue-workspace .kem-name.guide-target');
+ await expect(target).toHaveText('FrodoKEM');
+ await expect(target).toBeInViewport({ratio:1});await expectSpotlightClear(page);
+ await page.getByRole('button',{name:'Hide guide',exact:true}).click();
+ await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+ await expect(page.locator('#catalogue-workspace h1')).toBeInViewport();
+ await page.getByRole('button',{name:'Continue guide',exact:true}).click();
+ await expect(target).toBeInViewport({ratio:1});await expectSpotlightClear(page);
+});
 for(const width of [1440,390])test('featured opportunities and an optional site tour work at '+width+'px',async({page},testInfo)=>{
  await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await useDataSaver(page);
  // Deterministic response data for visual ranking; real bounty lifecycle

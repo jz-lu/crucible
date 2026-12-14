@@ -397,8 +397,8 @@
       "version": "mr39-ladder-v1",
       "note": {
         "id": "curated:research-mr39",
-        "revision": 3,
-        "content_sha256": "c5d573fafaf01b664e959b86d10eb10bd9bdb4da3a36dc0a5ad3dcbef05a7898"
+        "revision": 4,
+        "content_sha256": "2ed2d77570f417b83db1319e622f3d09b1580ca2e78781fc52d569aa5330e999"
       },
       "sections": {
         "security": "security",
@@ -415,8 +415,8 @@
       "version": "csidh-action-v1",
       "note": {
         "id": "curated:research-csidh-kem",
-        "revision": 3,
-        "content_sha256": "a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de"
+        "revision": 4,
+        "content_sha256": "010490f9c81f6a9913efbeb9c588168b367de233bc35cc6907fdfb9522f8d3d3"
       },
       "sections": {
         "security": "security",
@@ -433,8 +433,8 @@
       "version": "qfesta-split-v1",
       "note": {
         "id": "curated:research-qfesta-i",
-        "revision": 5,
-        "content_sha256": "b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf"
+        "revision": 6,
+        "content_sha256": "13ba130f7be4729c5c3319bf3797d9bd23f8b37925596d94c0b23b38aa1bcfb3"
       },
       "sections": {
         "security": "security",

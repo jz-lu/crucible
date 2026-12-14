@@ -229,7 +229,21 @@
     refresh.addEventListener('click', () => load(scheme, api, redraw, {refresh: true, publicationId: choice.report === 'current' ? null : choice.report}));
     return refresh;
   }
-  function render({scheme, cardId, target, profiles, profileId, profileLabel, stagePosition, named, recoveryFor, redraw, api, cleanPresentation = false, securityAxis = null, levelAxisLabel = null}) {
+  // The summary describes the largest configuration, independently of the
+  // slider. Read the same complete publication and method as the charts.
+  function exchangeSummary(last, row, method, implementation) {
+    if (!row) return null;
+    const pk = point(row, 'public_key').value, ct = point(row, 'ciphertext').value;
+    const total = point(row, 'fresh').value;
+    if (![pk, ct, total].every(n => Number.isSafeInteger(n) && n > 0) || pk + ct !== total) return null;
+    const times = ['encapsulate', 'decapsulate'].map(op => point(row, 'warm', op, method, implementation).value);
+    if (!times.every(n => Number.isFinite(n) && n > 0)) return null;
+    const [send, receive] = times.map(us => us >= 1000
+      ? (us / 1000).toLocaleString('en-US', {maximumSignificantDigits: 3}) + ' ms'
+      : us.toLocaleString('en-US', {maximumSignificantDigits: 3}) + ' µs');
+    return `At ${last.label}, the public key and ciphertext total ${total.toLocaleString('en-US')} bytes. Median times on the reference machine were ${send} for encapsulation and ${receive} for decapsulation.`;
+  }
+  function render({scheme, cardId, target, profiles, profileId, profileLabel, stagePosition, named, recoveryFor, redraw, api, cleanPresentation = false, securityAxis = null, levelAxisLabel = null, intro = null}) {
     if (!views[cardId]) return false;
     const choice = selection(scheme, cardId);
     if (cleanPresentation) { choice.view = views[cardId][0][0]; choice.report = 'current'; }
@@ -261,6 +275,13 @@
         label: profileLabel(profile, scheme), x, stage, segment, id: profileId(profile),
         securityModel: securityAxis ? [reference?.model?.computation_model_id || reference?.model?.id, reference?.model?.unit].join(':') : ''};
     });
+    if (intro) {
+      const last = points.at(-1);
+      intro.dataset.fallback ??= intro.textContent;
+      const text = eligible && cleanPresentation && !historical && !localReport && !named && last &&
+        exchangeSummary(last, rows.get(mapping.get(last.id)), method, binding.implementation);
+      intro.textContent = text || intro.dataset.fallback;
+    }
     const plottedPoints = securityAxis ? points.slice().sort((a, b) => (a.x ?? Infinity) - (b.x ?? Infinity) || a.stage - b.stage) : points;
     const recovery = recoveryFor?.(points.map(p => ({tier: p.stage, profileId: p.id, label: p.label}))) || {points: [], tier: null, label: '', meaning: ''};
     const axisLabel = securityAxis?.label || levelAxisLabel || (named ? 'Parameter set (see values)' : 'Challenge level');

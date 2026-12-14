@@ -59,7 +59,7 @@ assert.match(csidhCard.querySelector('.map-credits').textContent,/Proposed by ch
 assert.equal(csidhCard.querySelector('.scheme-action'),null);
 assert.equal(csidhCard.querySelector('.parameter-toggle').textContent,'View candidate parameters');
 const csidhPin = sandbox.CRUCIBLE_LANDSCAPE.schemes.find(s=>s.id==='csidh-kem').note_ref;
-assert.equal(csidhCard.querySelector('.detail-actions').querySelector('a').href,'#notebook?'+new URLSearchParams({note:'curated:research-csidh-kem',revision:3,sha256:csidhPin.content_sha256}));
+assert.equal(csidhCard.querySelector('.detail-actions').querySelector('a').href,'#notebook?'+new URLSearchParams({note:'curated:research-csidh-kem',revision:4,sha256:csidhPin.content_sha256}));
 assert.equal(csidhCard.querySelector('.map-credits').querySelector('a').href,'https://crucible.fail/#notebook?note=1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=2dd2a4f68608575a3891ac79d19faf115aa0b26111e21070168d9285cbd97434');
 assert.equal(csidhCard.querySelector('.map-review').querySelectorAll('a').length,2);
 assert.equal(csidhCard.querySelector('tbody').querySelectorAll('tr').length,10);

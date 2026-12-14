@@ -807,6 +807,7 @@ html[data-pending-page=people] .pending-points-help{display:inline-flex}
 }
 
 .kem-table thead th:first-child {
+  padding-inline-start: 14px;
   font-size: 15px;
   border-start-start-radius:6px;
 }
@@ -843,19 +844,6 @@ html[data-pending-page=people] .pending-points-help{display:inline-flex}
   font-size: 14px;
 }
 
-.kem-table .kem-group-row th {
-  width: auto;
-  padding: 10px 22px;
-  border-top: 1px solid var(--line);
-  background: var(--light);
-  color: var(--ink);
-}
-.kem-group-count {
-  margin-left: 9px;
-  color: var(--muted);
-  font-weight: 400;
-}
-
 .kem-name {
   position: relative;
   color: var(--ink);
@@ -863,7 +851,36 @@ html[data-pending-page=people] .pending-points-help{display:inline-flex}
   text-decoration: none;
 }
 
-.kem-name-row { position:relative; }
+.kem-name-row { position:relative; display:flex; align-items:flex-start; }
+.kem-family {
+  position:relative; display:inline-grid; place-items:center;
+  flex:0 0 24px; height:25px; margin-inline:-8px 14px;
+  color:var(--muted); cursor:help; border-radius:5px;
+}
+.kem-family::before {
+  display:grid; place-items:center; box-sizing:border-box;
+  width:23px; height:23px; border:1px solid var(--line);
+  border-radius:5px; background-color:var(--light);
+}
+.kem-family:is([data-family="isogenies"],[data-family="elliptic-curves"])::before { content:""; }
+.kem-family svg { position:absolute; inset:0; margin:auto; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; }
+.kem-family[data-family="number-theory"]::before { content:"ℤ"; font:15px/1 Georgia,serif; }
+.kem-family[data-family="codes"]::before { content:"01"; font:600 11px/1 ui-monospace,monospace; letter-spacing:-.5px; }
+.kem-family[data-family="lattices"]::before {
+  content:""; padding:4.5px;
+  background-image:radial-gradient(circle,currentColor 1px,transparent 1.25px), linear-gradient(var(--light),var(--light));
+  background-size:4px 4px,100% 100%; background-position:center; background-clip:content-box,border-box;
+}
+.kem-family:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+.kem-family:is(:hover,:focus) { color:var(--primary); }
+.kem-family:is(:hover,:focus)::before { border-color:currentColor; }
+.kem-family:is(:hover,:focus)::after {
+  content:attr(aria-label); position:absolute; z-index:4;
+  bottom:calc(100% + 4px); left:0;
+  width:max-content; padding:6px 10px; border-radius:5px;
+  font:500 13px/1.3 var(--sans); color:var(--surface); background:var(--ink);
+  pointer-events:none;
+}
 @media(max-width:1240px) { .kem-table-wrap { margin-inline-start:44px; } }
 
 .kem-name:hover {
@@ -1669,7 +1686,6 @@ input::placeholder,textarea::placeholder {
 .catalogue-preview.loading-preview { border-radius: 6px; }
 .catalogue-preview td { height: 76px; }
 .catalogue-placeholder { display: block; height: 13px; max-width: 100%; width: 56%; background: var(--line); opacity: .55; border-radius: 3px; }
-.catalogue-group-placeholder { display: inline-block; width: 120px; height: 10px; vertical-align: middle; }
 .catalogue-preview td:first-child .catalogue-placeholder { width: 64%; }
 .catalogue-preview tr:nth-child(2n) td:first-child .catalogue-placeholder { width: 48%; }
 .catalogue-preview td:last-child .catalogue-placeholder { width: 22px; }
@@ -3469,21 +3485,13 @@ a.activity-toggle,a.activity-toggle:hover { text-decoration:none; }
     display: block;
     width: 100%;
   }
+  .kem-family { margin-inline-start:-5px; }
   .kem-table tr {
     padding: 19px;
     border-top: 1px solid var(--line);
   }
   .kem-table tr:first-child {
     border-top: 0;
-  }
-  .kem-table .kem-group-row {
-    padding: 0;
-    border: 0;
-  }
-  .kem-table .kem-group-row th {
-    display: block;
-    width: 100%;
-    padding: 10px 19px;
   }
   .kem-table td {
     border: 0;
@@ -5784,7 +5792,7 @@ html[data-pending-page=chart] .access-workspace[aria-busy=true]>.access-heading{
   .moderation-search-username { flex-basis:100%; }
 }
 
-/* Exchange figures also appear in the readable sections of three curated notes. */
+/* Scheme overview diagrams. */
 .exchange-figure {
   width:min(100%, 31rem); box-sizing:border-box; margin:24px auto; padding:18px 20px 16px;
   border:1px solid var(--line); border-radius:10px; background:var(--surface);
