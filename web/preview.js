@@ -170,11 +170,16 @@
         const icon=svg('svg',{viewBox:'0 0 16 16',class:'participation-lock','aria-hidden':'true'});
         icon.append(svg('path',{d:'M5 7V4a3 3 0 0 1 6 0v3M3.5 7h9v7h-9z',fill:'none',stroke:'currentColor','stroke-width':1.4,'stroke-linejoin':'round'}));summary.append(icon);lock.append(summary);nameRow.append(lock);
       }
-      const labels={'number-theory':'Number-theoretic',lattices:'Lattice-based',codes:'Code-based'};
+      const labels={'number-theory':'Number-theoretic','elliptic-curves':'Elliptic-curve',isogenies:'Isogeny-based',
+        lattices:'Lattice-based',codes:'Code-based'};
       if(Object.hasOwn(labels,scheme.group)){
         const icon=el('span','kem-family');
         icon.dataset.family=scheme.group;icon.tabIndex=0;
         icon.setAttribute('role','img');icon.setAttribute('aria-label',labels[scheme.group]);
+        if(scheme.group==='elliptic-curves'||scheme.group==='isogenies'){
+          const curve=svg('svg',{viewBox:'0 0 16 16','aria-hidden':'true'});
+          curve.append(svg('path',{d:scheme.group==='isogenies'?'M9 1.5L7 14.5M13 8a5 4.25 0 1 1-10 0a5 4.25 0 1 1 10 0Z':'M14 1C10 11 2 0 2 8S10 5 14 15'}));icon.append(curve);
+        }
         icon.addEventListener('click',()=>icon.focus());
         icon.addEventListener('keydown',event=>{if(event.key==='Escape')icon.blur();});
         nameRow.append(icon);

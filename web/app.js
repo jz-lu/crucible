@@ -5009,11 +5009,17 @@ function renderCatalogue() {
     });
     prepareSchemeLink(link, scheme);
     const family = scheme.display_group || (['teaching-dh-kem','rsa-kem','dhkem-x25519'].includes(scheme.id) ? 'number-theory' : null);
-    const labels = {'number-theory':'Number-theoretic', lattices:'Lattice-based', codes:'Code-based'};
+    const labels = {'number-theory':'Number-theoretic', 'elliptic-curves':'Elliptic-curve', isogenies:'Isogeny-based',
+      lattices:'Lattice-based', codes:'Code-based'};
     if (Object.hasOwn(labels, family)) {
       const icon = node('span', undefined, 'kem-family');
       icon.dataset.family = family; icon.tabIndex = 0;
       icon.setAttribute('role', 'img'); icon.setAttribute('aria-label', labels[family]);
+      if (family === 'elliptic-curves' || family === 'isogenies') {
+        const curve = svgNode('svg', {viewBox:'0 0 16 16', 'aria-hidden':'true'});
+        curve.append(svgNode('path', {d:family === 'isogenies' ? 'M9 1.5L7 14.5M13 8a5 4.25 0 1 1-10 0a5 4.25 0 1 1 10 0Z' : 'M14 1C10 11 2 0 2 8S10 5 14 15'}));
+        icon.append(curve);
+      }
       icon.addEventListener('click', () => icon.focus());
       icon.addEventListener('keydown', event => { if (event.key === 'Escape') icon.blur(); });
       nameRow.append(icon);

@@ -6,7 +6,7 @@ ordered profile list is a navigation convention, never a security calibration.
 
 SCHEMES = {
     "dhkem-x25519": {
-        "name": "DHKEM (X25519)", "display_group": None,
+        "name": "DHKEM (X25519)", "display_group": "elliptic-curves",
         "summary": "Recover the shared secret of an RFC 9180 X25519 encapsulation.",
         "construction": "RFC 9180 DHKEM(X25519, HKDF-SHA256), KEM ID 0x0020. Base encapsulation derives a shared key with labeled HKDF from an ephemeral X25519 exchange and its public context.",
         "strengths": ["A precisely specified KEM around the widely used X25519 primitive.", "Compact public keys and encapsulations."],

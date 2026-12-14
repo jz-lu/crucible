@@ -807,6 +807,7 @@ html[data-pending-page=people] .pending-points-help{display:inline-flex}
 }
 
 .kem-table thead th:first-child {
+  padding-inline-start: 14px;
   font-size: 15px;
   border-start-start-radius:6px;
 }
@@ -853,7 +854,7 @@ html[data-pending-page=people] .pending-points-help{display:inline-flex}
 .kem-name-row { position:relative; display:flex; align-items:flex-start; }
 .kem-family {
   position:relative; display:inline-grid; place-items:center;
-  flex:0 0 24px; height:25px; margin-inline-end:9px;
+  flex:0 0 24px; height:25px; margin-inline:-8px 14px;
   color:var(--muted); cursor:help; border-radius:5px;
 }
 .kem-family::before {
@@ -861,6 +862,8 @@ html[data-pending-page=people] .pending-points-help{display:inline-flex}
   width:23px; height:23px; border:1px solid var(--line);
   border-radius:5px; background-color:var(--light);
 }
+.kem-family:is([data-family="isogenies"],[data-family="elliptic-curves"])::before { content:""; }
+.kem-family svg { position:absolute; inset:0; margin:auto; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; }
 .kem-family[data-family="number-theory"]::before { content:"ℤ"; font:15px/1 Georgia,serif; }
 .kem-family[data-family="codes"]::before { content:"01"; font:600 11px/1 ui-monospace,monospace; letter-spacing:-.5px; }
 .kem-family[data-family="lattices"]::before {
@@ -3482,6 +3485,7 @@ a.activity-toggle,a.activity-toggle:hover { text-decoration:none; }
     display: block;
     width: 100%;
   }
+  .kem-family { margin-inline-start:-5px; }
   .kem-table tr {
     padding: 19px;
     border-top: 1px solid var(--line);

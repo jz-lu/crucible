@@ -59,7 +59,7 @@ test('scheme preview keeps unlocked entries together and follows changing availa
     const entry=(id,group,locked,participants)=>({...data.schemes[0],id,name:id,group,locked,participants,admitted:!locked,
       largest_recovery:'Level 8',recovered_by:'prior_solver'});
     data.schemes=[entry('FrodoKEM','lattices',true,35),entry('Zeta','codes',false,3),
-      entry('Beta','number-theory',!reopened,50),entry('Alpha',null,false,3),
+      entry('Beta','number-theory',!reopened,50),entry('Alpha','isogenies',false,3),
       {...entry('Restricted',null,false,99),admitted:false}];
     await route.fulfill({response,json:data});
   });
@@ -67,6 +67,14 @@ test('scheme preview keeps unlocked entries together and follows changing availa
   await page.goto('/preview#challenge');
   await expect(table.locator('.kem-name')).toHaveText(['Alpha','Zeta','Restricted','Beta','FrodoKEM']);
   await expect(table.locator('tbody th')).toHaveCount(0);
+  const phi=table.getByRole('img',{name:'Isogeny-based'});
+  const gaps=await phi.evaluate(el=>{
+    const edge=el.closest('tr').getBoundingClientRect(),box=el.getBoundingClientRect();
+    const path=el.querySelector('path').getBoundingClientRect(),label=el.nextElementSibling.getBoundingClientRect();
+    return [box.left-edge.left-(label.left-box.right),
+      (path.left+path.right-box.left-box.right)/2,(path.top+path.bottom-box.top-box.bottom)/2];
+  });
+  for(const offset of gaps)expect(Math.abs(offset)).toBeLessThanOrEqual(1);
   const icon=table.getByRole('img',{name:'Lattice-based'});
   await icon.focus();
   await expect(icon).toBeFocused();
