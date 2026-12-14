@@ -150,8 +150,9 @@ def test_qfesta_preserves_source_pins_and_adds_a_separate_research_version():
     assert end['encoding']['public_key_bytes'] == record + 8
     assert end['encoding']['ciphertext_bytes'] == 2 * record + 8
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 4)
-    article, prior, third, companion = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions']
+    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 5)
+    article, prior, third, fourth, companion = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions']
+    assert builder.content_hash(fourth) == '763c31460c6e8fb1da025df8f7311f71d8b1b65d4f4acd6102e055f8eb24db15'
     assert builder.content_hash(third) == 'b1398cf856fa4504fd7a147e3027b15552c9efd68399066b0d27cd3e97e934f8'
     assert builder.content_hash(article) == '577ea6598b335e5c0f0408604faf859422eb2a3ff81d8b655ec19523d7ba886b'
     assert builder.content_hash(prior) == '6d827cb8a818467e84fcf4b9dd67b66c63817a6c5eda694488c059615ce5b573'

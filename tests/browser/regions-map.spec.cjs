@@ -257,6 +257,7 @@ for (const width of [1440, 390, 320]) test('QFESTA retains its sources and reada
   const reader=page.locator('[data-nb="full"]');
   await expect(reader.locator('.nb-full-title')).toHaveText('QFESTA Split');
   await expect(reader.locator('#nb-readable-view')).toContainText('How Alice reads the number');
+  await expect(reader.locator('#nb-readable-view')).toContainText('remaining 33 searches');
   await expect(reader.locator('#nb-readable-view')).toContainText('Which points are public?');
   await expect(reader.locator('#nb-readable-view')).toContainText('all four masked points');
   await expect(reader.locator('#nb-readable-view')).toContainText('the ciphertext omits the map');

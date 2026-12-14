@@ -6555,7 +6555,7 @@ const OVERVIEW_EXCHANGES = {
       'Alice undoes her mask and combines the two paths. She reads Bob’s number, checks his ciphertext and derives the same 49-byte key as Bob.'
     ],
     agreement: 'On the intermediate curve, Alice sees a multiple of her saved point. The path lengths tell her which factor to remove to read Bob’s number. If the calculation separates into two curves early, Split continues on both.',
-    failureMeaning: 'An exchange fails if a required sample is missing or the two parties derive different keys.',
+    failureMeaning: 'Failure includes running out of tries, aborting, using a fallback key or deriving different keys in an honest exchange.',
     failureBound: 'Below \\(2^{-128}\\) under the stated sampling and geometric assumptions.',
   },
   'csidh-kem/csidh-action-v1': {
@@ -6575,7 +6575,7 @@ const OVERVIEW_EXCHANGES = {
     levels: 'The matrices grow while the code stays fixed.',
     steps: [
       'Alice publishes measurements of 39 binary matrices. Every column of these matrices is built from the same four hidden columns.',
-      'Bob encodes a random message and masks it with Alice’s public key and his own matrices. His matrices share four hidden rows.',
+      'Bob encodes a random message and masks it with Alice’s public key and his own matrices. Each row of his matrices is a combination of the same four hidden rows.',
       'Alice uses her private key to cancel matching terms in the ciphertext. She corrects the remaining errors and takes the first 32 bytes of Bob’s message as their shared key.'
     ],
     agreement: 'The four column directions and four row directions give at most 16 combinations. The remaining error has rank at most 16, exactly the limit the code can correct.',
@@ -6683,7 +6683,7 @@ const OVERVIEW_ASSUMPTION_USES = {
     },
     security: {
       'joint-curve': 'Bob applies his private moves to Alice’s public curve. Alice reaches the same destination by applying her moves to Bob’s curve. That destination is the only missing input to the key calculation. An observer who finds it can derive the key without reconstructing either route.',
-      'hash-model': 'Alice and Bob hash the shared curve with the two public curves and the setting. A query on that input contains the shared curve itself. Without such a query, a single guess at the key succeeds with probability \\(2^{-256}\\).'
+      'hash-model': 'Alice and Bob hash the shared curve with the two public curves and the setting. A query on that input contains the shared curve itself. In the random-function model, without that query a single guess at the key succeeds with probability \\(2^{-256}\\).'
     },
     correctness: {
       'commuting-actions': 'Each move must implement the intended action. The two actions commute, and both parties must encode the shared curve identically.',
@@ -6691,15 +6691,15 @@ const OVERVIEW_ASSUMPTION_USES = {
     }
   },
   'qfesta-kem/qfesta-split-v1': {
-    content_sha256: '763c31460c6e8fb1da025df8f7311f71d8b1b65d4f4acd6102e055f8eb24db15',
+    content_sha256: 'b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf',
     titles: {'hidden-number': 'Reciprocal masks', 'transcript-hash': 'Key derivation', 'split-quotient': 'Combining curves', 'bounded-sampling': 'Sampling limits'},
     definitions: {
       'hidden-number': 'Each path starts with public points \\(P,Q\\). Bob’s private isogeny \\(\\phi\\) maps them to \\(X=\\phi(P)\\) and \\(Y=\\phi(Q)\\) on another curve while preserving point addition.\n\nBob sends the destination curve with \\(uX,u^{-1}Y\\). He keeps the map and the unmasked images private. The same odd number \\(u\\) masks both pairs. The masks cancel in the Weil pairing.\n\n\\[e(uX,u^{-1}Y)=e(X,Y).\\]\n\nAt full size, recovering \\(u\\) from both masked pairs and Alice’s public key is assumed hard.',
       'transcript-hash': 'The model treats SHAKE256 as a random function. The inputs carry a label that distinguishes key derivation from the other calculations. Each distinct key input gets an independent, uniformly random 49-byte answer. Repeating the input gives the same answer.'
     },
     security: {
-      'hidden-number': 'Bob derives both maps from his message \\(m\\) and Alice’s public key. He sets \\(u=2m+1\\). Knowing the map would give \\(X\\), making the discrete logarithm of \\(uX\\) easy because \\(X\\) has power-of-two order. Alice uses her private key to combine the paths and obtain a multiple of her saved point. She divides out a known factor to recover \\(u\\).',
-      'transcript-hash': 'Bob hashes the message together with Alice’s public key and his ciphertext. The only missing input is the message. A query that produces the key on the correct input therefore contains the message. Without that query, a single guess at the 49-byte key succeeds with probability \\(2^{-392}\\).'
+      'hidden-number': 'Bob derives both maps from his message \\(m\\) and Alice’s public key. He sets \\(u=2m+1\\). Knowing one map would reveal an unmasked image \\(X\\). Bob publishes \\(uX\\), so finding \\(u\\) would then be easy because \\(X\\) has power-of-two order. Alice uses her private key to combine the paths and obtain a multiple of her saved point. She divides out a known factor to recover \\(u\\).',
+      'transcript-hash': 'Bob hashes the message together with Alice’s public key and his ciphertext. The only missing input is the message. A query that produces the key on the correct input therefore contains the message. In the random-function model, without that query a single guess at the 49-byte key succeeds with probability \\(2^{-392}\\).'
     },
     correctness: {
       'split-quotient': 'When the calculation separates into two curves, the code must keep the marks and their relative signs consistent. This has to work even if separation happens before the last step.',
@@ -6707,11 +6707,11 @@ const OVERVIEW_ASSUMPTION_USES = {
         const limit = 'Each search stops after 2,097,152 tries. The failure bound uses a success probability of at least one in 16,384 on each independent try.';
         const scale = profile?.parameters?.scale;
         if (!Number.isInteger(scale) || profileId(profile) !== 'qfesta-t'+scale) return limit;
-        // The published note proves the first 10 and 18 levels respectively.
+        // The original certificates cover the first 10 encryption levels and 18 key-generation levels.
         // The producer's checked integer certificates extend both lists.
         let coverage;
         if ([10,11,12,13,14,15,16,17,18,20,22].includes(scale)) {
-          coverage = 'Exact counts establish this minimum for both key generation and encryption.';
+          coverage = 'Integer counts prove this lower bound for both key generation and encryption.';
         } else if ([24,26,28,30,32,36,40,44,48].includes(scale)) {
           coverage = 'The minimum is proved for key generation and still assumed for encryption.';
         } else {
@@ -7007,8 +7007,8 @@ function renderOverviewStageControl(scheme, entry, contextProfile = null) {
 function renderOverviewIntroduction(scheme) {
   const introductions = {
     "qfesta-kem/qfesta-split-v1": "Bob maps two pairs of public points to new curves using private isogenies. He masks each pair of images with the same number and its inverse. At full size, recovering that number from the masked pairs and Alice’s public key is assumed hard.",
-    "csidh-kem/csidh-action-v1": "Alice’s public key shows where her secret sequence of moves sends one known elliptic curve. CSIDH relies on the difficulty of predicting where those same moves send Bob’s public curve. Bob can compute the result because the moves commute.",
-    "mr39/mr39-ladder-v1": "Low rank lets Alice correct errors even when many bits change. In MR39, every column of her 39 error matrices is a combination of the same four secret vectors. The assumption is that even detecting this shared pattern in the public measurements is hard.",
+    "csidh-kem/csidh-action-v1": "Alice’s public key shows where her secret sequence of moves sends one known elliptic curve. At larger levels, CSIDH relies on the difficulty of predicting where those same moves send Bob’s public curve. Bob can compute the result because the moves commute.",
+    "mr39/mr39-ladder-v1": "Low rank lets Alice correct errors even when many bits change. In MR39, every column of her 39 error matrices is a combination of the same four secret vectors. At larger levels, even detecting this shared pattern in the public measurements is assumed hard.",
     "teaching-dh-kem/7": "Diffie–Hellman uses powers of numbers modulo a prime. Its central assumption is that the public values \\(g^a\\) and \\(g^b\\) leave the shared value \\(g^{ab}\\) hard to find, for the chosen range of secret exponents.",
     "rsa-kem/4": "RSA hides a random number by raising it to a public exponent, modulo the product of two secret primes. Its central assumption is that reversing this operation is hard without the private key; factoring the product is one way to do it.",
     "dhkem-x25519/curve-compressed-v2": "Elliptic-curve Diffie–Hellman uses repeated addition of points on a curve. Its central assumption is that the public points \\(aG\\) and \\(bG\\) leave the shared point \\(abG\\) hard to find without either secret number.",

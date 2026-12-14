@@ -29,7 +29,7 @@ const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', name)
   for (const [id,version,values,first,last] of families) {
     const scheme = {id,version}, release = bindings.releases.find(s=>s.scheme_id===id && s.version===version);
     const note = workspace.notes.find(n=>'curated:'+n.id===release.note.id).revisions.at(-1);
-    assert.equal(release.note.revision,id==='qfesta-kem' ? 4 : 3);
+    assert.equal(release.note.revision,id==='qfesta-kem' ? 5 : 3);
     const guide = api.overviewExchange(scheme);
     assert.equal(guide.steps.length,3);
     assert.equal(api.overviewExchange({id,version:'future'}),null);
@@ -61,7 +61,7 @@ const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', name)
             const profile={profile_id:'qfesta-t'+parameters.scale,parameters};
             const text=api.overviewAssumptionUse(scheme,category,{source},use,profile);
             assert.match(text,/2,097,152 tries.*one in 16,384/);
-            assert.match(text,i<11?/Exact counts.*both/:i<20?/proved for key generation and still assumed for encryption/:/assumption for both/);
+            assert.match(text,i<11?/Integer counts prove this lower bound.*both/:i<20?/proved for key generation and still assumed for encryption/:/assumption for both/);
             assert.equal(api.overviewAssumptionUse(scheme,category,{source},use,{...profile,profile_id:'different'}),text.split('\n\n')[0]);
             assert.equal(api.overviewAssumptionUse(scheme,category,{source:{...source,revision:99}},use,profile),'Current application');
           }
@@ -70,7 +70,10 @@ const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', name)
           const explanation=api.overviewAssumptionDefinition(key,use);
           const application=api.overviewAssumptionUse(scheme,category,{source},use);
           assert.notEqual(explanation,application);
+          if (statementId === 'hash-model' || statementId === 'transcript-hash')
+            assert.match(application,/random-function model/);
           if (statementId === 'hidden-number') {
+            assert.match(application,/unmasked image/);
             assert.match(explanation,/public points[\s\S]*private isogeny/);
             assert.ok(explanation.includes('X=\\phi(P)') && explanation.includes('Y=\\phi(Q)'));
             assert.ok(explanation.includes('uX,u^{-1}Y') && explanation.includes('e(X,Y)'));

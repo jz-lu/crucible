@@ -2048,12 +2048,12 @@
         }
         block.append(top, body);
         // Keep the figure on the reviewed reading revisions only. The fourth
-        // QFESTA reading revises the security text and retains its overview.
+        // Later QFESTA editions retain the illustrated overview.
         if (!reviewOnly && !reviewMode) {
           const placement = {
             'curated:research-mr39': {3: 'resources'},
             'curated:research-csidh-kem': {3: 'overview'},
-            'curated:research-qfesta-i': {3: 'overview', 4: 'overview'}
+            'curated:research-qfesta-i': {3: 'overview', 4: 'overview', 5: 'overview'}
           };
           const context = revision.content.extensions?.scheme_context;
           if (context && placement[note.id]?.[revision.revision] === item.id) {

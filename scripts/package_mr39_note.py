@@ -13,8 +13,8 @@ from crucible import notebook, note_sections
 from scripts.package_scheme_dossiers import preserve_history
 
 
-def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_reading):
-    """Pin the new text while preserving the originals and all formal statements."""
+def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_reading, sampling):
+    """Pin new editions and preserve the full contents of every prior revision."""
     required = {'research-mr39', 'research-csidh-kem', 'research-qfesta-i'}
     if set(inputs) != required:
         raise ValueError('Expected exactly three reading companions')
@@ -22,7 +22,7 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_readin
         note = next(n for n in workspace['notes'] if n['id'] == identifier)
         history = note['revisions']
         qfesta = identifier == 'research-qfesta-i'
-        if not 2 <= len(history) <= (4 if qfesta else 3) or history[1]['revision'] != 2:
+        if not 2 <= len(history) <= (5 if qfesta else 3) or history[1]['revision'] != 2:
             raise ValueError('Missing prior companion or unexpected later revision')
         old = {k: v for k, v in history[1].items() if k not in ('createdAt', 'revision')}
         previous = notebook._hash(old)
@@ -41,7 +41,7 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_readin
         pins = [{'revision': 2, 'content_sha256': previous},
                 {'revision': 3, 'content_sha256': notebook._hash(content)}]
         if qfesta:
-            # Only this reading section changes. The formal record, earlier
+            # Revision 4 only changes the security section. The formal record, earlier
             # explanations and external source citations retain their hashes.
             if (set(qfesta_reading) != {'prior_sha256', 'section'} or
                     qfesta_reading['prior_sha256'] != pins[-1]['content_sha256'] or
@@ -53,6 +53,24 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_readin
             notebook.NoteContent.model_validate(content)
             additions.append({'revision': 4, 'createdAt': 1797212640000, **content})
             pins.append({'revision': 4, 'content_sha256': notebook._hash(content)})
+
+            # Report subsequent certificates in a separate edition. Only the
+            # evidence, A-4 definition and its readable explanation may change.
+            if (set(sampling) != {'prior_sha256', 'correctness_addendum', 'definition',
+                                  'previous_evidence', 'evidence'} or
+                    sampling['prior_sha256'] != pins[-1]['content_sha256'] or
+                    not sampling['previous_evidence'].startswith('The direct integer check establishes') or
+                    content['body'].count(sampling['previous_evidence']) != 1):
+                raise ValueError('Expected the previous QFESTA sampling evidence on revision 4')
+            content = deepcopy(content)
+            section, = (s for s in content['sections'] if s['id'] == 'correctness')
+            statement, = (s for s in content['statements'] if s['id'] == 'bounded-sampling')
+            section['body'] += '\n\n' + sampling['correctness_addendum']
+            statement['definition'] = sampling['definition']
+            content['body'] = content['body'].replace(sampling['previous_evidence'], sampling['evidence'])
+            notebook.NoteContent.model_validate(content)
+            additions.append({'revision': 5, 'createdAt': 1797222360000, **content})
+            pins.append({'revision': 5, 'content_sha256': notebook._hash(content)})
         for new in additions:
             position = new['revision'] - 1
             if len(history) == position:
@@ -122,7 +140,8 @@ def plan(root=ROOT):
         raise ValueError('A different adoption must be reviewed explicitly')
     catalogue = read('web/map/catalogue.json')
     apply_reading_revision(workspace, bindings, catalogue, read('docs/examples/scheme-companions-v3.json'),
-                           read('docs/examples/qfesta-split-reading-v4.json'))
+                           read('docs/examples/qfesta-split-reading-v4.json'),
+                           read('docs/examples/qfesta-split-sampling-v5.json'))
     preserve_history(original, workspace)
     notebook.validate_curated_workspace(workspace)
     note_sections.BindingManifest.model_validate(bindings)
