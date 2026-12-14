@@ -127,7 +127,7 @@ def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate(
 
 
 def test_qfesta_preserves_source_pins_and_adds_a_separate_research_version():
-    from crucible import registry
+    from crucible import qfesta, registry
     builder, catalogue, workspace = map_inputs()
     projected = builder.project(catalogue, workspace)
     entry = next(item for item in projected['schemes'] if item['id'] == 'qfesta-kem')
@@ -141,9 +141,11 @@ def test_qfesta_preserves_source_pins_and_adds_a_separate_research_version():
     exponent = torsion.bit_length() - 1
     record = 2 * ((prime.bit_length() + 7) // 8) + 3 * ((exponent + 7) // 8)
     assert 'parameter_table' not in entry
-    version = registry.CURRENT['qfesta-kem']
+    # The research map is available even in a deployment with a restricted
+    # challenge registry. Compare its source directly with the frozen release.
+    version = qfesta.SCHEME_VERSION
     assert version == 'qfesta-split-v1'
-    profiles = registry.adapter_for('qfesta-kem', version).manifests()
+    profiles = qfesta.manifests()
     assert len(profiles) == 32
     end = profiles[-1]
     assert end['parameters']['field_bits'] == prime.bit_length()

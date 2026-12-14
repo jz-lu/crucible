@@ -31,7 +31,9 @@ def native(worker, monkeypatch):
 
 
 def test_route_and_wire_sizes():
+    assert registry.CURRENT['qfesta-kem'] == qfesta.SCHEME_VERSION == 'qfesta-split-v1'
     assert registry.adapter_for('qfesta-kem') is qfesta
+    assert registry.adapter_for('qfesta-kem', qfesta.SCHEME_VERSION) is qfesta
     assert tuple(row['instance_size'] for row in qfesta.manifests()) == SCALES
     assert scoring.enrolled_release(qfesta.SCHEME_ID, qfesta.SCHEME_VERSION) is None
     assert 'qfesta-kem@qfesta-split-v1' in approved_beta_releases()
