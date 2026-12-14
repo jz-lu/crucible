@@ -7095,19 +7095,24 @@ function redrawResourceCharts(scheme) {
 function observeOverviewCharts(scheme) {
   overviewChartObserver?.disconnect();
   if (typeof window.ResizeObserver !== 'function') return;
-  overviewChartObserver = new window.ResizeObserver(entries => {
+  // Each heading spans the same card as its plots. Observing the plots
+  // themselves also tracks height changes as data arrives, which can cause
+  // a ResizeObserver loop in WebKit. The two size tabs share one heading.
+  const charts = Object.keys(OVERVIEW_CARDS).map(id => $('#overview-chart-' + id));
+  const observer = new window.ResizeObserver(() => {
     const current = selectedScheme();
-    if (state.screen !== 'overview' || current?.id !== scheme.id || String(current.version) !== String(scheme.version)) return;
-    for (const {target} of entries) {
+    if (overviewChartObserver !== observer || state.screen !== 'overview' || current?.id !== scheme.id ||
+        String(current.version) !== String(scheme.version)) return;
+    for (const target of charts) {
       const width = Math.round(target.clientWidth || 0);
-      // Hidden disclosures have no width. Render when they open, and only
-      // redraw for width changes so readout height changes cannot cause a loop.
       if (width > 0 && Math.max(220, width) !== Number(target.dataset.plotWidth)) {
         renderOverviewChart(current, target.id.slice('overview-chart-'.length));
       }
     }
   });
-  for (const id of Object.keys(OVERVIEW_CARDS)) overviewChartObserver.observe($('#overview-chart-' + id));
+  overviewChartObserver = observer;
+  const headings = new Set(charts.map(chart => chart.closest('.overview-card').querySelector('.overview-card-heading')));
+  for (const heading of headings) observer.observe(heading);
 }
 function renderOverviewChart(scheme, cardId) {
   const target = $('#overview-chart-' + cardId);

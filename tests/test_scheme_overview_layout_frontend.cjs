@@ -113,18 +113,26 @@ const evidence = {format:'crucible-note-justifications-v1',scheme_id:scheme.id,v
   graph.dispatchEvent({type:'keydown',key:'Enter'});
   assert.equal(range.value,'0');assert.equal(selected(),'p1');assert.match(app.$('#overview-challenges').href,/profile=p1/);
   const observer=observers.at(-1),resizeReads=app.requests.length;
+  const charts=['security','public','cipher','computation'].map(id=>app.$('#overview-chart-'+id));
+  assert.equal(observer.targets.length,3,'one width observation per card');
+  assert.equal(new Set(observer.targets).size,3);
+  for(const heading of observer.targets)assert(heading.classList.contains('overview-card-heading'));
   for(const width of [340,620]) {
-    for(const target of observer.targets)target.clientWidth=width;
+    for(const target of charts)target.clientWidth=width;
     observer.callback(observer.targets.map(target=>({target})));
-    for(const target of observer.targets)assert.equal(target.querySelector('svg').getAttribute('viewBox'),`0 0 ${width} 240`);
+    for(const target of charts)assert.equal(target.querySelector('svg').getAttribute('viewBox'),`0 0 ${width} 240`);
     assert.equal(selected(),'p1');assert.equal(range.value,'0');assert.equal(app.$('#overview-resources').open,true);
-    const retained=observer.targets.map(target=>target.querySelector('svg'));
+    const retained=charts.map(target=>target.querySelector('svg'));
     observer.callback(observer.targets.map(target=>({target})));
-    assert(observer.targets.every((target,i)=>target.querySelector('svg')===retained[i]),'height-only notifications do not rebuild charts');
+    assert(charts.every((target,i)=>target.querySelector('svg')===retained[i]),'height-only notifications do not rebuild charts');
   }
   assert.equal(app.requests.length,resizeReads,'resizing uses the loaded measurements');
   await app.navigate('#scheme/named-fixture/2');
   assert.equal(observer.disconnected,true);
+  const fresh=app.$('#overview-chart-security'),freshGraph=fresh.querySelector('svg');
+  fresh.clientWidth=777;
+  observer.callback(observer.targets.map(target=>({target})));
+  assert.equal(fresh.querySelector('svg'),freshGraph,'a stale observation cannot redraw a different release');
   assert.equal(app.$('#overview-resources').open,true);
   assert.match(app.$('#overview-stage-help').textContent,/named parameter set/);
   range.value='1';range.dispatchEvent({type:'input'});

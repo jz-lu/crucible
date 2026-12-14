@@ -64,10 +64,17 @@ async function publishOwnNote(page, note, actor) {
 // Explicit browser preference for cold/paginated fallback tests only. Call
 // before navigation; ordinary tests retain the real enabled warmup behavior.
 async function useDataSaver(page) {
-  await page.addInitScript(() => {
+  const engine = page.context().browser().browserType().name();
+  await page.addInitScript(browserName => {
+    // WebKit lacks the connection API. Give only explicit data-saver
+    // fixtures the same opt-out, retaining the native Chromium assertion.
+    if (browserName === 'webkit' && !navigator.connection) {
+      Object.defineProperty(navigator, 'connection', {configurable: true, value: {saveData: true}});
+      return;
+    }
     if (!navigator.connection) throw new Error('Chromium connection preference unavailable.');
     Object.defineProperty(navigator.connection, 'saveData', {configurable: true, value: true});
-  });
+  }, engine);
 }
 
 function gate() {
