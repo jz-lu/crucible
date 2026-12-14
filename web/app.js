@@ -2582,8 +2582,12 @@ function liveGuideNoteView(guide) {
   if (!guide.note) {
     const proposalPage = guide.kind === 'scheme' && !guide.noteId && window.location.hash.split('?')[0] === '#propose';
     const proposalEditor = guideControl('#proposal-write-note');
+    // Keep a press on the guide button in place while the notebook loads.
+    // The placeholder supplies geometry only. The action uses the composer route.
+    const newNote = guideControl('[data-nb="new"]') || (guide.kind === 'note' && !guide.noteId &&
+      guideControl('#notebook-workspace [data-guide-placeholder="new-note"]'));
     return {step:1, title:guide.kind === 'scheme' ? 'Write your proposal note.' : guide.kind === 'bounty' ? 'Write your evidence note.' : 'Write your note.', copy:'Your draft stays private until you request publication.',
-      target:proposalEditor || guideControl('[data-nb="new"]') || guideControl('a[href="#notebook?compose=proposal"]'), action:guide.noteId ? 'Open your saved note' : 'Open the editor',
+      target:proposalEditor || newNote || guideControl('a[href="#notebook?compose=proposal"]'), action:guide.noteId ? 'Open your saved note' : 'Open the editor',
       disabled:proposalPage && (!proposalEditor || proposalEditor.disabled), run:() => {
         if (guide.noteId) navigateTop('#notebook?' + new URLSearchParams({note:guide.noteId}));
         // A cold proposal page still owns this action. Wait for its real
