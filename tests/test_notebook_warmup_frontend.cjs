@@ -181,6 +181,33 @@ const lists=app=>app.requests.filter(row=>row.url.startsWith('/api/notebook/note
   assert.ok(lists(app).every(row=>listQuery(row.url).get('limit')==='25'));
   assert.equal(app.requests.some(row=>row.url.startsWith('/api/notebook/notes/')),false);
  });
+ await test('a refreshed server cursor keeps focus on unchanged titles and drives the next page',async()=>{
+  const returning=deferred(),first=indexRow('same');let reads=0;
+  const app=await boot({respond:url=>{
+   if(!url.startsWith('/api/notebook/notes?'))return;
+   if(listQuery(url).has('after'))return {notes:[indexRow('next',{content:content('Next result')})],next_after:null};
+   return ++reads===1?{notes:[first],next_after:'snapshot-1'}:returning.promise;
+  }});
+  app.controller.hide();const refresh=app.show();await flush();
+  const title=app.q('list').querySelector('.nb-title');title.focus();
+  assert.ok(app.document.activeElement===title);
+  returning.resolve({notes:[first],next_after:'snapshot-2'});await refresh;
+  assert.ok(app.document.activeElement===title,'A new cursor alone must not replace the focused link');
+  assert.ok(app.q('list').querySelector('.nb-title')===title);
+  app.q('more').click();await flush();
+  assert.equal(listQuery(lists(app).at(-1).url).get('after'),'snapshot-2');
+  assert.match(app.q('list').textContent,/Next result/);
+  assert.equal(app.q('more').disabled,true);
+ });
+ await test('a refreshed note list repaints changes even when another page is still available',async()=>{
+  let reads=0;
+  const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?
+   {notes:[indexRow('same',{content:content(++reads===1?'Earlier title':'Revised title')})],next_after:'cursor-'+reads}:undefined});
+  assert.match(app.q('list').textContent,/Earlier title/);
+  app.controller.hide();await app.show();
+  assert.match(app.q('list').textContent,/Revised title/);
+  assert.doesNotMatch(app.q('list').textContent,/Earlier title/);
+ });
  await test('paging restores a usable control after a short last page but not after account or session changes',async()=>{
   for(const changed of [null,'account','session']){
    let credential='one';const late=deferred();const app=await boot({session:()=>credential,respond:url=>url.startsWith('/api/notebook/notes?')?

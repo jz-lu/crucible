@@ -1313,7 +1313,9 @@
         listPublicationPolicy = result.capabilities?.publication_policy || null;
         setBulkPublicationAvailable(result.capabilities?.has_publishable_notes === true);
         notes = result.notes; nextAfter = result.next_after || null; listLoaded = true;
-        const signature = JSON.stringify(result);
+        // A refreshed cursor can identify the same visible page. Keep the
+        // latest cursor for Next without replacing the link under the keyboard.
+        const signature = JSON.stringify({...result, next_after: Boolean(nextAfter)});
         if (listStamp?.key !== key || listStamp.signature !== signature || listStamp.child !== q('list').firstChild) {
           updateList(renderList); listStamp = {key, signature, generation: readEpoch, child: q('list').firstChild};
         } else watchPublications(notes.map(note => ({note, revision:selectedRevision(note)})), listPublicationPolicy);

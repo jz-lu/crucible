@@ -369,6 +369,40 @@ test('challenge status starts beside its held description and uses a small respo
   expect(reads).toBe(2);
 });
 
+test('a fresh next-page cursor leaves the focused mobile note link usable', async ({page}) => {
+  await page.setViewportSize({width:390, height:844});
+  await useDataSaver(page);
+  await signIn(page, 'pagingserver');
+  const list = page.locator('#nb-note-list');
+  const title = list.locator('.nb-title').filter({hasText:'Private paging fixture'}).first();
+  await expect(title).toBeVisible();
+  const name = await title.innerText();
+  await title.click();
+  await expect(page.locator('.nb-full-title')).toHaveText(name);
+  const returning = await holdResponse(page, url => url.pathname === '/api/notebook/notes' &&
+    url.searchParams.get('limit') === '25' && !url.searchParams.has('after'));
+  let started = false;
+  try {
+    await page.getByRole('button', {name:'← Notes', exact:true}).click();
+    const response = await returning.arrived;
+    started = true;
+    expect((await response.json()).next_after).toBeTruthy();
+    await expect(list).toHaveAttribute('aria-busy', 'true');
+    await title.focus();
+    returning.release();
+    await returning.delivered;
+    await expect(list).not.toHaveAttribute('aria-busy', 'true');
+    await expect(title).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.nb-full-title')).toBeFocused();
+    await expect(page.locator('.nb-full-title')).toHaveText(name);
+  } finally {
+    returning.release();
+    if (started) await returning.delivered;
+    await returning.remove();
+  }
+});
+
 test('mobile note navigation fits the viewport and moves keyboard focus into the warm reader', async ({page}) => {
   await page.setViewportSize({width: 390, height: 844});
   await signIn(page); await notebookReady(page);
