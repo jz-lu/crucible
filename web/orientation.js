@@ -25,7 +25,7 @@
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'), path = document.createElementNS('http://www.w3.org/2000/svg','path');
     svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('data-icon',kind); svg.setAttribute('class','orientation-feature-icon'); svg.setAttribute('aria-hidden','true'); path.setAttribute('d',paths[kind] || paths.schemes); svg.append(path); return svg;
   }
-  function create({launcher,context,navigate,steps,presentation,overview,journey,pageKey = route => route,syncRoute,actions = {},isHome = () => false,allowedRoute = route => routes.has(route),getStarted,onStart = () => {},onStop = () => {}}) {
+  function create({launcher,context,navigate,steps,presentation,overview,journey,pageKey = route => route,syncRoute,flushRoute,actions = {},isHome = () => false,allowedRoute = route => routes.has(route),getStarted,onStart = () => {},onStop = () => {}}) {
     let active = false, minimized = false, identity = null, itinerary = [], index = 0, expectedRoute = null;
     let dialog, card, overlay, progress, sectionMenu, sectionSelect, title, body, back, next, hide, close, begin, points;
     let journeySections = null, journeyJump = null, journeyProgress = null;
@@ -144,8 +144,13 @@
       }
       sectionSelect.value = ''; sectionMenu.hidden = false;
     }
+    function beforeStepChange() {
+      if (!active || context() !== identity) return checkContext();
+      flushRoute?.();
+      return checkContext();
+    }
     function jumpToSection() {
-      if (!checkContext()) return;
+      if (!beforeStepChange()) return;
       const selection = sectionSelect.value;
       if (!selection) return;
       const plan = followingJourney && journeyJump ? journeyJump(selection,itinerary) : {steps:itinerary,index:Number(selection)};
@@ -356,6 +361,7 @@
     function setMinimized(value) {
       if (!active || context() !== identity) return false;
       if (!value && Array.from(document.querySelectorAll('dialog')).some(element => element !== dialog && element.open)) return false;
+      if (value && !beforeStepChange()) return false;
       minimized = value;
       hide.textContent = minimized ? 'Continue guide' : 'Hide guide';
       hide.setAttribute('aria-label',hide.textContent); card.classList.toggle('is-minimized',minimized);
@@ -399,6 +405,7 @@
     function start(asJourney = false) {
       if (active) return minimized ? setMinimized(false) : false;
       if (Array.from(document.querySelectorAll('dialog')).some(element => element.open)) return false;
+      flushRoute?.();
       const plan = asJourney ? journey?.() : null;
       const currentIdentity = context(), showDirectory = !asJourney && Boolean(overview && isHome()), proposed = asJourney ? plan?.steps : showDirectory ? [] : steps();
       if (typeof currentIdentity !== 'string' || !currentIdentity || !presentation || (showDirectory ? !validFeatures() : !validSteps(proposed))) return false;
@@ -425,9 +432,9 @@
       for (const button of [back,next,hide,close,begin,points]) button.type = 'button';
       begin.addEventListener('click',() => { if (!checkContext() || !getStarted) return; stop(false,'action'); getStarted(); });
       points.addEventListener('click',() => { if (!checkContext() || !actions.points) return; stop(false,'action'); actions.points(); });
-      back.addEventListener('click',() => { if (checkContext() && index > 0) showStep(index-1); });
+      back.addEventListener('click',() => { if (beforeStepChange() && index > 0) showStep(index-1); });
       next.addEventListener('click',event => {
-        event.stopPropagation(); if (!checkContext() || next.disabled) return;
+        event.stopPropagation(); if (!beforeStepChange() || next.disabled) return;
         const step = itinerary[index];
         if (followingJourney && step.ready && !step.ready()) {
           const action = waitingAction(step);

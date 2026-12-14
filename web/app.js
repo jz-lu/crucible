@@ -6823,19 +6823,30 @@ function overviewExchange(scheme) {
 }
 let overviewSelectionUnsubscribe = null;
 let overviewChartObserver = null;
-let overviewRouteTimer = null;
+let pendingOverviewRoute = null;
 let overviewLastWrite = 0;
+function clearPendingOverviewRoute() {
+  if (pendingOverviewRoute) window.clearTimeout(pendingOverviewRoute.timer);
+  pendingOverviewRoute = null;
+}
+function flushOverviewRoute() {
+  // A guide action can move to another page before the level change has
+  // reached the address bar. Run the same guarded write before it reads it.
+  if (!pendingOverviewRoute) return;
+  const {commit} = pendingOverviewRoute;
+  clearPendingOverviewRoute();
+  commit();
+}
 function saveOverviewLevel(scheme, profile) {
   // Keep plots and links synchronous. A held arrow key can send a burst of
   // changes. Save the first, then the last after the repeat stops. Leave
   // room for other navigations under browser history write rate limits.
-  const pending = overviewRouteTimer !== null;
-  if (pending) window.clearTimeout(overviewRouteTimer);
-  overviewRouteTimer = null;
+  const pending = pendingOverviewRoute !== null;
+  clearPendingOverviewRoute();
   const previous = window.location.hash, next = overviewRoute(scheme, profile);
   if (previous === next) return;
   const commit = () => {
-    overviewRouteTimer = null;
+    pendingOverviewRoute = null;
     const slider = $('#overview-stage-slider');
     if (documentRetired || state.screen !== 'overview' || window.location.hash !== previous ||
         slider.dataset.release !== releaseKey(scheme.id, scheme.version) ||
@@ -6844,12 +6855,11 @@ function saveOverviewLevel(scheme, profile) {
     overviewLastWrite = Date.now();
   };
   const remaining = 500 - (Date.now() - overviewLastWrite);
-  if (pending || remaining > 0) overviewRouteTimer = window.setTimeout(commit, Math.max(200, remaining));
+  if (pending || remaining > 0) pendingOverviewRoute = {commit, timer:window.setTimeout(commit, Math.max(200, remaining))};
   else commit();
 }
 function clearOverviewCharts() {
-  if (overviewRouteTimer !== null) window.clearTimeout(overviewRouteTimer);
-  overviewRouteTimer = null;
+  clearPendingOverviewRoute();
   overviewSelectionUnsubscribe?.(); overviewSelectionUnsubscribe = null;
   overviewChartObserver?.disconnect(); overviewChartObserver = null;
   $('#overview-security-chart').replaceChildren();
@@ -11042,6 +11052,7 @@ newcomerOrientation = window.CrucibleOrientation?.create({
   journey:gettingStartedSteps,
   pageKey:orientationPageKey,
   syncRoute:orientationSyncRoute,
+  flushRoute:flushOverviewRoute,
   overview:() => [
     {route:'#propose',icon:'proposal',title:'Propose a scheme',body:'Bring a construction. We’ll guide your submission.',action:'propose',featured:true},
     {route:'#challenge',icon:'schemes',title:'Schemes',body:'Explore cryptographic constructions.'},
