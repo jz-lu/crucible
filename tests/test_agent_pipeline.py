@@ -293,6 +293,15 @@ def test_agent_contract_tracks_opt_in_notebook_and_scoped_publication_authority(
     assert "effectful proposals still need their separate reviews" in rule["instruction"]
 
 
+def test_pinned_proposal_advice_matches_the_current_agent_guide():
+    from crucible import agent_guidance, display_notes
+
+    guide = (ROOT / agent_guidance.RESOURCES["proposal-guide.txt"][0]).read_text()
+    binding = display_notes.proposal_guide()
+    assert display_notes.document(binding)["content"]["body"] == guide
+    assert display_notes.evidence(binding)["evidence"]["text"] == guide
+
+
 def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     from crucible import agent_guidance, scoring
     from crucible.scoring_awards import ADMISSION_POLICY_ID, ADMISSION_POINTS, ACTIVE_WEEK_POINTS

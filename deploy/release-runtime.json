@@ -1991,7 +1991,7 @@
     "crucible/data/display_evidence/cee95ffd147bc3d8f0d77eb702b3c29f8ff769761190b833f0570d27d1172881.json": "cee95ffd147bc3d8f0d77eb702b3c29f8ff769761190b833f0570d27d1172881",
     "crucible/data/display_evidence/d0364d85345564636ec8b762988d6ec094f35bbf0c2c46b0828451b60157b2d2.json": "d0364d85345564636ec8b762988d6ec094f35bbf0c2c46b0828451b60157b2d2",
     "crucible/data/display_evidence/d90d2f680d88f5e6a1a8c888d2d9bd63911a902ac087bb62982114248bd4d0d4.json": "d90d2f680d88f5e6a1a8c888d2d9bd63911a902ac087bb62982114248bd4d0d4",
-    "crucible/data/display_note_bindings.json": "0e8b4b3bd746abfc7cb7808e2c797609cb98a1f49fdb49ef4bd0ba2616364d08",
+    "crucible/data/display_note_bindings.json": "02309df6416b1eb17b12547cd7f97cdcbe4ba9e218f2bef6107646e2790d1321",
     "crucible/data/mr39_specification.json": "5213ea54b0587a4651d4f19af02c2f58b4ac772421c706ba4c8a8839c8698172",
     "crucible/data/ntru_natural_profiles.json": "ed3a6f2179591ea6049a6bd1b33bceeec0f179c61ebe0e53c2e55649e27baf97",
     "crucible/data/platform_builds/d4659a4c1f440d570970e7f5670ace5b69aef72136763670ab405c6fb7915118.json": "d4659a4c1f440d570970e7f5670ace5b69aef72136763670ab405c6fb7915118",
@@ -2300,14 +2300,14 @@
     "web/bootstrap.js": "9b3cb16a917b9650d52b2387206ac49f0c4bd4b64d5ff61a5b200a8dace6e6e2",
     "web/index.html": "355f20d861b2e0cec95dfe3d266bc28b6dbc234034532701dd302fab2bba2b50",
     "web/map/app.js": "fbeba05eed16cfd0eea2551d9d1d3cf2696421256272a8ceb724b7f9e88f5a83",
-    "web/map/catalogue.js": "548ef4a68d14e0bb98f11159de685f46c34e5ba214fe681b4e521dda40a09d86",
+    "web/map/catalogue.js": "7a082de40273cc8420318401c3698daf5635dbac897f922fc7cda9e97a5ac095",
     "web/map/catalogue.json": "f8f70849c390e508dabd57f2f8a756e6a2ab65c3f5229313e33810b8b8b81787",
     "web/map/index.html": "af837f52ad283ae72bc9ebd78d2e220c65d1fac33b6b42cc58377bd3d211fb50",
     "web/map/map-views.js": "f49f9c3b6673cdcd8f051e54e59b6b65d245552164fd34af90858671e3b1f3e7",
-    "web/map/notes-data.js": "814902f3cd934ce8eadfcbf0ff072efb33d15bf7b831d16a160fa5422a4ff89f",
+    "web/map/notes-data.js": "baff18efeca4ffaee14ce28301154f607e6ef193e69daf058e9713226dd73346",
     "web/map/notes.html": "75270af5c216f709eda3107fbf111eba0806975c5135c96556624fbc64615db8",
     "web/map/notes.js": "270ad7270621d86a84a621b9277832af433d80ceef1bcf748c8ced8be68e1e3b",
-    "web/map/notes.json": "ee1abd8c4e8992a3e41788142df55aef1c9d24477b176a516b9ac5b5741d840e",
+    "web/map/notes.json": "172184be2a1f0ddbeead35b87d6b9d402da18a1b3ceb193c2e498cc8f98e23d8",
     "web/map/styles.css": "774031afc089372b10491596af9d5d7f33506757a19c2af3b56073117267e9e2",
     "web/math.js": "d2150cf7b1e67293ee3ad35ee832a159fd987c2ffb19d9de447207b3556f79eb",
     "web/notebook/bounties-api.js": "1edce4b5fe6cb7e9c9ca6024513543d1db1a314540ed064512a87a1947113721",
@@ -2361,7 +2361,8 @@
     "scripts/qfesta/worker.c": "5b8f7282fa31ecae50ec380f955002e59561d1103e89615584de097a574009cc",
     "docs/operating-budget.txt": "8c9ae95df7284163650025d757560f76765b36e04a05bc9232a7e06de937e443",
     "docs/scoring-v16.txt": "990d9fc073b1b08e18e8290cda0fdcb256719395a75d03e39252380d37a8e740",
-    "web/map/NOTE-FORMAT.txt": "96653814872413575dad7a4b385391132f765964e23bad084ff57e3cf88e7ff4"
+    "web/map/NOTE-FORMAT.txt": "96653814872413575dad7a4b385391132f765964e23bad084ff57e3cf88e7ff4",
+    "crucible/data/display_evidence/e36d09df021448b848258df596113ab2063b678a0fdad286e4e62ebf0eea3b89.json": "e36d09df021448b848258df596113ab2063b678a0fdad286e4e62ebf0eea3b89"
   },
   "csidh_native_addition": {
     "archive": {
