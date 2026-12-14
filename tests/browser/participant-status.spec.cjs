@@ -1,4 +1,4 @@
-const {test,expect,signIn}=require('./helpers.cjs');
+const {test,expect,openReview, signIn}=require('./helpers.cjs');
 const {randomUUID}=require('node:crypto');
 
 for(const width of [1440,390,320])test('a legacy unfinished registration is hidden and can be deliberately deleted at '+width+'px',async({page},info)=>{
@@ -196,7 +196,8 @@ The literal input <img src=x onerror=alert(1)> and [unsafe link](javascript:aler
   await expect(reviewerPanel.locator('.bty-progress-item').last()).toContainText('Not accepted');
   await expect(reviewerPanel.locator('.bty-progress-item').first()).toContainText('Awaiting review');
   await expect(reviewerPanel.locator('.bty-progress-item').last().locator('form')).toHaveCount(0);
-  await expect(reviewerPanel.locator('.bty-progress-item').first().getByLabel('Reason and evidence',{exact:true})).toBeVisible();
+  await openReview(page);
+  await expect(reviewerPanel.locator('.review-pane').getByLabel('Reason and evidence',{exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath('reviewer-resubmission-'+width+'.png'),fullPage:true});
   await as('bob');
   const other=await page.evaluate(id=>api('/api/bounties/'+id),id);

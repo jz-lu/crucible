@@ -459,7 +459,10 @@ def test_manual_approval_records_exact_revision_artifact_checks_and_evidence_wit
     before = TestClient(app).get("/api/schemes").json()["schemes"]
     record = submit(alice)
     queue = reviewer.client.get("/api/protocol/review-queue").json()
-    assert queue["proposals"] == [{**record, "can_retract": False, "author": alice.user}]
+    from crucible.proposal_notes import content_from_spec
+    source = {**record["source_note"], "title": content_from_spec(record["specification"])["title"],
+              "submitted_at": record["created_at"]}
+    assert queue["proposals"] == [{**record, "source_note": source, "can_retract": False, "author": alice.user}]
     assert queue["next_after"] is None
     assert reviewer.client.get(f'{SUBMIT}/{record["id"]}').status_code == 200
     body = review_body(record)
@@ -476,9 +479,9 @@ def test_manual_approval_records_exact_revision_artifact_checks_and_evidence_wit
     assert audit["implementation_sha256"] == record["specification"]["implementation"]["sha256"]
     assert audit["reviewer"] == reviewer.user and audit["created_at"] == clock[0]
     assert audit["checks"] == body["checks"] and audit["notes"] == body["notes"] and audit["evidence"] == body["evidence"]
-    assert "Manual reviewer assessment" in audit["scope"] and "does not activate" in audit["scope"]
+    assert "Approval permits integration review" in audit["scope"] and "does not activate" in audit["scope"]
     detail = alice.client.get(f'{SUBMIT}/{record["id"]}').json()
-    assert detail["reviews"] == [audit]
+    assert detail["reviews"] == [{k: v for k, v in audit.items() if k != "reviewer"}]
     assert detail["revisions"][0]["specification"] == record["specification"]
     assert reviewer.client.get("/api/protocol/review-queue").json()["proposals"] == []
     assert TestClient(app).get("/api/schemes").json()["schemes"] == before
@@ -604,7 +607,7 @@ def test_changes_requested_are_private_visible_to_author_and_new_revision_is_sub
     assert latest["content_sha256"] != record["content_sha256"]
     history = alice.client.get(path).json()
     assert [row["revision"] for row in history["revisions"]] == [2, 1]
-    assert history["reviews"] == [changed["review"]]
+    assert history["reviews"] == [{k: v for k, v in changed["review"].items() if k != "reviewer"}]
     assert history["revisions"][1]["specification"] == record["specification"]
     assert count(app, ProtocolProposalRevision) == 2
 
@@ -923,3 +926,52 @@ def test_scheme_rejection_flag_is_private_exact_and_not_an_approval_action(revie
     with app.state.db.transaction() as session:
         flags=list(session.scalars(select(AccountModerationEvent)))
         assert len(flags)==1 and flags[0].user_id==owner.user['id']
+
+
+def test_declining_a_scheme_is_a_review_of_one_published_revision(review_system):
+    _, _, _, author, reviewer, member = review_system
+    record = submit(author)
+    note = '/api/notebook/notes/' + record["source_note"]["id"]
+    path = f'{SUBMIT}/{record["id"]}'
+    payload = review_body(record, decision="declined", notes="The proposed feature duplicates an existing scheme.",
+                          public_feedback=True)
+    payload.pop("evidence")
+    payload["checks"] = {name: False for name in payload["checks"]}
+    assert reviewer.post(path + '/reviews', {**payload, "start_implementation": True}).status_code == 422
+    result = reviewer.post(path + '/reviews', payload)
+    assert result.status_code == 200, result.text
+    assert result.json()["proposal"]["status"] == "declined"
+    assert "implementation" not in result.json()["proposal"]
+    assert reviewer.post(path + '/reviews', payload).json()["review"]["id"] == result.json()["review"]["id"]
+    assert reviewer.post(path + '/reviews', {**payload, "public_feedback": False}).status_code == 409
+    assert reviewer.client.get('/api/protocol/review-queue').json()["proposals"] == []
+    assert member.client.get(path).status_code == 404
+    assert "reviewer" not in author.client.get(path).json()["reviews"][0]
+    public = member.client.get(note).json()['note']
+    assert not public["can_read_reviews"]
+    revision = public["revisions"][0]
+    assert revision["publication_status"] == "approved"
+    assert "decision_source" not in revision["publication"]
+    request, = revision["requests"]
+    assert request["status"] == "declined" and request["can_read_review"] is False
+    assert request["published_review"] == {"text": payload["notes"], "created_at": result.json()["review"]["created_at"]}
+    assert not set(request) & {"reviewer", "reviewer_id", "checks", "url", "evidence", "flag_author"}
+    assert reviewer.post(path + '/reviews', review_body(record)).status_code == 409
+
+
+def test_private_and_new_scheme_reviews_never_mix_across_revisions(review_system):
+    _, _, _, author, reviewer, member = review_system
+    record = submit(author)
+    first = review(reviewer, record, decision="changes_requested", notes="Older private rationale")
+    note = '/api/notebook/notes/' + record["source_note"]["id"]
+    assert "Older private rationale" not in member.client.get(note).text
+    updated = revise_proposal(author, record, revision_body(record)["specification"]).json()["proposal"]
+    review(reviewer, updated, decision="changes_requested", public_feedback=True,
+           notes="Explain the updated parameter choices.", evidence="Private reproduction notes")
+    old = member.client.get(note, params={"revision": 1}).json()["note"]["revisions"][0]
+    assert old["requests"][0].get("published_review") is None
+    new = member.client.get(note, params={"revision": 2})
+    assert "Explain the updated parameter choices." in new.text
+    assert "Older private rationale" not in new.text and "Private reproduction notes" not in new.text
+    assert first["review"]["id"] not in new.text
+    assert "Explain the updated parameter choices." not in member.client.get("/api/notebook/notes").text

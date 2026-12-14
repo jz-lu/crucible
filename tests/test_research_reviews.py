@@ -80,7 +80,8 @@ def test_general_proposal_keeps_exact_note_and_private_review_access(system):
     assert reviewer.client.get(path).status_code==200
     assert other.client.get(path).status_code==404
     queued=reviewer.client.get('/api/notebook/research-requests?review=true').json()['requests']
-    assert any(row['id']==record['id'] for row in queued)
+    published = next(row for row in queued if row['id'] == record['id'])
+    assert published['author']['handle'] and published['primary_source']['revision'] == note['revision']
     labelled=owner.client.get('/api/notebook/notes/'+note['id']).json()['note']
     assert any(row['kind']=='general_proposal' for row in labelled['revisions'][0]['requests'])
 
@@ -472,3 +473,44 @@ def test_proposal_rejection_flags_author_only_when_selected_and_replays_once(sys
     with app.state.db.transaction() as session:
         flags=list(session.scalars(select(AccountModerationEvent)))
         assert len(flags)==1 and flags[0].user_id==owner.identifier
+
+
+def test_only_explicit_new_proposal_feedback_is_visible_to_members(system):
+    from test_note_author_withdrawal import withdraw
+    _, owner, reviewer, member, _ = system
+    note = create(owner, content(extensions={'note_type':'proposal', 'proposal_kind':'general_proposal'}))
+    record = submit(owner, note, purpose='general_proposal', title=note['revisions'][0]['content']['title'])
+    path = '/api/notebook/research-requests/' + record['id']
+    feedback = 'Please specify whether all dates use local time.'
+    body = decision(record, outcome='changes_requested', public_feedback=True, findings=feedback,
+                    limitations='Internal verification notes')
+    saved = reviewer.post(path + '/assessments', body)
+    assert saved.status_code == 200, saved.text
+    assert reviewer.post(path + '/assessments', {**body, 'public_feedback':False}).status_code == 409
+    assert member.client.get(path).status_code == 404
+    assert 'reviewer' not in owner.client.get(path).json()['request']['assessment']
+    link = '/api/notebook/notes/' + note['id']
+    public = member.client.get(link)
+    request, = public.json()['note']['revisions'][0]['requests']
+    assert request['published_review'] == {'text':feedback, 'created_at':saved.json()['request']['assessment']['created_at']}
+    assert not request['can_read_review']
+    assert 'Internal verification notes' not in public.text
+    assert 'reviewer' not in request and 'checks' not in request and 'url' not in request
+    assert withdraw(owner, note).status_code == 200
+    archived = member.client.get(link)
+    assert archived.status_code == 200 and feedback not in archived.text
+
+
+def test_no_public_feedback_for_source_checks_or_legacy_reviews(system):
+    _, owner, reviewer, member, _ = system
+    note = create(owner)
+    record = submit(owner, note)
+    path = '/api/notebook/research-requests/' + record['id'] + '/assessments'
+    assert reviewer.post(path, decision(record, public_feedback=True)).status_code == 422
+    legacy = create(owner, content(extensions={'note_type':'proposal','proposal_kind':'general_proposal'}))
+    record = submit(owner, legacy, purpose='general_proposal', title=legacy['revisions'][0]['content']['title'])
+    path = '/api/notebook/research-requests/' + record['id'] + '/assessments'
+    assert reviewer.post(path, decision(record, findings='Legacy private assessment')).status_code == 200
+    public = member.client.get('/api/notebook/notes/' + legacy['id'])
+    assert public.status_code == 200 and 'Legacy private assessment' not in public.text
+    assert 'published_review' not in public.json()['note']['revisions'][0]['requests'][0]

@@ -302,9 +302,11 @@ The first publication submission fixes Note/Proposal type and proposal purpose.
 General proposals have one active submitted revision per authored note; a new
 submission supersedes its earlier pending case, while saving alone does not.
 Acceptance freezes the exact reviewed target. Use a new linked proposal for
-further changes. Public history contains only published revisions, never private
-drafts or private review feedback. Ordinary publication decisions remain private
-to the author/reviewers; proposal status does not expose internal flags.
+further changes. On a published proposal revision, readers may see
+published_review with text and created_at for a new independent review.
+The author and reviewers keep access to publication screening and the earlier
+private feedback. Internal flags and reviewer identities stay out of public
+history. Bounty and other research feedback keep their existing permissions.
 
 For bounded progress checks, publication-status accepts 1–25 distinct repeated
 publication_id query parameters from owned publication receipts. It returns exact
@@ -650,7 +652,12 @@ revision. Do not replace an authored explanation with generated prose.
   python3 crucible_cli.py proposal list --json
   python3 crucible_cli.py proposal show PROPOSAL_ID --json
 
-show returns the owner's private feedback and frozen history.
+show returns feedback and frozen history to the proposal owner. A published
+source note can also show an anonymous decision and comments to its readers
+when the reviewer submitted them with the public feedback notice. The detailed
+checks and evidence remain restricted. On changes_requested, address the
+feedback, publish the revision and submit it again. A declined decision closes
+that submission.
 list also retains retracted, review_available and any implementation progress.
 Retraction takes precedence over the historical review status: approved plus
 retracted=true is not an actionable approval. awaiting_implementation,

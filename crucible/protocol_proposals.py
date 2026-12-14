@@ -111,14 +111,16 @@ class ReviewInput(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
     expected_revision: int = Field(ge=1, le=2147483647, strict=True)
     content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    decision: Literal["approved", "changes_requested"]
+    decision: Literal["approved", "changes_requested", "declined"]
     implementation_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     checks: ReviewChecks
     notes: str = Field(min_length=1, max_length=10000)
-    evidence: str = Field(min_length=1, max_length=10000)
+    evidence: str = Field(default="", max_length=10000)
     idempotency_key: UUID
     start_implementation: bool = Field(default=False, strict=True)
     flag_author: bool = Field(default=False, strict=True)
+    # Only clients that showed the new visibility notice opt into sharing.
+    public_feedback: bool = Field(default=False, strict=True)
 
     @field_validator("notes", "evidence")
     @classmethod
@@ -173,7 +175,7 @@ def _validation():
     return {"status": "format-valid", "scope": VALIDATION_SCOPE}
 
 
-def _proposal_data(record, session=None, user=None):
+def _proposal_data(record, session=None, user=None, *, review_queue=False):
     from . import proposal_implementation
     withdrawal = proposal_retractions.get(session, proposal_retractions.SCHEME, record.id) if session is not None else None
     state = proposal_retractions.detail(session, withdrawal, user) if user is not None else {
@@ -185,7 +187,7 @@ def _proposal_data(record, session=None, user=None):
             "content_sha256": record.content_sha256, "specification": record.specification,
             **state, "can_retract": bool(user and user.id == record.author_id and withdrawal is None),
             **({"implementation": implementation} if implementation is not None else {}),
-            "source_note": proposal_notes.source_record(session, record.id, record.revision) if session is not None else None}
+            "source_note": proposal_notes.source_record(session, record.id, record.revision, review_queue=review_queue) if session is not None else None}
 
 
 def is_reviewer(settings, user):
@@ -196,16 +198,16 @@ def can_self_review(settings, user):
     return bool(not settings.production and settings.allow_self_review and is_reviewer(settings, user))
 
 
-def _review_data(session, record):
-    reviewer = session.get(User, record.reviewer_id)
+def _review_data(session, record, *, identify=True):
+    reviewer = session.get(User, record.reviewer_id) if identify else None
     return {"id": record.id, "revision": record.revision, "created_at": record.created_at,
-            "reviewer": {"id": reviewer.id, "handle": display_handle(reviewer.handle)},
+            **({"reviewer": {"id": reviewer.id, "handle": display_handle(reviewer.handle)}} if reviewer else {}),
             "decision": record.decision, "content_sha256": record.content_sha256,
             "implementation_sha256": record.implementation_sha256,
             "checks": record.checks, "notes": record.notes, "evidence": record.evidence,
             "scope": ("Development self-review only. This decision cannot satisfy independent admission review or earn scheme contribution credit."
                       if record.checks.get("test_only_self_review") is True else
-                      "Manual reviewer assessment. Approval permits trusted integration review; it does not activate a challenge or prove correctness or security.")}
+                      "Approval permits integration review. It does not activate a challenge or certify correctness or security.")}
 
 
 def _revision_data(record, session=None):
@@ -227,7 +229,7 @@ def _history(session, record, before_revision=None, limit=20, *, author=True):
         ProtocolProposalReview.revision.in_([row.revision for row in page]))
         .order_by(ProtocolProposalReview.revision.desc())).all() if page else []
     return {"revisions": [_revision_data(row, session) for row in page],
-            "reviews": [_review_data(session, row) for row in reviews],
+            "reviews": [_review_data(session, row, identify=not author) for row in reviews],
             "next_before_revision": page[-1].revision if len(rows) > limit else None}
 
 
@@ -363,7 +365,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     and_(ProtocolProposal.created_at == anchor.created_at, ProtocolProposal.id > anchor.id)))
             records = session.scalars(query.order_by(ProtocolProposal.created_at, ProtocolProposal.id).limit(limit + 1)).all()
             page = records[:limit]
-            return {"proposals": [{**_proposal_data(record, session, user),
+            return {"proposals": [{**_proposal_data(record, session, user, review_queue=True),
                     "author": {"id": record.author_id, "handle": display_handle(session.get(User, record.author_id).handle)}}
                     for record in page], "next_after": page[-1].id if len(records) > limit else None}
 
@@ -411,7 +413,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     @app.post("/api/protocol/proposals/{proposal_id}/reviews")
     def review_proposal(proposal_id: str, body: ReviewInput, request: Request):
         throttle(request, "protocol-review-write", 30, 3600)
-        if body.flag_author and body.decision != 'changes_requested':
+        if body.flag_author and body.decision not in ("changes_requested", "declined"):
             raise HTTPException(422,'An author flag requires a negative review decision.')
         with db.transaction(write=True) as session:
             if body.flag_author:
@@ -439,7 +441,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(403, "Review another author's proposal; self-review is not allowed.")
             reviewed_request = body.model_dump(mode="json", exclude={"idempotency_key"} |
                 ({"start_implementation"} if not body.start_implementation else set()) |
-                ({"flag_author"} if not body.flag_author else set()))
+                ({"flag_author"} if not body.flag_author else set()) |
+                ({"public_feedback"} if not body.public_feedback else set()))
             # Preserve exact retries of historical decisions whose request did
             # not contain the new check. This never grants a fresh approval.
             for added_check in ("tier_design", "parameter_selection"):
@@ -480,12 +483,14 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 if not expected_sha or body.implementation_sha256 != expected_sha:
                     raise HTTPException(422, "Approval requires the exact implementation artifact SHA-256 from this specification.")
                 if not all(body.checks.model_dump().values()):
-                    raise HTTPException(422, "Approval requires every manual review check to pass.")
+                    raise HTTPException(422, "Approval requires every review check to pass.")
                 if len(body.evidence) < 20:
                     raise HTTPException(422, "Record concrete review evidence, including commands, results, or artifact identifiers.")
             review_checks = body.checks.model_dump()
             if self_review:
                 review_checks["test_only_self_review"] = True
+            elif body.public_feedback:
+                review_checks["public_feedback"] = True
             review = ProtocolProposalReview(id=str(uuid4()), proposal_id=record.id,
                 revision=record.revision, reviewer_id=reviewer.id, created_at=clock(), decision=body.decision,
                 content_sha256=record.content_sha256, implementation_sha256=body.implementation_sha256,

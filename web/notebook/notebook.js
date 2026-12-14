@@ -358,7 +358,8 @@
     const reviewScreening = section => reviewScope || (section === 'reviewed' ? 'reviewed' : 'attention');
     function applyReviewFilters(query) { const values=reviewFilters();if(values?.q)query.set('q',values.q);for(const tag of values?.tags || [])query.append('tag',tag);return query; }
     let reviewDraft = null, captureReviewDraft = () => {};
-    let assessmentDraft = null, captureAssessmentDraft = () => {};
+    const assessmentDrafts = new Map();
+    let captureAssessmentDraft = () => {};
     let currentSession = session(), readEpoch = 0, listStamp = null, timelineStamp = null, listRefreshing = false, warmEnabled = false;
     const readCache = new Map();
     const preparingNotes = new Map();
@@ -701,6 +702,10 @@
       }
       const origin = note && !reviewOnly ? noteOrigin(note) : null;
       if (params.get('from') !== 'propose' && typeof origin?.label === 'string' && typeof origin.href === 'string' && /^#scheme\/[^/?#]+\/[^/?#]+(?:\/assumptions)?(?:\?[^#]*)?$/.test(origin.href)) {
+        href = origin.href; label = '← ' + origin.label;
+      }
+      if (origin?.review && origin.href.startsWith('#reviews?') && params.get('from') !== 'propose' &&
+          origin.revision === params.get('revision') && origin.digest === params.get('sha256')) {
         href = origin.href; label = '← ' + origin.label;
       }
       const existing = q('full').firstChild;
@@ -2159,17 +2164,40 @@
       if (articleLayout && !showReaderTools && ((note.history?.revisions || note.revisions).length > 1 || note.history?.next_before)) {
         noteIdentity.append(button('History', () => historyDialog(note, revision), 'nb-link nb-reader-history'));
       }
+      // Only a request on the revision being read can open a decision form.
+      const exactRequests = requestRecords(revision).filter(row => proposalKinds.has(row.kind));
+      const reviewable = ordinaryReader && note.can_review && !ownsNote(note) && !note.author_withdrawal && revision.publication_status === 'approved'
+        ? exactRequests.filter(row => row.status === 'submitted' && row.can_read_review !== false &&
+            !row.retracted && !row.superseded && row.review_available !== false &&
+            (row.kind !== 'scheme_admission' || revision.scheme_review?.is_current !== false)) : [];
+      const reviewLink = row => {
+        const link = el('a', 'nb-button nb-primary', reviewable.length > 1 ? 'Review ' + requestName(row.kind).toLowerCase() : 'Review proposal');
+        link.href = requestRoute(note, revision, row, true);
+        return link;
+      };
+      const previous = back.dataset.nbBackHref || '';
+      const returning = previous.startsWith('#reviews?') ? new URLSearchParams(previous.split('?')[1]) : null;
+      for (const row of reviewable) {
+        // The pinned note already has a return button for this exact review.
+        if (returning?.get(row.kind === 'scheme_admission' ? 'proposal' : 'research_request') === row.id) continue;
+        noteActions.append(reviewLink(row));
+      }
       if (!reviewOnly && ownsNote(note) && note.can_edit) {
-        noteActions.append(button('Edit', () => editNote(note), 'nb-button'));
+        const earlier = proposalRevision(note);
+        const resubmitting = earlier && earlier.revision < revision.revision &&
+          requestRecords(earlier).some(row => row.kind === noteProposalKind(r) && !row.retracted && row.status === 'changes_requested');
+        const submitLabel = resubmitting ? 'Submit revised note' : 'Submit proposal';
+        const newest = Math.max(latestRevision(note).revision, note.history?.revisions?.[0]?.revision || 0);
+        noteActions.append(button(revision.revision < newest ? 'Edit latest revision' : 'Edit', () => editNote(note), 'nb-button'));
         if (canPublish(note, revision)) noteActions.append(button('Publish', () => publicationDialog(note, revision), 'nb-button'));
         if (canPublishAndSubmit(note, revision)) noteActions.append(button(revision.publication_status==='submitted'?'Submit proposal':'Publish and submit proposal', () => publicationDialog(note, revision, {submitProposal:true}), 'nb-button'));
         if (revision.publication_status === 'submitted' && revision.publication?.screening?.retryable && revision.revision === latestRevision(note)?.revision) {
           noteActions.append(button('Retry screening', () => publicationDialog(note, revision), 'nb-button'));
         }
-        if (ordinaryReader && !showReaderTools && canRequestSchemeReview(note, revision)) noteActions.append(button('Submit proposal', () => schemeSubmissionDialog(note, revision), 'nb-button'));
+        if (ordinaryReader && !showReaderTools && canRequestSchemeReview(note, revision)) noteActions.append(button(submitLabel, () => schemeSubmissionDialog(note, revision), 'nb-button'));
         if (ordinaryReader && !showReaderTools && noteType(r) === 'proposal' && revision.publication_status === 'approved' && revision.revision === latestRevision(note).revision &&
             !requestRecords(revision).some(record => record.kind === noteProposalKind(r) && !record.retracted && !retiredRequest(record))) {
-          noteActions.append(button('Submit proposal', () => researchRequestDialog(note, revision, noteProposalKind(r)), 'nb-button'));
+          noteActions.append(button(submitLabel, () => researchRequestDialog(note, revision, noteProposalKind(r)), 'nb-button'));
         }
       }
       if (reviewOnly && canCancelPublication(note, revision)) noteActions.append(button('Cancel publish request', () => cancellationDialog(note, revision), 'nb-button nb-publication-cancel'));
@@ -2195,7 +2223,11 @@
       const proposal = proposalRevision(note);
       const canReadReviews = note.can_read_reviews === true || ownsNote(note) || note.can_review || note.can_moderate;
       const proposalNote = noteType(r) !== 'research-note' || Boolean(proposal);
-      const reviewPanel = ordinaryReader && !showReaderTools && proposalNote && canReadReviews && (reviewHistory.length || proposal)
+      const publishedReviews = revision.publication_status === 'approved' && !note.author_withdrawal
+        ? exactRequests.filter(row => !row.retracted && !row.test_only_self_review && row.review_available !== false &&
+            typeof row.published_review?.text === 'string' && row.published_review.text.trim()) : [];
+      const showPrivateReviews = proposalNote && canReadReviews && (reviewHistory.length || proposal);
+      const reviewPanel = ordinaryReader && !showReaderTools && (showPrivateReviews || publishedReviews.length || reviewable.length)
         ? el('section', 'nb-note-reviews nb-reader-panel') : null;
       const returnedReview = (reviewOnly || reviewMode) && ['changes_requested','declined'].includes(revision.publication_status);
       const feedback = !revision.moderation && !reviewPanel && canReadReviews &&
@@ -2204,8 +2236,22 @@
       const articleExtras = [];
       if (reviewPanel) {
         reviewPanel.id = 'nb-reviews-view'; reviewPanel.setAttribute('aria-label', 'Reviews'); reviewPanel.hidden = true;
-        reviewPanel.append(el('h2', '', 'Review history'));
-        for (const reviewed of reviewHistory) {
+        reviewPanel.append(el('h2', '', 'Proposal reviews'));
+        for (const row of reviewable) reviewPanel.append(reviewLink(row));
+        for (const row of publishedReviews) {
+          const entry = el('article', 'nb-review-entry-history');
+          const decision = ({approved:'Approved for integration',recommend:'Accepted',changes_requested:'Changes requested',decline:'Declined',declined:'Declined'})[row.status];
+          entry.append(el('h3', '', decision || 'Review recorded'));
+          const date = new Date(row.published_review.created_at * 1000);
+          const stamp = Number.isFinite(date.getTime()) ? ' · ' + date.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}) : '';
+          entry.append(el('p', 'nb-hint', 'Revision ' + revision.revision + stamp));
+          entry.append(math('p', 'nb-review-feedback', row.published_review.text));
+          reviewPanel.append(entry);
+        }
+        const screening = el('details','nb-publication-history');
+        screening.append(el('summary','','Publication history'));
+        screening.open = ['changes_requested','declined'].includes(reviewHistory[0]?.publication_status);
+        for (const reviewed of canReadReviews ? reviewHistory : []) {
           const publication = reviewed.publication, entry = el('article', 'nb-review-entry-history');
           const label = {approved:'Published',changes_requested:'Changes requested',declined:'Not accepted',submitted:'Awaiting screening',cancelled:'Request cancelled',withdrawn:'Access withdrawn'}[reviewed.publication_status] || 'Publication review';
           entry.append(el('h3', '', label));
@@ -2218,8 +2264,9 @@
             const link = el('a', 'nb-link', 'Read reviewed version'); link.href = url(note.id, reviewed.revision) + '&sha256=' + encodeURIComponent(reviewed.content_sha256); entry.append(link);
           }
           if (publication.test_only_self_review) entry.append(el('p', 'nb-hint', 'Development-only self-review.'));
-          reviewPanel.append(entry);
+          screening.append(entry);
         }
+        if (canReadReviews && reviewHistory.length) reviewPanel.append(screening);
         if (ownsNote(note) && revision.revision === latestRevision(note).revision && ['changes_requested','declined'].includes(reviewHistory[0]?.publication_status)) {
           reviewPanel.append(button('Revise note', () => editNote(note), 'nb-button nb-primary'));
         }
@@ -2231,7 +2278,7 @@
           for (const record of requestRecords(submitted).filter(row => proposalKinds.has(row.kind) && row.can_read_review !== false)) {
             const row=el('div','nb-proposal-link-row'), link=el('a','nb-proposal-link',
               (submitted.revision === revision.revision ? 'Proposal — ' : 'Earlier proposal — ') + requestState(record));
-            link.href=record.kind === 'scheme_admission' ? '#propose?proposal='+encodeURIComponent(record.id) : '#notebook?research_request='+encodeURIComponent(record.id);
+            link.href=requestRoute(note,submitted,record,false);
             row.append(link);
             const feedbackLink=el('a','nb-proposal-link','Review & feedback');feedbackLink.href=link.href;row.append(feedbackLink);
             if (!record.retracted && record.status === 'changes_requested' && revision.publication_status === 'approved' && revision.revision === latestRevision(note).revision && submitted.revision < revision.revision) {
@@ -2253,7 +2300,10 @@
             }
             links.append(row);
           }
-          if(links.children.length)(reviewPanel || full).append(links);
+          if (links.children.length) {
+            const history = reviewPanel?.querySelector('.nb-publication-history');
+            if (history) reviewPanel.insertBefore(links,history); else (reviewPanel || full).append(links);
+          }
         }
       }
       const superseded = supersededPublication(note, revision);
@@ -2263,7 +2313,7 @@
       if (reviewOnly && !superseded && revision.publication_status === 'submitted' && note.can_review === false && accountId !== null && String(note.owner?.id) === accountId) {
         full.append(el('p', 'nb-hint', 'Another reviewer must approve this request.'));
       }
-      if (!reviewOnly && !superseded && note.can_review) full.append(button('Review note', () => navigate(reviewUrl('publication', {note:note.id, revision:String(revision.revision)}))));
+      if (!reviewOnly && !superseded && note.can_review && revision.publication_status === 'submitted') full.append(button('Review note', () => navigate(reviewUrl('publication', {note:note.id, revision:String(revision.revision)}))));
       if (note.shared_revision && note.shared_revision.revision !== revision.revision) full.append(button('Read community revision ' + note.shared_revision.revision, () => openNote(note.id, note.shared_revision.revision), 'nb-link nb-read'));
       else if (!reviewOnly && !reviewMode) {
         const newer = note.revisions.filter(item => Number.isInteger(item.revision) && item.revision > revision.revision &&
@@ -2315,12 +2365,12 @@
           if (structure) readablePanel.append(structure);
           fullText.id = 'nb-technical-view';
           const modes = el('div', 'nb-reader-views'); modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', 'Note view');
-          const readableButton = button('Human Explanation', () => selectMode('readable'), 'nb-link nb-reader-view');
-          const fullButton = button('Research details', () => selectMode('full'), 'nb-link nb-reader-view');
-          const reviewsButton = reviewPanel ? button('Reviews', () => selectMode('reviews'), 'nb-link nb-reader-view') : null;
+          const readableButton = button('Human Explanation', () => selectMode('readable', true), 'nb-link nb-reader-view');
+          const fullButton = button('Research details', () => selectMode('full', true), 'nb-link nb-reader-view');
+          const reviewsButton = reviewPanel ? button('Reviews', () => selectMode('reviews', true), 'nb-link nb-reader-view') : null;
           if (reviewsButton) {
             reviewsButton.setAttribute('aria-controls', reviewPanel.id);
-            const needsAttention = !note.author_withdrawal && !note.edit_lock && (['changes_requested','declined'].includes(reviewHistory[0]?.publication_status) || requestRecords(proposal || revision).some(record =>
+            const needsAttention = ownsNote(note) && !note.author_withdrawal && !note.edit_lock && (['changes_requested','declined'].includes(reviewHistory[0]?.publication_status) || requestRecords(proposal || revision).some(record =>
               proposalKinds.has(record.kind) && !record.retracted && !record.superseded && record.status === 'changes_requested'));
             if (needsAttention) {
               reviewsButton.title = 'Review feedback needs attention';
@@ -2331,9 +2381,17 @@
           readableButton.setAttribute('aria-controls', readablePanel.id); fullButton.setAttribute('aria-controls', fullText.id);
           const key = JSON.stringify([accountId, currentSession, params.toString(), note.id, revision.revision, revision.content_sha256]);
           const current = pageGuard(), credential = currentSession;
-          function selectMode(mode) {
+          // Persist only the selected tab for this history entry. The in-memory
+          // reader key also contains session state and must never be persisted.
+          const identity = JSON.stringify([accountId, note.id, revision.revision, revision.content_sha256]);
+          function selectMode(mode, remember = false) {
             if (!current() || session() !== credential || !readablePanel.isConnected || !fullText.isConnected) return;
             readerPresentation = {key, mode:mode === 'reviews' && reviewPanel ? 'reviews' : mode === 'full' ? 'full' : 'readable'};
+            if (remember && window.history?.replaceState) {
+              const tab = {identity, mode:readerPresentation.mode};
+              try { window.history.replaceState({...window.history.state, crucibleReaderTab:tab}, ''); }
+              catch { /* Browsers can throttle history changes. Keep the in-memory choice. */ }
+            }
             readablePanel.hidden = readerPresentation.mode !== 'readable'; fullText.hidden = readerPresentation.mode !== 'full';
             if (reviewPanel) reviewPanel.hidden = readerPresentation.mode !== 'reviews';
             articleExtras.forEach(node => { node.hidden = readerPresentation.mode === 'reviews'; });
@@ -2350,7 +2408,9 @@
           full.append(navigation, readablePanel, fullText);
           if (reviewPanel) full.append(reviewPanel);
           activeReaderView = {select:selectMode};
-          selectMode(readerPresentation?.key === key ? readerPresentation.mode : location && readable ? 'full' : 'readable');
+          const saved = window.history?.state?.crucibleReaderTab;
+          selectMode(readerPresentation?.key === key ? readerPresentation.mode :
+            location && readable ? 'full' : saved?.identity === identity ? saved.mode : 'readable');
         }
       }
       if (!reviewOnly && showReaderTools) full.append(requestPanel(note, revision, requestsPending));
@@ -2438,7 +2498,9 @@
         const screening = revision.publication.screening;
         if (screening?.revision === revision.revision && screening.content_sha256 === revision.content_sha256) {
           if (!superseded && revision.publication_status === 'submitted' && (ownsNote(note) || reviewOnly)) {
-            publication.append(el('p', 'nb-screening-status', screening.message));
+            publication.append(el('p', 'nb-screening-status', reviewOnly && !ownsNote(note)
+              ? String(screening.message || '').replace(/your note remains private/gi,'This note remains private')
+              : screening.message));
           }
           if (reviewOnly && note.can_moderate && screening.reviewer) publication.append(screeningPanel(screening));
         }
@@ -2454,7 +2516,12 @@
         history.append(el('summary','','Internal flag history'),math('p','nb-review-feedback',revision.publication.internal_author_flag.reason));full.append(history);
       }
       if (revision.moderation) full.append(section('Moderation withdrawal', revision.moderation.reason), el('p', 'nb-hint', 'Restricted audit copy. This revision is no longer shared with the community; its original content and review history are preserved.'));
-      if (reviewOnly && !superseded && note.can_review && revision.publication_status === 'submitted') publicationForm(note, revision, full, pageGuard());
+      if (reviewOnly && !superseded && note.can_review && revision.publication_status === 'submitted') {
+        publicationForm(note, revision, full, pageGuard());
+        const editor = full.querySelector('.nb-publication-review');
+        if (editor) window.CrucibleReviewPane?.mount(full,editor,'Review publication',
+          [number, 'Revision ' + revision.revision, r.title].filter(Boolean).join(' · '));
+      }
       if (reviewOnly && note.can_moderate && revision.publication_status === 'approved') full.append(button('Withdraw community access', () => withdrawalDialog(note, revision)));
       if (!reviewOnly && params.get('from') === 'propose') {
         const actions = el('div', 'nb-form-actions');
@@ -2586,6 +2653,16 @@
     }
     function proposalUrl(note, revision) { return url(note.id, revision.revision) + '&sha256=' + encodeURIComponent(revision.content_sha256); }
     function openProposal(note, revision) { navigate(proposalUrl(note, revision)); }
+    function requestRoute(note, revision, record, reviewing) {
+      if (record.kind !== 'scheme_admission') {
+        return reviewing ? reviewUrl('research', {research_request:record.id}) : '#notebook?research_request=' + encodeURIComponent(record.id);
+      }
+      const pin = {proposal:record.id};
+      const number = record.proposal_revision ?? revision.scheme_review?.revision;
+      if (Number.isSafeInteger(number)) Object.assign(pin, {proposal_revision:String(number), source_note:note.id,
+        source_revision:String(revision.revision), source_sha256:revision.content_sha256});
+      return reviewing ? reviewUrl('schemes', pin) : '#propose?' + new URLSearchParams(pin);
+    }
     function requestState(record) {
       if (record.retracted) return 'Retracted by proposer';
       if (record.superseded) return 'Superseded';
@@ -2595,7 +2672,7 @@
       if (proposalKinds.has(record.kind) && window.CrucibleImplementation) return window.CrucibleImplementation.label(
         window.CrucibleImplementation.status(record, record.kind === 'scheme_admission' ? 'scheme' : 'research'));
       const state = record.kind === 'scheme_admission'
-        ? ({submitted:'Awaiting scheme review',approved:'Integration review approved',changes_requested:'Changes requested'})[record.status]
+        ? ({submitted:'Awaiting scheme review',approved:'Integration review approved',changes_requested:'Changes requested',declined:'Declined'})[record.status]
         : record.status === 'submitted' ? 'Awaiting assessment' : outcomeNames[record.status];
       return (state || 'Review recorded') + (record.test_only_self_review ? ' · test review' + (record.effective === false ? ' (inactive)' : '') : '');
     }
@@ -2616,7 +2693,7 @@
         if (['awaiting_implementation','in_progress','completed'].includes(record.implementation?.status)) row.append(el('span', 'implementation-status', window.CrucibleImplementation.label(record.implementation.status)));
         if (record.can_read_review !== false && (record.kind !== 'scheme_admission' || note.can_edit || note.can_review)) {
           // Build internal links from trusted record identities, not authored URLs.
-          const route = record.kind === 'scheme_admission' ? (note.can_review ? reviewUrl('schemes', {proposal:record.id}) : '#propose?proposal=' + encodeURIComponent(record.id)) : (note.can_review ? reviewUrl('research', {research_request:record.id}) : '#notebook?research_request=' + encodeURIComponent(record.id));
+          const route = requestRoute(note, revision, record, note.can_review);
           row.append(button(record.kind === 'scheme_admission' ? 'Review & history' : 'View request', () => navigate(route)));
         }
         content.append(row);
@@ -2679,7 +2756,7 @@
       const fromNote = proposal && noteType(revision.content) === 'proposal';
       if (fromNote) return proposalConfirmation(note, revision, initialPurpose);
       const container = openDialog(fromNote ? 'Submit proposal' : proposal ? 'Propose a change' : 'Request source check'), present = dialogGuard();
-      container.append(el('p','nb-hint','Reviewers will assess revision ' + revision.revision + ' of this note. The request is private to you and reviewers.'));
+      container.append(el('p','nb-hint','Reviewers will assess revision ' + revision.revision + ' of this note. ' + (proposal ? 'The decision and feedback will be visible to readers of the published proposal.' : 'The request is private to you and reviewers.')));
       if (fromNote) container.append(el('p', '', revision.content.title + ' · ' + purposeNames[initialPurpose]));
       if(previous)container.append(el('p','nb-hint','This starts a new review of your revised note. The earlier decision stays recorded.'));
       const form = el('form','nb-form');
@@ -2712,7 +2789,7 @@
       if (revision.publication_status !== 'approved') return;
       const container = openDialog('Submit proposal?', 'publication'), present = dialogGuard();
       container.append(publicationSelection(revision.content.title, revision.revision),
-        el('p', 'nb-publication-intro', 'Send this revision for review. Feedback is private to you and reviewers.'));
+        el('p', 'nb-publication-intro', 'The decision and feedback will be visible to readers of this published proposal.'));
       const form = el('form', 'nb-form'), error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
       const submit = el('button', 'nb-button nb-primary', 'Submit proposal'); submit.type = 'submit'; submit.setAttribute('data-guide-action', 'submit-proposal');
       const cancel = button('Cancel', () => closeDialog(), 'nb-button');
@@ -2766,10 +2843,12 @@
       }catch(err){if(current()&&token===request)full.append(el('p','nb-error',err.message));}
     }
     async function readResearchRequest(id) {
-      const current=guard(),token=++request,full=q('full');full.replaceChildren(button(reviewOnly ? '← Proposals' : '← Research requests',()=>navigate(reviewOnly ? reviewUrl('research') : '#notebook?research=1'),'nb-link nb-back'));
+      const current=guard(),token=++request,full=q('full');full.replaceChildren(button(reviewOnly ? '← Proposals' : '← Research requests',()=>navigate(reviewOnly ? reviewUrl('research', params.get('phase') === 'implementation' ? {phase:'implementation'} : {}) : '#notebook?research=1'),'nb-link nb-back'));
       try{
         const {request:record}=await api('/api/notebook/research-requests/'+encodeURIComponent(id));if(!current()||token!==request)return;
-        if (assessmentDraft?.requestId === id && !record.can_review) clearAssessmentDraft();
+        for (const draft of assessmentDrafts.values()) {
+          if (draft.requestId === id && (!record.can_review || record.packet_sha256 !== draft.packet)) clearAssessmentDraft(draft);
+        }
         if(record.withdrawn_source){full.append(el(reviewOnly?'h2':'h1','nb-full-title','Review packet withheld'),el('p','nb-hint',record.scope));return;}
         const proposal=proposalKinds.has(record.purpose), source=record.sources[0], present=() => current() && token === request && params.get('research_request') === id;
         if (proposal) { renderProposalRequest(record, full, present); return; }
@@ -2796,10 +2875,12 @@
     function renderProposalRequest(record, full, present) {
       full.append(el(reviewOnly ? 'h2' : 'h1', 'nb-full-title', record.title));
       const source = record.sources[0];
+      const declined = window.CrucibleImplementation?.status(record) === 'declined';
       if (source) {
-        const open = el('a', 'nb-button nb-proposal-open', 'Open note');
+        full.append(el('p', 'nb-hint', 'Submitted note · Revision ' + source.revision));
+        const open = el('a', 'nb-button nb-proposal-open', declined ? 'View published note' : 'Open note');
         open.href = url(source.note_id, source.revision) + '&sha256=' + encodeURIComponent(source.content_sha256);
-        open.setAttribute('aria-label', 'Open submitted note');
+        open.setAttribute('aria-label', declined ? 'View published note' : 'Open submitted note');
         full.append(open);
       }
       if (record.purpose !== 'general_proposal' && record.question?.trim() && record.question !== 'Please assess the proposal and supporting evidence in this exact note revision.') full.append(section('Proposed change', record.question));
@@ -2807,26 +2888,55 @@
         review:record.purpose === 'general_proposal' && record.assessment ? {...record.assessment,limitations:'',checks:null} : null});
       const actions = el('div', 'nb-proposal-actions');
       const completed = window.CrucibleImplementation?.status(record) === 'completed';
-      if (source && record.can_retract && !completed) { const revise = el('a','nb-button','Revise note'); revise.href = url(source.note_id); actions.append(revise); }
-      window.CrucibleRetractions.mount(actions, {record,kind:'research',api,current:present,onSuccess:async()=>{listLoaded=false;await readResearchRequest(record.id);}});
+      if (record.proposal_case?.is_current === false && record.proposal_case?.closed !== 'withdrawn') {
+        const history = el('p','nb-hint','This review concerns an earlier submission. ');
+        if (record.proposal_case.current_request_id) {
+          const latest = el('a','nb-link','Open newer submission');
+          latest.href = reviewOnly ? reviewUrl('research', {research_request:record.proposal_case.current_request_id})
+            : '#notebook?research_request=' + encodeURIComponent(record.proposal_case.current_request_id);
+          history.append(latest);
+        }
+        full.append(history);
+      }
+      if (declined) full.append(el('p','nb-hint','This submission is closed. The published note remains available.'));
+      if (!declined && source && record.can_retract && !completed && !record.source_withdrawn_by_author && record.proposal_case?.is_current !== false) { const revise = el('a','nb-button','Revise note'); revise.href = url(source.note_id); actions.append(revise); }
+      if (!declined) window.CrucibleRetractions.mount(actions, {record,kind:'research',api,current:present,onSuccess:async()=>{listLoaded=false;await readResearchRequest(record.id);}});
       if (actions.children.length) full.append(actions);
+      if (record.source_withdrawn_by_author || record.proposal_case?.closed === 'withdrawn') {
+        full.append(el('p','nb-hint','The author withdrew the proposal. No further review is needed.'));
+        return;
+      }
       if (record.review_available === false) full.append(el('p','nb-hint','Review is paused until the source note is published.'));
       if (record.can_review && !record.retracted && record.review_available !== false) {
         if (reviewOnly) assessmentForm(record, full, present);
         else full.append(button('Review proposal', () => navigate(reviewUrl('research', {research_request:record.id})), 'nb-button'));
       }
     }
-    function clearAssessmentDraft() { assessmentDraft?.clear?.(); assessmentDraft = null; captureAssessmentDraft = () => {}; }
+    function clearAssessmentDraft(target) {
+      for (const draft of assessmentDrafts.values()) {
+        if (target && target !== draft) continue;
+        draft.clear?.();
+        assessmentDrafts.delete(draft.key);
+        if (captureAssessmentDraft === draft.capture) captureAssessmentDraft = () => {};
+      }
+    }
+    function assessmentDirty(draft) {
+      return draft.pending || draft.busy || draft.dirty;
+    }
     function assessmentForm(record, container, present) {
       if(retiredRequest(record) || !reviewOnly)return;
       const proposal = proposalKinds.has(record.purpose), simple = record.purpose === 'general_proposal';
-      container.append(el('h3', 'nb-review-form-title', proposal ? 'Review proposal' : 'Record research assessment'));
-      if (!proposal || record.self_review) container.append(el('p','nb-hint',record.self_review ? 'This will be marked development self-review.' : record.scope));
+      const decisionTitle = proposal ? 'Review proposal' : 'Record research assessment';
+      const editor = el('section','nb-assessment-editor');
+      container.append(editor);
+      editor.append(el('h3', 'nb-review-form-title', decisionTitle));
+      if (!proposal || record.self_review) editor.append(el('p','nb-hint',record.self_review ? 'This will be marked development self-review.' : record.scope));
       const form=el('form','nb-form nb-proposal-review-form'),controls=[];
       const add=(label,name,value,options)=>{const f=field(label,name,value,options);form.append(f.wrap);controls.push(f.input);return f.input;};
-      const outcomes = proposal ? {changes_requested:'Needs revision',recommend:'Accept and start implementation',decline:'Decline'} : outcomeNames;
-      const outcome=add('Decision','assessment-outcome','changes_requested',{options:Object.entries(outcomes).map(([value,label])=>({value,label}))});
+      const outcomes = proposal ? {changes_requested:'Request changes',recommend:'Accept and start implementation',decline:'Decline'} : outcomeNames;
+      const outcome=add('Decision','assessment-outcome',proposal ? '' : 'changes_requested',{required:true,options:[...(proposal?[{value:'',label:'Choose a decision'}]:[]),...Object.entries(outcomes).map(([value,label])=>({value,label}))]});
       const checks={};for(const [key,label]of Object.entries({sources:'Source checking',mathematics:'Mathematical checking',reproduction:'Computational reproduction'}))checks[key]=simple ? {value:'not_checked'} : add(label,'assessment-'+key,'not_checked',{options:[{value:'not_checked',label:'Not checked'},{value:'checked',label:'Checked within the scope below'},{value:'gaps',label:'Gaps or objections found'}]});
+      if (proposal && !record.self_review) form.append(el('p','nb-hint','Everyone who can read this proposal will see your decision and feedback. Your name is hidden. Leave out private details.'));
       const findings=add(proposal ? 'Feedback' : 'Findings and supporting citations','assessment-findings','',{required:true,rows:4,max:20000});
       const limitations=simple ? {value:''} : add('Limits and remaining work','assessment-limitations','',{required:true,rows:3,max:10000});
       if (proposal && !simple) {
@@ -2837,21 +2947,33 @@
       const flagRow=el('label','nb-review-flag-option'),flagAuthor=el('input');flagAuthor.type='checkbox';flagAuthor.name='flag_author';
       flagRow.append(flagAuthor,el('span','','Flag author (internal)'));form.append(flagRow);controls.push(flagAuthor);
       const negative=()=>['changes_requested','decline'].includes(outcome.value);
-      const error=el('p','nb-error');error.setAttribute('role','alert');const submit=el('button','nb-button nb-primary',proposal ? 'Save review' : 'Save assessment');submit.type='submit';form.append(error,submit);container.append(form);
-      // Reading a source must not erase an unfinished assessment. Retain only
-      // this account's current packet in memory, including an uncertain write.
-      const key = JSON.stringify([accountId,currentSession,record.id,record.packet_sha256]);
-      if (assessmentDraft?.key !== key) {
-        clearAssessmentDraft();
-        assessmentDraft = {key,requestId:record.id,account:accountId,credential:currentSession,values:{},pending:null,busy:false,error:''};
+      const error=el('p','nb-error');error.setAttribute('role','alert');const submit=el('button','nb-button nb-primary',proposal ? 'Save review' : 'Save assessment');submit.type='submit';form.append(error,submit);editor.append(form);
+      window.CrucibleReviewPane?.mount(container, editor, decisionTitle,
+        [record.sources[0]?.revision && 'Revision ' + record.sources[0].revision,
+          record.sources[0]?.content?.title || record.title].filter(Boolean).join(' · '));
+      // Reading another request must not drop feedback or let a late receipt
+      // clear a different packet. Nothing is persisted across sign-outs.
+      const key = JSON.stringify([accountId,record.id,record.packet_sha256]);
+      for (const previous of assessmentDrafts.values()) {
+        if (previous.key !== key && !assessmentDirty(previous)) clearAssessmentDraft(previous);
       }
-      const draft = assessmentDraft;
-      const owns = () => assessmentDraft === draft && identity() === draft.account && accountId === draft.account &&
+      if (!assessmentDrafts.has(key)) assessmentDrafts.set(key, {
+        key,requestId:record.id,packet:record.packet_sha256,account:accountId,credential:currentSession,
+        values:{},pending:null,busy:false,dirty:false,error:''
+      });
+      const draft = assessmentDrafts.get(key);
+      const owns = () => assessmentDrafts.get(key) === draft && identity() === draft.account && accountId === draft.account &&
         session() === draft.credential && currentSession === draft.credential;
       const visible = () => owns() && present();
+      const readControls = () => Object.fromEntries(controls.map(control => [control.name,control.type==='checkbox'?control.checked:control.value]));
+      const defaults = readControls();
       for (const control of controls) if (Object.hasOwn(draft.values,control.name)) control[control.type==='checkbox'?'checked':'value'] = draft.values[control.name];
-      const capture = () => { if (visible() && !draft.pending && !draft.busy) draft.values = Object.fromEntries(controls.map(control => [control.name,control.type==='checkbox'?control.checked:control.value])); };
-      captureAssessmentDraft = capture;
+      const capture = () => {
+        if (!visible() || draft.pending || draft.busy) return;
+        draft.values = readControls();
+        draft.dirty = Object.keys(defaults).some(name => draft.values[name] !== defaults[name]);
+      };
+      draft.capture = captureAssessmentDraft = capture;
       for (const control of controls) for (const event of ['input','change']) control.addEventListener(event,capture);
       draft.clear = () => { for (const control of controls) { control[control.type==='checkbox'?'checked':'value'] = control.type==='checkbox'?false:''; control.disabled = true; } submit.disabled = true; error.textContent = ''; };
       draft.render = () => {
@@ -2863,16 +2985,28 @@
       outcome.addEventListener('change',()=>{if(!negative())flagAuthor.checked=false;capture();draft.render();});
       draft.render();
       form.addEventListener('submit',async event=>{
-        event.preventDefault();if(draft.busy||!visible())return;capture();
-        draft.pending||={packet_sha256:record.packet_sha256,outcome:outcome.value,checks:Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v.value])),findings:findings.value,limitations:limitations.value.trim() || (simple ? 'No additional verification claims.' : ''),...(proposal && outcome.value === 'recommend' && !record.self_review ? {start_implementation:true} : {}),...(negative()&&!record.self_review&&flagAuthor.checked?{flag_author:true}:{}),idempotency_key:crypto.randomUUID()};
+        event.preventDefault();if(draft.busy||!visible())return;if(!Object.hasOwn(outcomes,outcome.value)){error.textContent='Choose a decision.';return;}capture();
+        draft.pending||={packet_sha256:record.packet_sha256,outcome:outcome.value,...(proposal&&!record.self_review?{public_feedback:true}:{}),checks:Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v.value])),findings:findings.value,limitations:limitations.value.trim() || (simple ? 'No additional verification claims.' : ''),...(proposal && outcome.value === 'recommend' && !record.self_review ? {start_implementation:true} : {}),...(negative()&&!record.self_review&&flagAuthor.checked?{flag_author:true}:{}),idempotency_key:crypto.randomUUID()};
         draft.busy=true;draft.error='';draft.render();
         try {
           await api('/api/notebook/research-requests/'+encodeURIComponent(record.id)+'/assessments',draft.pending);
           if(!owns())return;
-          clearAssessmentDraft();
+          clearAssessmentDraft(draft);
           if(active && params.get('research_request') === record.id) await readResearchRequest(record.id);
         } catch(err) {
-          if(owns()) { draft.error=err.message+(uncertain(err)?' Retry the same assessment.':'');if(!uncertain(err))draft.pending=null; }
+          if (owns()) {
+            draft.error=err.message+(uncertain(err)?' Retry the same assessment.':'');
+            if (!uncertain(err)) draft.pending=null;
+            if (visible() && [404,409,410].includes(err.status)) {
+              const text = findings.value;
+              await readResearchRequest(record.id);
+              if (active && identity() === draft.account && session() === draft.credential && params.get('research_request') === record.id &&
+                  text.trim() && !q('full').querySelector('.nb-proposal-review-form')) {
+                const copy = el('details','nb-details'); copy.append(el('summary','','Your unsent feedback'),el('p','nb-review-feedback',text));
+                q('full').append(copy);
+              }
+            }
+          }
         } finally { if(owns()) { draft.busy=false;draft.render(); } }
       });
     }
@@ -3301,7 +3435,7 @@
       const proposalLabel=revision.publication_status==='submitted'?'Submit proposal':'Publish and submit proposal';
       const container = openDialog(submitProposal ? proposalLabel : 'Request publication', 'publication'), present = dialogGuard();
       container.append(publicationSelection(revision.content.title, revision.revision));
-      if (submitProposal) container.append(el('p','nb-publication-intro','Once publication screening passes, this proposal will be ready for review.'));
+      if (submitProposal) container.append(el('p','nb-publication-intro','Once publication screening passes, reviewers can assess this proposal. Readers will see their decision and feedback.'));
       if (revision.revision !== latestRevision(note).revision) {
         container.append(el('p', 'nb-hint', 'Publish the latest saved revision. Earlier revisions and their decisions remain in the history.'), button('Open latest revision', () => { closeDialog(true); openNote(note.id); }, 'nb-button'));
         return;
@@ -3337,9 +3471,13 @@
       const key=JSON.stringify([accountId,currentSession,note.id,revision.revision,revision.content_sha256,requestedAt]);
       if(reviewDraft&&reviewDraft.key!==key&&reviewDraftDirty()){
         const retained=reviewDraft;
-        panel.append(el('p','nb-hint','Your review draft for another request is kept in this tab.'),button('Return to review draft',()=>{if(present()&&reviewDraft===retained)openNote(retained.noteId,retained.revision);},'nb-button'));
+        panel.replaceChildren(el('h3','','Review draft in progress'),
+          el('p','nb-hint','Your review draft for another request is still in this tab.'));
+        const choices=el('div','nb-form-actions');
+        choices.append(button('Return to review draft',()=>{if(present()&&reviewDraft===retained)openNote(retained.noteId,retained.revision);},'nb-button nb-primary'));
+        panel.append(choices);
         if(reviewDraft.pending||reviewDraft.busy||reviewDraft.savePending||reviewDraft.saveBusy)panel.append(el('p','nb-hint','Check the original request’s receipt before starting another decision.'));
-        else panel.append(button('Discard draft and review this request',()=>{if(!present()||reviewDraft!==retained||!window.confirm('Discard the unsent publication decision and reason? This cannot be undone.'))return;clearReviewDraft();openNote(note.id,revision.revision);},'nb-button'));
+        else choices.append(button('Discard draft and review this request',()=>{if(!present()||reviewDraft!==retained||!window.confirm('Discard the unsent publication decision and reason? This cannot be undone.'))return;clearReviewDraft();openNote(note.id,revision.revision);},'nb-button'));
         return;
       }
       if(!reviewDraft||reviewDraft.key!==key){
@@ -3358,10 +3496,17 @@
       flagRow.append(flagAuthor,el('span','','Flag author (internal)'));flagRow.hidden=!canFlag;
       const flagHint=el('p','nb-hint','Internal only; this does not suspend access.');flagHint.hidden=!canFlag;
       const actions=el('div','nb-form-actions'),saveDraft=el('button','nb-button','Save review draft'),save=el('button','nb-button nb-primary','Record publication decision');saveDraft.type='button';save.type='submit';actions.append(saveDraft,save);
+      const reload = button('Reload current review', () => {
+        if (!visible() || !draft.stale) return;
+        if (reviewDraftDirty() && !window.confirm('Reload the current review and discard the unsaved text in this tab?')) return;
+        clearReviewDraft();
+        openNote(note.id, revision.revision);
+      }, 'nb-button');
+      actions.append(reload);
       form.append(decision.wrap,reason.wrap,flagRow,flagHint,error,actions,message);panel.append(form);
       const negative=()=>['changes_requested','declined'].includes(draft.decision);
       const capture=()=>{
-        if(!visible()||draft.pending||draft.busy||draft.savePending||draft.saveBusy)return;
+        if(!visible()||draft.stale||draft.pending||draft.busy||draft.savePending||draft.saveBusy)return;
         draft.decision=decision.input.value;draft.reason=reason.input.value;
         draft.flagAuthor=canFlag&&negative()&&flagAuthor.checked;flagAuthor.checked=draft.flagAuthor;draft.message='';draft.render?.();
       };
@@ -3372,14 +3517,24 @@
         if(!visible())return;
         const frozen=Boolean(draft.pending||draft.busy||draft.savePending||draft.saveBusy);
         flagRow.hidden=flagHint.hidden=!canFlag||!negative();
-        decision.input.disabled=reason.input.disabled=frozen;
-        flagAuthor.disabled=frozen||!canFlag||!negative();
+        decision.input.disabled=frozen||Boolean(draft.stale);
+        reason.input.disabled=frozen;
+        reason.input.readOnly=Boolean(draft.stale);
+        flagAuthor.disabled=frozen||Boolean(draft.stale)||!canFlag||!negative();
+        save.hidden=saveDraft.hidden=Boolean(draft.stale);
+        reload.hidden=!draft.stale;
         save.disabled=Boolean(draft.busy||draft.saveBusy||draft.savePending);saveDraft.disabled=Boolean(draft.busy||draft.pending||draft.saveBusy);
-        save.textContent=draft.pending?'Retry the same request':'Record publication decision';saveDraft.textContent=draft.savePending?'Retry saving review draft':'Save review draft';
-        error.textContent=draft.error;message.textContent=draft.message;
+        // A textarea change can run between pointerdown and click. Replacing
+        // the pressed button's text node then drops the click in WebKit.
+        const decisionLabel = draft.pending ? 'Retry the same request' : 'Record publication decision';
+        const draftLabel = draft.savePending ? 'Retry saving review draft' : 'Save review draft';
+        if (save.textContent !== decisionLabel) save.textContent = decisionLabel;
+        if (saveDraft.textContent !== draftLabel) saveDraft.textContent = draftLabel;
+        if (error.textContent !== draft.error) error.textContent = draft.error;
+        if (message.textContent !== draft.message) message.textContent = draft.message;
       };
       saveDraft.addEventListener('click',async()=>{
-        if(!visible()||draft.busy||draft.pending||draft.saveBusy)return;capture();
+        if(!visible()||draft.stale||draft.busy||draft.pending||draft.saveBusy)return;capture();
         draft.savePending||={revision:draft.revision,content_sha256:draft.hash,requested_at:draft.requestedAt,expected_version:draft.version,idempotency_key:crypto.randomUUID(),decision:draft.decision||null,reason:draft.reason,flag_author:draft.flagAuthor,flag_reason:draft.flagReason};
         const payload=draft.savePending;draft.saveBusy=true;draft.error='';draft.render();
         try{
@@ -3387,12 +3542,17 @@
           if(!owns())return;
           if(!Number.isSafeInteger(receipt.review_draft_version))throw Object.assign(Error('The saved draft receipt could not be confirmed.'),{status:0});
           draft.version=receipt.review_draft_version;draft.savedSnapshot=reviewDraftSnapshot(draft);draft.savePending=null;draft.message='Review draft saved.';
-        }catch(err){if(!owns())return;if(!uncertain(err))draft.savePending=null;draft.error=err.message+(draft.savePending?' Retry saving the same draft to confirm its outcome.':'');}
+        }catch(err){
+          if(!owns())return;
+          if(!uncertain(err))draft.savePending=null;
+          draft.stale=err.status===409;
+          draft.error=err.message+(draft.savePending?' Retry saving the same draft to confirm its outcome.':'');
+        }
         finally{if(owns()){draft.saveBusy=false;draft.render();}}
       });
       draft.render();
       form.addEventListener('submit',async event=>{
-        event.preventDefault();if(!visible()||draft.busy||draft.saveBusy||draft.savePending)return;capture();
+        event.preventDefault();if(!visible()||draft.stale||draft.busy||draft.saveBusy||draft.savePending)return;capture();
         if(!['approved','changes_requested','declined'].includes(draft.decision)){draft.error='Choose a publication decision.';draft.render();decision.input.focus();return;}
         if(!draft.reason.trim()){draft.error='Explain the publication decision.';draft.render();return;}
         draft.pending||={revision:draft.revision,content_sha256:draft.hash,idempotency_key:crypto.randomUUID(),requested_at:draft.requestedAt,expected_draft_version:draft.version,decision:draft.decision,reason:draft.reason.trim(),...(draft.flagAuthor?{flag_author:true,flag_reason:draft.flagReason.trim()}:{})};
@@ -3404,7 +3564,12 @@
             if(reviewOnly)navigate(reviewUrl(reviewScope?'flagged':'reviewed',{note:draft.noteId,revision:String(draft.revision),...(reviewScope?{note_queue:draft.decision==='changes_requested'?'returned':'published'}:{})}));
             else openNote(draft.noteId,draft.revision);notice('Publication decision recorded.');
           }
-        }catch(err){if(!owns())return;if(!uncertain(err))draft.pending=null;draft.error=err.message+(draft.pending?' Retry the same request to confirm its outcome.':'');}
+        }catch(err){
+          if(!owns())return;
+          if(!uncertain(err))draft.pending=null;
+          draft.stale=err.status===409;
+          draft.error=err.message+(draft.pending?' Retry the same request to confirm its outcome.':'');
+        }
         finally{if(owns()){draft.busy=false;draft.render();}}
       });
     }
@@ -3502,7 +3667,7 @@
       if (revision.publication_status !== 'approved') return;
       const container = openDialog('Submit proposal?', 'publication'), present = dialogGuard();
       container.append(publicationSelection(revision.content.title, revision.revision),
-        el('p', 'nb-publication-intro', 'Send this revision and its specification for scheme review.'));
+        el('p', 'nb-publication-intro', 'Send this revision and its specification for review. The decision and feedback will be visible to readers of the proposal.'));
       const error = el('p', 'nb-error'); error.setAttribute('role', 'alert');
       const payload = {revision:revision.revision, content_sha256:revision.content_sha256, idempotency_key:crypto.randomUUID()};
       let busy = false, sent = false;
@@ -3952,9 +4117,7 @@
     });
     window.addEventListener('beforeunload', event => {
       captureReviewDraft(); captureAssessmentDraft();
-      const assessmentDirty = assessmentDraft && (assessmentDraft.pending || assessmentDraft.busy ||
-        ['assessment-findings','assessment-limitations'].some(name => assessmentDraft.values[name]?.trim()));
-      if (hasUnsavedDraft() || reviewDraftDirty() || assessmentDirty) { event.preventDefault(); event.returnValue = ''; }
+      if (hasUnsavedDraft() || reviewDraftDirty() || [...assessmentDrafts.values()].some(assessmentDirty)) { event.preventDefault(); event.returnValue = ''; }
     });
     function composeProposal() {
       if (!composerOnly || reviewOnly) return;

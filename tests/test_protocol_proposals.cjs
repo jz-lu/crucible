@@ -306,7 +306,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     const app=await boot({canReview:true,canSelfReview:true,hash:'#propose?review=1&proposal=proposal-one'});
     assert.equal(app.$('#proposal-review-form').hidden,false);
     assert.equal(app.$('#proposal-self-review-notice').hidden,false);
-    assert.match(app.$('#proposal-self-review-notice').textContent,/cannot satisfy independent admission/);
+    assert.match(app.$('#proposal-self-review-notice').textContent,/cannot earn points or count as independent approval/);
     fillReview(app);await recordReview(app);assert.equal(reviews(app).length,1);
     assert.equal(JSON.parse(reviews(app)[0].options.body).checks.test_only_self_review,undefined);
     app.sandbox.setSession(app.envelope({user,csrf_token:'same',capabilities:{review_protocol_proposals:true,self_review_protocol_proposals:false}}));
@@ -323,11 +323,14 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
   });
   await test('configured reviewers see the private queue and its author-labelled exact detail links',async()=>{
     const app=await boot({account:reviewer,canReview:true,hash:'#propose?review=1',hook:url=>url.pathname==='/api/protocol/review-queue'?{proposals:[{...receipt(),author:user}]}:undefined});
-    const link=app.$('#review-schemes-list').querySelector('a');assert.equal(link.href,'#reviews?section=proposals&proposal=proposal-one');
+    const link=app.$('#review-schemes-list').querySelector('a');assert.equal(link.href,'#reviews?section=proposals&proposal=proposal-one&proposal_revision=1');
     assert.match(link.textContent,/Revision 1.*Review pending.*owner/);
     link.click();await flush();assert.equal(app.$('#proposal-review-form').hidden,false);
     assert.equal(app.$('#proposal-detail-actions').hidden,false);assert.equal(app.$('#revise-proposal').hidden,true);assert.equal(reviews(app).length,0);
-    assert.match(app.$('#proposal-review-form').textContent,/Manual review.*does not activate a challenge or execute an artifact/s);
+    assert.match(app.$('#proposal-review-form').textContent,/Review proposal.*Everyone who can read this proposal.*Your name is hidden/s);
+    assert.equal(app.$('#proposal-decision').value,'');
+    app.$('#proposal-decision').value='approved';app.$('#proposal-decision').dispatchEvent({type:'change'});
+    assert.match(app.$('#proposal-decision-help').textContent,/inactive until deployment/);
   });
   await test('approval needs every check, an exact implementation artifact, and substantive evidence',async()=>{
     for(const missing of ['artifact','check','tier-check','evidence','correctness']){
@@ -338,7 +341,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
       if(missing==='check')app.document.querySelector('[data-proposal-check]').checked=false;
       if(missing==='tier-check')app.document.querySelector('[data-proposal-check="tier_design"]').checked=false;
       if(missing==='evidence')app.$('#proposal-review-evidence').value='Too short';
-      await recordReview(app);assert.equal(reviews(app).length,0);assert.match(app.$('#proposal-review-error').textContent,missing==='correctness'?/explicit correctness claim/:/all review checks/);
+      await recordReview(app);assert.equal(reviews(app).length,0);assert.match(app.$('#proposal-review-error').textContent,missing==='correctness'?/explicit correctness claim/:missing==='evidence'?/evidence supporting approval/:/all review checks/);
     }
   });
   await test('legacy or incomplete plans remain readable but cannot receive a new approval',async()=>{
@@ -367,10 +370,10 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     fillReview(app,'approved');assert.equal(reviews(app).length,0);await recordReview(app);
     assert.equal(reviews(app).length,1);assert.equal(decision.expected_revision,3);assert.equal(decision.content_sha256,digest);
     assert.equal(decision.implementation_sha256,'b'.repeat(64));assert.equal(Object.values(decision.checks).every(Boolean),true);
-    assert.equal(decision.checks.tier_design,true);
+    assert.equal(decision.checks.tier_design,true);assert.equal(decision.public_feedback,true);
     assert.match(decision.evidence,/pinned test vectors/);assert.ok(decision.idempotency_key);
     assert.equal(app.$('#proposal-review-form').hidden,true);
-    assert.match(app.$('#proposal-detail-content').textContent,/Approved.*does not activate a live challenge or certify security/);
+    assert.match(app.$('#proposal-detail-content').textContent,/Approved.*does not activate a challenge or certify security/);
     assert.equal(app.requests.some(r=>r.url.hostname==='example.invalid'||r.url.pathname==='/api/challenges'),false);
   });
   await test('historical correctness summaries remain readable but new approval needs a derivation and private encoding',async()=>{
@@ -410,17 +413,38 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
       if(!accepted)assert.match(app.$('#proposal-review-error').textContent,/explicit correctness claim.*at most 2\^-128/);
     }
   });
-  await test('changes can be requested without an implementation, but require notes and evidence',async()=>{
+  await test('changes require feedback but do not require an implementation or approval evidence',async()=>{
     let current=receipt();const app=await boot({account:reviewer,canReview:true,hash:'#propose?review=1&proposal=proposal-one',hook:(url,options)=>{
       if(url.pathname.endsWith('/proposal-one'))return{proposal:current,author:user};
       if(url.pathname.endsWith('/reviews')){const body=JSON.parse(options.body);current={...current,status:body.decision};return{proposal:current,review:{revision:1,content_sha256:digest,decision:body.decision}};}
     }});
-    fillReview(app);app.$('#proposal-review-evidence').value='';await recordReview(app);assert.equal(reviews(app).length,0);
-    fillReview(app);await recordReview(app);const payload=JSON.parse(reviews(app)[0].options.body);
+    fillReview(app);app.$('#proposal-review-notes').value='';await recordReview(app);assert.equal(reviews(app).length,0);
+    fillReview(app);app.$('#proposal-review-evidence').value='';await recordReview(app);const payload=JSON.parse(reviews(app)[0].options.body);
+    assert.equal(payload.evidence,'');assert.equal(payload.public_feedback,true);
     assert.equal(payload.decision,'changes_requested');assert.equal(payload.implementation_sha256,null);assert.equal(Object.values(payload.checks).some(Boolean),false);
     assert.equal(app.$('#proposal-review-form').hidden,true);assert.match(app.$('#proposal-detail-content').textContent,/Changes requested/);
   });
-  await test('an uncertain manual review freezes the decision and retries the exact idempotent payload',async()=>{
+  await test('decline closes a scheme proposal without approval checks or an implicit flag',async()=>{
+    let current=receipt();
+    const app=await boot({account:reviewer,canReview:true,hash:'#reviews?section=proposals&proposal=proposal-one',hook:(url,options)=>{
+      if(url.pathname.endsWith('/proposal-one'))return{proposal:current,author:user};
+      if(url.pathname.endsWith('/reviews')){
+        const body=JSON.parse(options.body);current={...current,status:body.decision};
+        return {proposal:current,review:{revision:1,content_sha256:digest,decision:body.decision}};
+      }
+    }});
+    assert.equal(app.$('#proposal-decision').value,'');
+    await recordReview(app);assert.equal(reviews(app).length,0);
+    fillReview(app,'declined');app.$('#proposal-review-evidence').value='';
+    app.$('#proposal-decision').dispatchEvent({type:'change'});
+    assert.equal(app.$('#proposal-flag-option').hidden,false);
+    await recordReview(app);
+    const body=JSON.parse(reviews(app)[0].options.body);
+    assert.equal(body.decision,'declined');assert.equal(body.public_feedback,true);assert.ok(!body.flag_author);
+    assert.equal(app.$('#proposal-review-form').hidden,true);
+    assert.match(app.$('#proposal-detail-content').textContent,/submission is closed/);
+  });
+  await test('an uncertain proposal review freezes the decision and retries the exact idempotent payload',async()=>{
     let count=0;const app=await boot({account:reviewer,canReview:true,hash:'#propose?review=1&proposal=proposal-one',hook:(url,options)=>{
       if(url.pathname.endsWith('/reviews')){count++;if(count===1)return{};const payload=JSON.parse(options.body);return{proposal:receipt({status:payload.decision}),review:{revision:1,content_sha256:digest,decision:payload.decision}};}
     }});
@@ -506,7 +530,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     }});
     const more=app.$('#review-schemes-pages').querySelectorAll('button').find(button=>button.textContent==='Next page');more.click();await flush();
     assert.equal(app.$('#review-schemes-list').querySelectorAll('a').length,1);
-    assert.equal(app.$('#review-schemes-list').querySelector('a').href,'#reviews?section=proposals&proposal=proposal-two');
+    assert.equal(app.$('#review-schemes-list').querySelector('a').href,'#reviews?section=proposals&proposal=proposal-two&proposal_revision=1');
     const requests=app.requests.filter(r=>r.url.pathname==='/api/protocol/review-queue');assert.equal(requests.length,2);assert.equal(requests[1].url.searchParams.get('after'),'proposal-one');
   });
   await test('author retraction reloads the trusted receipt and removes revision and approval actions',async()=>{

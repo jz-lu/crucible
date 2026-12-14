@@ -997,28 +997,35 @@
             <pre id="proposal-revise-agent-text" class="code-block" tabindex="0" aria-label="Revision instructions to give your agent"></pre>
           </section>
           <form id="proposal-review-form" class="proposal-review-form" hidden>
-            <h3>Manual review</h3>
-            <p class="field-hint">Record your assessment and supporting evidence for this exact revision. Approval permits trusted integration; it does not activate a challenge or execute an artifact.</p>
-            <p id="proposal-self-review-notice" class="field-hint" hidden>Development self-review. This tests the workflow; it cannot satisfy independent admission review or earn scheme contribution points.</p>
-            <p id="proposal-review-artifact" class="proposal-digest"></p>
+            <h3>Review proposal</h3>
+            <p id="proposal-self-review-notice" class="field-hint" hidden>Development self-review. This decision cannot earn points or count as independent approval.</p>
             <fieldset id="proposal-review-fields">
-              <legend>Checks performed</legend>
-              <label class="proposal-check"><input type="checkbox" data-proposal-check="specification_complete"> Algorithms are reproducible; distributions, encodings, validation rules, scoped security guarantee and its assumptions are explicit</label>
-              <label class="proposal-check"><input type="checkbox" data-proposal-check="correctness"> Correctness claim of failure at most 2⁻¹²⁸, parameter coverage and assumptions reviewed; unproved steps and known objections assessed</label>
-              <label class="proposal-check"><input type="checkbox" data-proposal-check="tier_design"> Default progression, faithful configurations, resource costs, the declared correctness envelope, endpoint evidence or provisional status, and useful intermediate levels reviewed</label>
-              <label class="proposal-check"><input type="checkbox" data-proposal-check="parameter_selection"> Parameter selection objective, constraints, security model, candidate comparisons and tradeoffs reviewed</label>
-              <label class="proposal-check"><input type="checkbox" data-proposal-check="implementation_conformance"> Implementation conforms to the specification</label>
-              <label class="proposal-check"><input type="checkbox" data-proposal-check="input_resource_safety"> Input validation and resource limits reviewed</label>
-              <label class="proposal-check"><input type="checkbox" data-proposal-check="reproduction"> Results reproduced from the identified artifact</label>
-              <label for="proposal-review-evidence">Evidence and reproduction record</label>
-              <textarea id="proposal-review-evidence" rows="4" maxlength="10000" required placeholder="Commands, results, and artifact identifiers supporting the checks."></textarea>
-              <label for="proposal-review-notes">Notes for the proposer</label>
-              <textarea id="proposal-review-notes" rows="3" maxlength="10000" required></textarea>
+              <legend class="sr-only">Scheme proposal decision</legend>
               <label for="proposal-decision">Decision</label>
-              <select id="proposal-decision">
+              <select id="proposal-decision" required aria-describedby="proposal-decision-help">
+                <option value="">Choose a decision</option>
                 <option value="changes_requested">Request changes</option>
+                <option value="declined">Decline</option>
                 <option value="approved">Approve for trusted integration</option>
               </select>
+              <p id="proposal-decision-help" class="field-hint"></p>
+              <label for="proposal-review-notes">Feedback</label>
+              <p id="proposal-feedback-visibility" class="field-hint">Everyone who can read this proposal will see your decision and feedback. Your name is hidden. Leave out private details.</p>
+              <textarea id="proposal-review-notes" rows="4" maxlength="10000" required aria-describedby="proposal-feedback-visibility"></textarea>
+              <details id="proposal-review-checks" class="proposal-section">
+                <summary>Checks and evidence</summary>
+                <p class="field-hint">Required for approval. Only the proposer and reviewers can see these details.</p>
+                <p id="proposal-review-artifact" class="proposal-digest"></p>
+                <label class="proposal-check"><input type="checkbox" data-proposal-check="specification_complete"> Algorithms are reproducible; distributions, encodings, validation rules, scoped security guarantee and its assumptions are explicit</label>
+                <label class="proposal-check"><input type="checkbox" data-proposal-check="correctness"> Correctness claim of failure at most 2⁻¹²⁸, parameter coverage and assumptions reviewed; unproved steps and known objections assessed</label>
+                <label class="proposal-check"><input type="checkbox" data-proposal-check="tier_design"> Default progression, faithful configurations, resource costs, the declared correctness envelope, endpoint evidence or provisional status, and useful intermediate levels reviewed</label>
+                <label class="proposal-check"><input type="checkbox" data-proposal-check="parameter_selection"> Parameter selection objective, constraints, security model, candidate comparisons and tradeoffs reviewed</label>
+                <label class="proposal-check"><input type="checkbox" data-proposal-check="implementation_conformance"> Implementation conforms to the specification</label>
+                <label class="proposal-check"><input type="checkbox" data-proposal-check="input_resource_safety"> Input validation and resource limits reviewed</label>
+                <label class="proposal-check"><input type="checkbox" data-proposal-check="reproduction"> Results reproduced from the identified artifact</label>
+                <label for="proposal-review-evidence">Evidence and reproduction record</label>
+                <textarea id="proposal-review-evidence" rows="4" maxlength="10000" placeholder="Commands, results and artifact identifiers supporting the checks."></textarea>
+              </details>
               <label id="proposal-flag-option" class="proposal-check" hidden><input id="proposal-flag-author" type="checkbox"> Flag author (internal)</label>
             </fieldset>
             <p id="proposal-review-error" class="form-error" role="alert" hidden></p>

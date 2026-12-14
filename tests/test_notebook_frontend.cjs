@@ -81,8 +81,34 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(form.querySelectorAll('textarea').length,1);assert.equal(form.querySelectorAll('select').length,1);
   form.querySelector('[name="assessment-outcome"]').value='recommend';form.querySelector('[name="assessment-findings"]').value='Accepted for implementation.';
   form.dispatchEvent({type:'submit'});await flush();
-  assert.equal(sent.start_implementation,true);assert.equal(sent.packet_sha256,'b'.repeat(64));
+  assert.equal(sent.start_implementation,true);assert.equal(sent.public_feedback,true);assert.equal(sent.packet_sha256,'b'.repeat(64));
   assert.deepEqual(sent.checks,{sources:'not_checked',mathematics:'not_checked',reproduction:'not_checked'});
+ });
+ await test('unfinished proposal feedback follows the account and exact packet across multiple review pages',async()=>{
+  const params=id=>new URLSearchParams({section:'research',research_request:id});
+  const source={note_id:'note-one',revision:2,content_sha256:'a'.repeat(64),content:content()};
+  let digest='a'.repeat(64);
+  const app=await boot({reviewOnly:true,initialParams:params('first'),respond:url=>{
+   const id=url.split('/').pop();
+   if(['first','second'].includes(id))return{request:{id,title:id,purpose:'general_proposal',sources:[source],can_review:true,review_available:true,packet_sha256:digest}};
+  }});
+  const field=name=>app.q('full').querySelector('[name="assessment-'+name+'"]');
+  const fill=(name,value)=>{field(name).value=value;field(name).dispatchEvent({type:'input'});};
+  assert.match(app.q('full').textContent,/Submitted note · Revision 2/);
+  fill('outcome','decline');fill('findings','Earlier feedback for A.');
+  await app.controller.show(params('second'));assert.equal(field('findings').value,'');assert.equal(field('outcome').value,'');
+  fill('outcome','changes_requested');fill('findings','Feedback for B.');
+  await app.controller.show(params('first'));assert.equal(field('outcome').value,'decline');assert.equal(field('findings').value,'Earlier feedback for A.');
+  await app.controller.show(params('second'));assert.equal(field('outcome').value,'changes_requested');assert.equal(field('findings').value,'Feedback for B.');
+  digest='d'.repeat(64);await app.controller.show(params('second'));assert.equal(field('findings').value,'');
+  digest='a'.repeat(64);app.setAccount({id:2,handle:'reviewer_two'});await app.controller.show(params('first'));
+  assert.equal(field('findings').value,'');assert.equal(field('outcome').value,'');
+ });
+ await test('declined proposals show the published note, not a request for revisions',async()=>{
+  const record={id:'declined',title:'A proposal',purpose:'general_proposal',packet_sha256:'b'.repeat(64),sources:[{note_id:'note-one',revision:1,content_sha256:'a'.repeat(64),content:content()}],can_review:false,can_retract:true,assessment:{outcome:'decline',findings:'Not in scope.'}};
+  const app=await boot({initialParams:new URLSearchParams('research_request=declined'),respond:url=>url.endsWith('/declined')?{request:record}:undefined});
+  assert.equal(app.q('full').querySelector('.nb-proposal-open').textContent,'View published note');
+  assert.match(app.q('full').textContent,/This submission is closed/);assert.equal(app.q('full').querySelector('.nb-proposal-actions'),null);
  });
  await test('MVP author proposal actions match and retract uses a compact confirmation',async()=>{
   const record={id:'mvp-author',title:'A proposal',purpose:'general_proposal',packet_sha256:'b'.repeat(64),sources:[{note_id:'note-one',revision:1,content_sha256:'a'.repeat(64),content:content()}],can_review:false,can_retract:true,assessment:{outcome:'changes_requested',findings:'Please revise the wording.'}};
@@ -1347,7 +1373,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   const app=await boot({reviewOnly:true,initialParams:new URLSearchParams('section=research&research_request=r'),respond:(url,body)=>{if(url.endsWith('/assessments')){writes.push(JSON.parse(JSON.stringify(body)));if(writes.length===1)throw Object.assign(Error('Lost response'),{status:0});return late.promise;}if(url==='/api/notebook/research-requests/r')return{request:record};}});
   const form=app.root.querySelector('.nb-form'),findings=app.root.querySelector('[name="assessment-findings"]');findings.value='Checked source';app.root.querySelector('[name="assessment-limitations"]').value='Proof not independently checked';form.dispatchEvent({type:'submit'});await flush();assert.equal(findings.disabled,true);findings.value='Changed after send';form.dispatchEvent({type:'submit'});await flush();assert.deepEqual(writes[0],writes[1]);assert.equal(writes[1].packet_sha256,record.packet_sha256);app.setAccount(null);late.resolve({request:record});await flush();assert.equal(app.q('full').textContent,'');assert.equal(app.q('dialog').open,false);
  });
- await test('editing while reading an old revision starts from the latest private content and hash',async()=>{const history=note({revision:1,revisions:[revision(1,'Old shared','approved'),revision(2,'Latest private','private')]});const app=await boot({respond:(url,body)=>body?Promise.reject(Object.assign(Error('Invalid fixture'),{status:422})):url.startsWith('/api/notebook/notes/note-one')?{note:history}:undefined});await app.show('note-one',1);byText(app.q('full'),'Edit').click();assert.equal(app.root.querySelector('[name="title"]').value,'Latest private');app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();const write=app.requests.find(r=>r.body);assert.equal(write.body.expected_revision,2);assert.equal(write.body.content_sha256,'hash-2');});
+ await test('editing while reading an old revision starts from the latest private content and hash',async()=>{const history=note({revision:1,revisions:[revision(1,'Old shared','approved'),revision(2,'Latest private','private')]});const app=await boot({respond:(url,body)=>body?Promise.reject(Object.assign(Error('Invalid fixture'),{status:422})):url.startsWith('/api/notebook/notes/note-one')?{note:history}:undefined});await app.show('note-one',1);byText(app.q('full'),'Edit latest revision').click();assert.equal(app.root.querySelector('[name="title"]').value,'Latest private');app.root.querySelector('.nb-form').dispatchEvent({type:'submit'});await flush();const write=app.requests.find(r=>r.body);assert.equal(write.body.expected_revision,2);assert.equal(write.body.content_sha256,'hash-2');});
  await test('explicit import preserves views and clearly identifies example notes needed by their bindings',async()=>{const seed=JSON.parse(JSON.stringify(require('../web/notebook/seed.js')));seed.views=[{id:'view-one',title:'My argument',question:'Which claim?',scope:'Toy fixture',kind:'argument',bindings:[{id:'bind-one',noteId:'alias-lemma',noteRevision:1,excerpt:'Conditional lemma',scope:'Toy fixture',assessment:'unreviewed',assessmentReason:'',from:'a',to:'b',relation:'supports'}]}];const app=await boot({stored:JSON.stringify(seed),respond:(url,body)=>url==='/api/notebook/import'?{added_notes:1}:undefined});app.q('files').click();byText(app.q('dialog-body'),'Review browser drafts for import').click();assert.match(app.q('dialog-body').textContent,/1 example notes are included because saved views reference them/);byText(app.q('dialog-body'),'Import notes').click();await flush();const write=app.requests.find(r=>r.body);assert.equal(write.body.workspace.views.length,1);assert.equal(write.body.workspace.notes[0].id,'alias-lemma');});
  await test('My notes shows the latest private revision and keeps the approved revision accessible separately',async()=>{
   const own=note({...revision(2,'PRIVATE FUTURE'),shared_revision:revision(1,'Approved original','approved'),revisions:[revision(1,'Approved original','approved'),revision(2,'PRIVATE FUTURE')]});
@@ -2519,7 +2545,7 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   assert.equal(app.requests.filter(r=>r.body).length,0);
  });
  await test('historical Human-written labels never infer authorship of a later untagged revision',async()=>{
-  const older=revision(1,'Earlier human draft','approved');older.content.tags=['algebra','human-written'];const latest=revision(2,'Later agent draft');latest.content.tags=['algebra'];const stored=note({revision:2,revisions:[older,latest]});const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one',1);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);byText(app.q('full'),'Edit').click();assert.equal(app.root.querySelector('[name="authorship"]').value,'');app.q('close').click();await app.show('note-one',2);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,0);
+  const older=revision(1,'Earlier human draft','approved');older.content.tags=['algebra','human-written'];const latest=revision(2,'Later agent draft');latest.content.tags=['algebra'];const stored=note({revision:2,revisions:[older,latest]});const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:stored}:undefined});await app.show('note-one',1);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,1);byText(app.q('full'),'Edit latest revision').click();assert.equal(app.root.querySelector('[name="authorship"]').value,'');app.q('close').click();await app.show('note-one',2);assert.equal(app.q('full').querySelectorAll('.nb-human-written').length,0);
  });
  await test('imports preserve only explicit Human-written tags and do not infer authorship from the importing account',async()=>{
   const workspace={format:'crucible-theory-local-v1',notes:[{id:'human',revisions:[{revision:1,createdAt:1000,...content('Human source'),tags:['human-written']}]},{id:'agent',revisions:[{revision:1,createdAt:1000,...content('Agent source')}]}],views:[]};let sent;const app=await boot({stored:JSON.stringify(workspace),respond:(url,body)=>url==='/api/notebook/import'?(sent=body,{added_notes:2}):undefined});app.q('files').click();assert.match(app.q('dialog-body').textContent,/human-written.*never add it automatically or infer it from an account.*omit it from agent-written revisions/);byText(app.q('dialog-body'),'Review browser drafts for import').click();byText(app.q('dialog-body'),'Import notes').click();await flush();assert.deepEqual(Array.from(sent.workspace.notes[0].revisions[0].tags),['human-written']);assert.equal(sent.workspace.notes[1].revisions[0].tags.includes('human-written'),false);

@@ -76,7 +76,10 @@ for (const width of [1440,390,320]) test('join request, reviewer approval, assig
   await page.screenshot({path:info.outputPath('reviewer-request-queue.png'),fullPage:true});
   await requestCard.getByRole('button',{name:'Approve & send invitation'}).click();
   await requestCard.getByRole('button',{name:'Confirm approval'}).click();
-  await expect(page.locator('#join-requests-status')).toContainText('Approved');
+  const receipt = page.locator('#join-requests-status');
+  await expect(receipt).toContainText('Approved');
+  await expect(receipt).toBeFocused();
+  await expect(receipt).toBeInViewport({ratio:1});
   await page.locator('#join-requests-filter').selectOption('approved');
   await expect(requestCard).toContainText('waiting for signup');
   await expect.poll(()=>messages(email).find(text=>text.includes("Subject: You're invited to Crucible")),{timeout:20000}).toBeTruthy();

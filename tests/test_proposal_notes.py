@@ -49,6 +49,11 @@ def test_note_first_requires_explicit_submission_and_scopes_review_to_exact_revi
     assert reviewer.client.get(url + '?revision=2').status_code == 404
     assert owner.client.get(url).json()['note']['revisions'][-1]['scheme_review'] is None
     assert changed['revision'] == 2
+    queued, = reviewer.client.get('/api/protocol/review-queue').json()['proposals']
+    assert queued['source_note']['title'] == scheme_content()['title']
+    assert queued['source_note']['revision'] == 1
+    assert queued['source_note']['submitted_at'] == proposal['created_at']
+    assert 'Unsubmitted private thought' not in str(queued)
     assert counts(app) == [1, 2, 1, 1, 1, 1]
 
 

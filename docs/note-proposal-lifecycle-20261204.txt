@@ -28,9 +28,16 @@ Author experience
    publication or proposal submission. Previously published revisions remain
    readable, marked Withdrawn. This is distinct from an operator withholding
    sensitive content and from cancelling an unpublished screening request.
-7. Ordinary publication-review feedback is author/reviewer-private. Proposal
-   status and recorded progress can be public; private reviewer feedback and
-   internal account flags do not acquire public visibility through history.
+7. Publication screening stays private to the author and reviewers. On an
+   exact published proposal revision, readers can see the decision, time and
+   feedback from an independent reviewer who used the new visibility notice.
+   Earlier private comments stay private. Never infer consent from dates. Keep
+   reviewer names, evidence, internal flags, private drafts and other reviews
+   out of the reader view. A decision alone grants no access to a source.
+8. Request changes asks the proposer to edit, publish and submit a revision.
+   Decline closes that submission. The published note stays readable. A later
+   submission needs its own decision. Both outcomes require feedback. Approval
+   still requires the full set of checks and evidence for the submitted scheme.
 
 Compatibility and release obligations
 

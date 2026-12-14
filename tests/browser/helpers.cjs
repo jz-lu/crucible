@@ -126,4 +126,22 @@ async function navigationAction(page, selector, {focus = false} = {}) {
   else {await control.click();await expect(control).toHaveAttribute('aria-current','page');}
 }
 
-module.exports = {test, expect, signIn, notebookReady, publishOwnNote, useDataSaver, gate, holdResponse, accountAction, navigationAction};
+async function openReview(page) {
+  const pane = page.locator('.review-pane:visible');
+  await expect(pane).toHaveCount(1);
+  const toggle = pane.locator('.review-pane-toggle');
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') {
+    await toggle.click();
+  }
+  await expect(pane.locator('.review-pane-fields')).toBeVisible();
+  return pane;
+}
+
+async function closeReview(page) {
+  const toggle = page.locator('.review-pane:visible .review-pane-toggle');
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'true') {
+    await toggle.click();
+  }
+}
+
+module.exports = {test, expect, openReview, closeReview, signIn, notebookReady, publishOwnNote, useDataSaver, gate, holdResponse, accountAction, navigationAction};

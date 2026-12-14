@@ -1,4 +1,4 @@
-const {test, expect, signIn, useDataSaver, holdResponse, navigationAction, gate} = require('./helpers.cjs');
+const {test, expect, openReview, signIn, useDataSaver, holdResponse, navigationAction, gate} = require('./helpers.cjs');
 
 // UI-only synthetic tasks follow the disposable app's real session. This does
 // not replace the backend lifecycle tests, publish tasks or award any points.
@@ -217,7 +217,11 @@ for (const width of [1440,390]) test('bounty admission decisions remain in the d
   await expect(page.locator('#review-nav-bounties')).toHaveAttribute('aria-current','page');
   await expect(panel.locator('.bty-management-row')).toHaveCount(1);
   await panel.locator('.bty-management-row').click();
+  await openReview(page);
   await expect(panel.getByRole('heading',{name:'Admission review'})).toBeVisible();
+  await expect(panel.getByLabel('Decision',{exact:true})).toHaveValue('');
+  await expect(panel.getByRole('checkbox')).toHaveCount(0);
+  await panel.getByLabel('Decision',{exact:true}).selectOption('approved');
   await expect(panel.getByRole('checkbox')).toHaveCount(4);
   await expect(panel.getByRole('button',{name:'Record admission decision'})).toBeVisible();
   await expect(panel.getByRole('button',{name:'Boost this bounty'})).toHaveCount(0);

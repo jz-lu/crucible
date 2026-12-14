@@ -1,4 +1,4 @@
-const {test, expect, signIn, accountAction} = require('./helpers.cjs');
+const {test, expect, openReview, signIn, accountAction} = require('./helpers.cjs');
 
 for (const width of [1440,390]) test(`private solution publication and award at ${width}px`, async ({page},info) => {
   test.setTimeout(90000);
@@ -48,7 +48,10 @@ for (const width of [1440,390]) test(`private solution publication and award at 
   await as('queuereviewer');
   expect(await page.evaluate(async path=>(await fetch(path)).status,notePath)).toBe(200);
   await page.goto('/#reviews?section=bounties&bounty='+task.id+'&detail=contributions');
+  await openReview(page);
   await expect(panel()).toContainText('Acceptance also publishes this exact private solution.');
+  await expect(panel().getByLabel('Decision',{exact:true})).toHaveValue('');
+  await panel().getByLabel('Decision',{exact:true}).selectOption('approved');
   await panel().getByLabel('Reason and evidence',{exact:true}).fill('The exact synthetic note solves the task and is suitable for publication.');
   await page.screenshot({path:info.outputPath('private-solution-review-'+width+'.png'),fullPage:true});
   const accepted=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/bounties/'+task.id+'/submissions/'+value.receipt.submission_id+'/decisions'&&r.request().method()==='POST');

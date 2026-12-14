@@ -1,4 +1,4 @@
-const {test, expect, signIn, accountAction, navigationAction} = require('./helpers.cjs');
+const {test, expect, openReview, signIn, accountAction, navigationAction} = require('./helpers.cjs');
 test.use({actionTimeout: 10000});
 
 // All task mutations below use the rendered form and the real disposable API.
@@ -59,6 +59,7 @@ test('a reviewed bounty spends explicit allowance and awards one independently a
   await visit(id, true);
   await expect(panel().getByRole('button',{name:'Boost this bounty',exact:true})).toHaveCount(0);
   await expect(panel().getByRole('button',{name:'Submit a solution',exact:true})).toHaveCount(0);
+  await openReview(page);
   await expect(panel().getByLabel('Flag author (internal)',{exact:true})).toBeHidden();
   await panel().getByLabel('Decision',{exact:true}).selectOption('changes_requested');
   await expect(panel().getByLabel('Flag author (internal)',{exact:true})).toBeVisible();
@@ -74,7 +75,10 @@ test('a reviewed bounty spends explicit allowance and awards one independently a
   const revised=await write(base+'/proposals',()=>panel().getByRole('button',{name:'Submit for approval',exact:true}).click());
   expect(revised.bounty.status).toBe('pending');expect(revised.allowance.available_units).toBe(9);
   await as('queuereviewer');await visit(id,true);
+  await openReview(page);
   await expect(panel().getByLabel('Flag author (internal)',{exact:true})).toBeHidden();
+  await expect(panel().getByLabel('Decision',{exact:true})).toHaveValue('');
+  await panel().getByLabel('Decision',{exact:true}).selectOption('approved');
   for (const box of await panel().locator('.bty-review-checklist input').all()) await box.check();
   await panel().getByLabel('Review findings', {exact:true}).fill('Synthetic task has explicit completion and verification criteria; no scientific claim is made.');
   const admitted = await write(base + '/admission-decisions', () => panel().getByRole('button', {name:'Record admission decision',exact:true}).click());
@@ -115,9 +119,12 @@ test('a reviewed bounty spends explicit allowance and awards one independently a
   await page.goto('/#reviews?section=bounties');await expect(panel().locator('[data-bounty="'+id+'"]')).toHaveCount(0);
   await panel().getByRole('link',{name:'Solution submissions',exact:true}).click();await expect(panel().locator('[data-bounty="'+id+'"]')).toBeVisible();
   await panel().locator('[data-bounty="'+id+'"]').click();
+  await openReview(page);
   await expect(panel().getByLabel('Reason and evidence',{exact:true})).toBeVisible();
   await expect(panel().getByRole('button',{name:'Boost this bounty',exact:true})).toHaveCount(0);
   await expect(panel().getByRole('button',{name:'Submit a solution',exact:true})).toHaveCount(0);
+  await expect(panel().getByLabel('Decision',{exact:true})).toHaveValue('');
+  await panel().getByLabel('Decision',{exact:true}).selectOption('approved');
   await panel().getByLabel('Reason and evidence', {exact:true}).fill('Independent inspection confirms the exact stated synthetic completion criteria.');
   const completed = await write(base + '/submissions/' + submissionId + '/decisions', () => panel().getByRole('button', {name:'Record reviewer decision',exact:true}).click());
   expect(completed.bounty.status).toBe('completed'); expect(completed.bounty.award.points).toBe(200);

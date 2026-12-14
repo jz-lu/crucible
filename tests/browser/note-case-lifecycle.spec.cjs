@@ -1,4 +1,4 @@
-const {test, expect, signIn} = require('./helpers.cjs');
+const {test, expect, openReview, signIn} = require('./helpers.cjs');
 
 for (const width of [1440,390,320]) test(`proposal edits, acceptance and history keep exact public versions at ${width}px`, async ({page,browser,baseURL}, testInfo) => {
   await page.setViewportSize({width,height:1000}); await signIn(page,'alice');
@@ -50,6 +50,7 @@ for (const width of [1440,390,320]) test(`proposal edits, acceptance and history
     await saveDraft('Private idea saved while the reviewer is deciding.');
     await reviewer.goto('/#reviews?section=proposals&research_request='+newId);
     const review=reviewer.locator('#review-notebook-workspace');
+    await openReview(reviewer);
     await review.locator('[name="assessment-findings"]').fill('Accept the clarified second plan.');
     await review.locator('[name="assessment-outcome"]').selectOption('recommend');
     await review.getByRole('button',{name:'Save review',exact:true}).click();

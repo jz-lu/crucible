@@ -66,9 +66,16 @@ part of the record. These submissions do not affect numerical leaderboards.
 
 3. Review the exact artifact
 
-A configured reviewer, different from the author account, may request changes or
-approve the current revision. Approval requires all seven review checks, notes,
-supporting evidence, and the implementation hash from the specification:
+A configured reviewer, different from the author account, may request changes,
+decline or approve the current revision. Request changes invites a new revision.
+Decline closes the submission while leaving a published source note readable.
+Both require a written explanation. For independent reviews submitted through
+the new form, readers of the exact published proposal can read the decision,
+time and feedback. The reviewer's name, supporting evidence and internal flags
+are excluded. Earlier private feedback stays private.
+
+Approval requires all seven review checks, notes, supporting evidence and the
+implementation hash from the specification.
 
 - Specification completeness: independently implementable pseudocode for all four
   algorithms, exact sampling/conditioning, encodings including private-key state,

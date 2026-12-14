@@ -124,7 +124,7 @@
 .bty-detail-body>.bty-closure{margin:0 0 26px}
 .bty-management-context{display:block;font-size:13px;line-height:1.6;font-weight:400;color:var(--muted);margin-top:5px}
 .bty-review-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
-.bty-review-heading>h4{font:600 15px/1.6 var(--sans);color:var(--ink);margin:0}
+.bty-review-heading>h4{overflow-wrap:anywhere;font:600 15px/1.6 var(--sans);color:var(--ink);margin:0}
 .bty-review-decision{font-size:13px;line-height:1.6;color:var(--muted)}
 .bty-review-date{display:block;font-size:12px;line-height:1.6;color:var(--muted);margin-top:2px}
 .bty-review-copy,.bty-review-excerpt{font-size:16px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);margin:12px 0 0}
@@ -201,6 +201,10 @@
 .bty-form .nb-field input,.bty-form .nb-field select,.bty-form .nb-field textarea{max-width:100%;min-width:0;box-sizing:border-box}
 .bty-form .nb-field textarea{resize:vertical;min-height:90px}
 .bty-form .nb-fields-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.bty-submission-heading a.bty-note-ref small{font:500 12px/1.65 var(--sans);color:var(--primary);margin-top:3px}
+.bty-earlier-draft{margin:16px 0;overflow-wrap:anywhere}
+.bty-earlier-draft>summary{color:var(--primary);cursor:pointer;font:500 14px/1.6 var(--sans)}
+.bty-review-checklist[hidden]{display:none}
 .bty-review-checklist{display:grid;gap:10px;min-width:0;margin:16px 0 0;padding:0;border:0}
 .bty-review-checklist legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:600}
 .bty-review-checklist .bty-form-hint{margin:0 0 4px}

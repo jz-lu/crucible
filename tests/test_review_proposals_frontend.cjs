@@ -71,7 +71,7 @@ async function test(name, run) {await run(); passed++; console.log('PASS ' + nam
       'Map inclusion', 'Highlight a result', 'Source check']) assert.ok(group(app, 'changes').textContent.includes(label));
     for (const kind of ['schemes', 'changes']) assert.equal(reads(app, kind)[0].url.searchParams.get('limit'), '25');
     assert.equal(reads(app, 'changes')[0].url.searchParams.get('review'), 'true');
-    assert.equal(group(app, 'schemes').querySelector('a').href, '#reviews?section=proposals&proposal=scheme-one');
+    assert.equal(group(app, 'schemes').querySelector('a').href, '#reviews?section=proposals&proposal=scheme-one&proposal_revision=2');
     assert.equal(group(app, 'changes').querySelector('a').href, '#reviews?section=proposals&research_request=change-0');
   });
 

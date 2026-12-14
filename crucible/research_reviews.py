@@ -94,6 +94,7 @@ class AssessmentInput(BaseModel):
     idempotency_key: UUID
     start_implementation: bool = Field(default=False, strict=True)
     flag_author: bool = Field(default=False, strict=True)
+    public_feedback: bool = Field(default=False, strict=True)
 
     @field_validator('findings', 'limitations')
     @classmethod
@@ -141,11 +142,13 @@ def packet_hash(record):
 
 
 def published_source_clause(note_id, number, digest):
+    from . import notebook_author_withdrawal
     revision = aliased(notebook.NotebookRevision)
     return select(revision.id).join(notebook.NotebookPublication,
         notebook.NotebookPublication.revision_id == revision.id).where(
         revision.note_id == note_id, revision.revision == number, revision.content_sha256 == digest,
         notebook.publication_screening.approved_clause(),
+        revision.note_id.not_in(notebook_author_withdrawal.ids()),
         revision.note_id.not_in(notebook.notebook_trash.deleted_ids()))\
         .correlate_except(revision, notebook.NotebookPublication).exists()
 
@@ -215,8 +218,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
         decision = None
         if assessment:
             decision = {key: getattr(assessment, key) for key in ('outcome', 'created_at', 'checks', 'findings', 'limitations', 'test_only_self_review')}
-            reviewer = session.get(User, assessment.reviewer_id)
-            decision['reviewer'] = {'handle': display_handle(reviewer.handle)}
+            if record.purpose not in PROPOSAL_PURPOSES or user.id != record.author_id:
+                reviewer = session.get(User, assessment.reviewer_id)
+                decision['reviewer'] = {'handle': display_handle(reviewer.handle)}
             decision['effective'] = not assessment.test_only_self_review or (not settings.production and settings.allow_self_review)
         return {'id': record.id, 'purpose': record.purpose, 'title': record.title, 'retired': retired,
                 **({'proposal_case': case} if case else {}),
@@ -351,7 +355,16 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 query = query.where(or_(ResearchRequest.created_at > anchor.created_at,
                     and_(ResearchRequest.created_at == anchor.created_at, ResearchRequest.id > anchor.id)))
             rows = session.execute(query.order_by(ResearchRequest.created_at, ResearchRequest.id).limit(limit + 1)).all()
-            return {'requests': [serialize(session, r, user, detail=False, review_available=bool(available)) for r, available in rows[:limit]],
+            requests = [serialize(session, r, user, detail=False, review_available=bool(available)) for r, available in rows[:limit]]
+            if review and requests:
+                # Disambiguate published proposals in the review queue. Keep
+                # private research requests and withheld packets out of this data.
+                handles = dict(session.execute(select(User.id, User.handle).where(
+                    User.id.in_({r.author_id for r, _ in rows[:limit]}))).all())
+                for (record, _), item in zip(rows, requests):
+                    if record.purpose in PROPOSAL_PURPOSES and not item.get('withdrawn_source'):
+                        item['author'] = {'handle': display_handle(handles[record.author_id])}
+            return {'requests': requests,
                     'next_after': rows[limit-1][0].id if len(rows) > limit else None,
                     'can_review': protocol_proposals.is_reviewer(settings, user)}
 
@@ -375,12 +388,13 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if assessment:
                 feedback = {key: getattr(assessment, key) for key in
                     ('outcome', 'created_at', 'checks', 'findings', 'limitations', 'test_only_self_review')}
-                feedback['reviewer'] = {'handle': display_handle(session.get(User, assessment.reviewer_id).handle)}
+                if record.purpose not in PROPOSAL_PURPOSES:
+                    feedback['reviewer'] = {'handle': display_handle(session.get(User, assessment.reviewer_id).handle)}
                 feedback['effective'] = not assessment.test_only_self_review or (not settings.production and settings.allow_self_review)
             return {'request_id': record.id, 'purpose': record.purpose, 'title': record.title,
                 'packet_sha256': packet_hash(record), 'sources': [
                     {key: pin[key] for key in ('note_id', 'revision', 'content_sha256')} for pin in record.sources],
-                'assessment': feedback, 'scope': 'Private feedback for this request author; no review authority.'}
+                'assessment': feedback, 'scope': 'Feedback for this request author. No review authority.'}
 
     @app.post('/api/notebook/research-requests/{request_id}/retraction')
     def retract_request(request_id: UUID, body: proposal_retractions.ResearchRetractionInput, request: Request):
@@ -426,7 +440,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(403, 'Ask an independent reviewer to assess this request.')
             commit = notebook._hash({'request_id':str(request_id), **body.model_dump(mode='json',
                 exclude={'idempotency_key'} | ({'start_implementation'} if not body.start_implementation else set()) |
-                ({'flag_author'} if not body.flag_author else set()))})
+                ({'flag_author'} if not body.flag_author else set()) |
+                ({'public_feedback'} if not body.public_feedback else set()))})
             replay = session.scalar(select(ResearchAssessment).where(ResearchAssessment.reviewer_id == user.id,
                 ResearchAssessment.idempotency_key == str(body.idempotency_key)))
             if replay:
@@ -451,8 +466,14 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 raise HTTPException(422, 'A recommendation requires checked sources; record outstanding work otherwise.')
             if body.start_implementation and (body.outcome != 'recommend' or record.purpose not in PROPOSAL_PURPOSES):
                 raise HTTPException(422, 'Implementation can start only when accepting a proposal.')
+            checks = body.checks.model_dump()
+            if body.public_feedback:
+                if record.purpose not in PROPOSAL_PURPOSES:
+                    raise HTTPException(422, 'Only published proposals have public feedback.')
+                if not self_review:
+                    checks['public_feedback'] = True
             session.add(ResearchAssessment(request_id=record.id, reviewer_id=user.id, created_at=clock(),
-                outcome=body.outcome, checks=body.checks.model_dump(), findings=body.findings,
+                outcome=body.outcome, checks=checks, findings=body.findings,
                 limitations=body.limitations, test_only_self_review=self_review,
                 idempotency_key=str(body.idempotency_key), request_sha256=commit))
             if body.flag_author:
