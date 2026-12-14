@@ -1,8 +1,9 @@
 # QFESTA Split release review
 
-This candidate adds a local 32-level scheme and a measurement binding.
-The hosted challenge and scoring lists still exclude QFESTA Split. A card,
-a publication and a playable release have separate admission decisions.
+The beta selection includes the 32 levels of `qfesta-kem@qfesta-split-v1`.
+The [beta policy](beta-release-policy.txt) records the selected Linux worker.
+The correctness claim is conditional. Enrollment in the research map, the
+measurement catalogue and hosted play each require separate review.
 
 ## Check the construction and the page
 

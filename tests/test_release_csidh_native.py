@@ -239,3 +239,17 @@ def test_pinned_candidate_checks_the_size_before_qualification(tmp_path, monkeyp
         builder.build(out, dependency=tmp_path / 'dependency.json')
     assert not (out / 'worker').exists()
     assert not (out / 'receipt.json').exists()
+
+
+def test_packaged_research_workers_match_the_reviewed_release(family):
+    contract = release.policy()
+    selection = release.research_selection(release.ROOT, contract, family)
+    spec = release.RESEARCH_WORKERS[family]
+    assert selection['version'] == spec.version
+    assert selection['scheme_id'] == spec.scheme
+    assert selection['archive']['source_revision'] == 'b7bfd2f2cdbc88023bf34f9f93d5aec5da59e27c'
+    assert selection['archive']['run_id'] == 49214020084
+    other = 'qfesta' if family == 'csidh' else 'csidh'
+    other_layer = release.research_selection(release.ROOT, contract, other)
+    assert selection['archive']['artifact_id'] != other_layer['archive']['artifact_id']
+    assert selection['directory'] != other_layer['directory']

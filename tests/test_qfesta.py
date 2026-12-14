@@ -34,7 +34,7 @@ def test_route_and_wire_sizes():
     assert registry.adapter_for('qfesta-kem') is qfesta
     assert tuple(row['instance_size'] for row in qfesta.manifests()) == SCALES
     assert scoring.enrolled_release(qfesta.SCHEME_ID, qfesta.SCHEME_VERSION) is None
-    assert qfesta.SCHEME_VERSION not in str(approved_beta_releases())
+    assert 'qfesta-kem@qfesta-split-v1' in approved_beta_releases()
     for row in qfesta.manifests():
         params = row['parameters']
         setup = params['setup']
@@ -77,6 +77,10 @@ def test_website_and_resource_route_share_the_exact_profile_set():
             'profile_id': row['profile_id'],
             'protocol_sha256': digest({k: row[k] for k in resource_publications.PROFILE_FIELDS})})
         assert generation_admission(hosted, row, current_version=release) == {
+            'admitted': True, 'reason': None}
+        restricted = SimpleNamespace(production=True, access_mode='beta',
+                                     beta_releases=('csidh-kem@csidh-action-v1',))
+        assert generation_admission(restricted, row, current_version=release) == {
             'admitted': False, 'reason': 'release_not_admitted'}
         assert not scoring.manifest_eligible(row)
     assert digest(resource_publications.validate_binding(data)) == qfesta.RESOURCE_BINDING_SHA256

@@ -312,6 +312,15 @@ No cloud resource, billing plan, hosted allowance or retention policy changed.
 
 Open confirmations
 ------------------
+Research scheme rollout (14 December 2026 UTC)
+  Two static Linux workers add about 11.4 MiB to the website image before
+  compression. Existing CPU, memory, timeout and issuance limits still apply.
+  Monitor generation latency and queue depth separately from solve traffic.
+  The first coordinated refresh covers 17 releases and 501 configurations
+  because the shared measurement input changes. Track the duration and size
+  of the reports and archives in that run. Later checks reuse unchanged work.
+  This release adds no new paid service, worker or budget allocation.
+
 Daily resource-check candidate (3 December 2026)
   The public countableclouds/crucible-kems repository checks approved bindings
   daily and measures only new/unattempted inputs. No additional paid worker

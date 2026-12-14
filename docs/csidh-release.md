@@ -1,8 +1,8 @@
 # CSIDH-KEM release review
 
-The candidate exposes 64 levels locally. Hosted issuance of
-`csidh-kem@csidh-action-v1` remains off. MinRank keeps its existing protocol and
-profile mapping. The new shared producer input changes measurement
+The beta selection includes the 64 levels of `csidh-kem@csidh-action-v1`.
+The qualification record is in [the beta policy](beta-release-policy.txt).
+MinRank keeps its existing protocol and profile mapping. The new shared producer input changes measurement
 fingerprints across the catalogue. Install receiver support for both new
 schemes before the registry additions. Select `all` for the first published
 measurement run and check 17 bindings and 501 configurations. Even a single

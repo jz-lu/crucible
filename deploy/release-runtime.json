@@ -1971,7 +1971,7 @@
     "crucible/code_mceliece_v2.py": "7a12741d08bcd522c5630d015fbe35d50f06357624a02737edd10a3f29743b17",
     "crucible/config.py": "452bf6f53ec4295274a2efde7245053a505629b655b6ec5738ee9d5c3a82020b",
     "crucible/correctness_policy.py": "b5f122a37a4a0d382e43e4a4bb0a3a62b171f4dd8b3de5c5f45a7a46446df238",
-    "crucible/data/approved_beta_releases.json": "d608905c891cc99b3613a2fd656ac3a78b4f5ca30789b5d5b5fe04e0d8e87c25",
+    "crucible/data/approved_beta_releases.json": "066599195f703ec13c4feb7a2709b05b3d0b62c124e3eb1d7fff75d9d8a67ec1",
     "crucible/data/code_native_builds/classic-mceliece-rate-research-v2.json": "e81f67419029f6dc37e9993b0f3ed869940a44efec1103e7a763695089298658",
     "crucible/data/code_native_builds/hqc-staged-v51-research-v4.json": "1bad562632c76f3e9d6278ead2754c21d7a6661f4e786da65cd5e50e003f2aa2",
     "crucible/data/code_native_profiles.json": "a0121fdb6afe6ca4aee52c99c9f0fcc3bcbb2a8339f4d4017c334574417c5fcd",
@@ -2116,7 +2116,7 @@
     "crucible/submission_records.py": "0656c397f840a627e849cbadede44442631c81e784fca40a2d70f797a968f8e4",
     "crucible/unfinished_registration.py": "c2c14c589e59bcd9f70ce007e1d9bd13afab905dcb7f4edd74e15776e5bd98f5",
     "docs/agent-workflow.txt": "6bfc9a66e9cbc32c4d361df63dfd03ef8022ce25dd1ffca1052407094c314172",
-    "docs/beta-release-policy.txt": "6584700412a959731901d44933eaf59829fe1b656062e20588fb9918d0292441",
+    "docs/beta-release-policy.txt": "fe12a32509cf71d9f2d615d2be2ca22d12bf5977bfe0196df2a396706f4f501f",
     "docs/beta-workflow-audit-20261202.txt": "4aaca0b7b4e0a11a08fc8051ce27facac37e375a02390fe633f66cac04d4a8ba",
     "docs/bounties-backend.txt": "c3cfb7b2b32ca8b27d997f46648d99fd8505cf34a3d8c0a0712f784ea2f57c29",
     "docs/bounties.txt": "2ca59fbb1945e8e2ac16560a52e84e106da33145866979fc844c9fd9537a8083",
@@ -2338,11 +2338,11 @@
     "crucible/data/qfesta_specification.json": "e179960721b5a34416bba26f4a93312a66e6b14f92d074ea34f1848bf81fd53e",
     "crucible/qfesta.py": "c22d33925c92a07876f8ffd67222c6b85ff7871f68e4832e738cf5eae992f998",
     "crucible/timing_quality.py": "b7f83e439f22455af1002157cd3c02e1cb3e5dd234e5f4500439e7b4caaa1e1c",
-    "docs/csidh-release.md": "1ef017345d284394806df356c268a5cbbdd9e071302a6a9fa2a54076b7ef9e12",
+    "docs/csidh-release.md": "aee9e3dcda409d71e596ebc1574df634b7578de92d2b64f96adb2ee307b72443",
     "docs/examples/qfesta-split-reading-v4.json": "14fb20aee98f048df5111fc2e056b400f5c98effd0e56f784f4262de06d1e09d",
     "docs/examples/qfesta-split-sampling-v5.json": "b0d7267b73a459b465a6a32369c3c75951d506d5100e5d0816a10b9612acda8b",
     "docs/examples/scheme-companions-v3.json": "004d5c6068315bbdee3cf2769afe19ac4e9ce9de814b5c9a01f71c097ed5d0c4",
-    "docs/qfesta-release.md": "3de884bc5726cb5f9571fb7d6c3da7c617220b6ef0bbe4f36617eb2a9b2dcd84",
+    "docs/qfesta-release.md": "ad48054b308b7e3fb33ae4410ca3ab45e2df4431417569d31d5be2d998c99b37",
     "docs/scheme-reviews/qfesta-candidate.md": "ca4d7929e2523315499829398f1cb9dfca83d05c96449d9f1c9c5f966ea1ee26",
     "scripts/build_qfesta_worker.py": "af5d3e86d5de1c91b72cb40cedb5dcd41fffd8e1dcda67568c482035300c608d",
     "scripts/qfesta/LICENSE": "4c65ffd66b17d581223341a4a1a2410788fbf92ea1991841a1d6f6821671f176",
@@ -2358,6 +2358,73 @@
     "scripts/qfesta/qfesta_theta.h": "9d07da94b5047960df62e1e70f257be949ba660a83ba4e14d74e123ca853d50d",
     "scripts/qfesta/settings.json": "f76dfe5abf5e2c2f1fe62bf589e47ae6888d02f5ab95e935e38dc2b686019000",
     "scripts/qfesta/specification.txt": "698ba41ec45585646ae58f562a8f2b59300a440a7893d2b426434bd0813b80d7",
-    "scripts/qfesta/worker.c": "5b8f7282fa31ecae50ec380f955002e59561d1103e89615584de097a574009cc"
+    "scripts/qfesta/worker.c": "5b8f7282fa31ecae50ec380f955002e59561d1103e89615584de097a574009cc",
+    "docs/operating-budget.txt": "8c9ae95df7284163650025d757560f76765b36e04a05bc9232a7e06de937e443"
+  },
+  "csidh_native_addition": {
+    "archive": {
+      "artifact_id": 16717782472,
+      "repository": "jz-lu/crucible",
+      "run_attempt": 1,
+      "run_id": 49214020084,
+      "sha256": "4df8e127de254e27570e3be9aa2e579bec799437cbb2342900a3ad25a37eb990",
+      "size": 2091160,
+      "source_revision": "b7bfd2f2cdbc88023bf34f9f93d5aec5da59e27c",
+      "workflow": ".github/workflows/code-native-candidates.yml"
+    },
+    "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",
+    "directory": ".local/csidh",
+    "files": [
+      {
+        "member": "csidh/worker",
+        "mode": 365,
+        "name": "worker",
+        "sha256": "1441931fa27c8a7ad2321e485271cdf7640d667e2639539fffc3bd91a75331e7",
+        "size": 5758096
+      },
+      {
+        "member": "csidh/receipt.json",
+        "mode": 292,
+        "name": "receipt.json",
+        "sha256": "20886139f562db4d5636288c918b755175035b96bcf60a6ec16d1d5061bceeb5",
+        "size": 955
+      }
+    ],
+    "format": "crucible-native-addition-v1",
+    "scheme_id": "csidh-kem",
+    "version": "csidh-action-v1"
+  },
+  "qfesta_native_addition": {
+    "archive": {
+      "artifact_id": 16718500151,
+      "repository": "jz-lu/crucible",
+      "run_attempt": 1,
+      "run_id": 49214020084,
+      "sha256": "9c158f6d5f7192ac5565c62a11d212521b2c5f16abff4a541f5db9ef989b399c",
+      "size": 2258939,
+      "source_revision": "b7bfd2f2cdbc88023bf34f9f93d5aec5da59e27c",
+      "workflow": ".github/workflows/code-native-candidates.yml"
+    },
+    "base_image": "registry.digitalocean.com/crucible-beta/app@sha256:9c3d4329d8e30c4459db3a4bfbace8fa91f6651a2266a1e43b28e35d1eef1e4d",
+    "directory": ".local/qfesta",
+    "files": [
+      {
+        "member": "qfesta/worker",
+        "mode": 365,
+        "name": "worker",
+        "sha256": "408a5803e10e6374c0180092521623838ca6e2c69712f24fd1d4de97ba0c354c",
+        "size": 6192344
+      },
+      {
+        "member": "qfesta/receipt.json",
+        "mode": 292,
+        "name": "receipt.json",
+        "sha256": "617efb31a31ddc7e31ec8f6c0e0247342c66734c33195910c5e2f94abe88545c",
+        "size": 1768
+      }
+    ],
+    "format": "crucible-native-addition-v1",
+    "scheme_id": "qfesta-kem",
+    "version": "qfesta-split-v1"
   }
 }

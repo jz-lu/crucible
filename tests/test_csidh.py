@@ -39,11 +39,11 @@ def test_release_domain_and_exact_frozen_enrollment():
         assert not scoring.eligible_record('csidh-kem', csidh.SCHEME_VERSION, m['id'], n+1)
         assert not m['record_inheritance']
         assert generation_admission(policy, m, current_version=csidh.SCHEME_VERSION) == {
-            'admitted': False, 'reason': 'release_not_admitted'}
-        selected = SimpleNamespace(production=True, access_mode='beta',
-                                   beta_releases=('csidh-kem@csidh-action-v1',))
-        assert generation_admission(selected, m, current_version=csidh.SCHEME_VERSION) == {
             'admitted': True, 'reason': None}
+        restricted = SimpleNamespace(production=True, access_mode='beta',
+                                     beta_releases=('qfesta-kem@qfesta-split-v1',))
+        assert generation_admission(restricted, m, current_version=csidh.SCHEME_VERSION) == {
+            'admitted': False, 'reason': 'release_not_admitted'}
         p = int(m['parameters']['p'], 16)
         primes = m['parameters']['primes']
         assert len(primes) == n and sorted(set(primes)) == primes
