@@ -190,7 +190,7 @@ def test_qfesta_qualification_checks_the_producer_before_building():
     candidate = (workflows/'code-native-candidates.yml').read_text().split('\n  qfesta:\n')[1]
     assert "if: github.event_name == 'workflow_dispatch' && inputs.qfesta" in candidate
     assert 'secrets.' not in candidate and 'DIGITALOCEAN' not in candidate
-    assert '23bf1fa2ce525c0637678bea62ee513b124c020c' in candidate
+    assert '08d8a0084b7d243d202d5349b09939d9724bd4e0' in candidate
     assert 'deploy.check_qfesta_vectors --producer "$root/producer" --dependency' in candidate
     assert candidate.index('deploy.check_qfesta_vectors') < candidate.index('scripts/build_qfesta_worker.py --dependency')
     assert 'path: qfesta-candidate/payload/' in candidate and 'include-hidden-files' not in candidate

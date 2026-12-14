@@ -12,7 +12,7 @@ from scripts import build_qfesta_worker as worker
 
 FIXTURES = {
     'kat.py': '8012ffd556ab17c02c5d30cfbebeaa34d0f355edeef6379a3bd7e925b099cc69',
-    'kat_driver.c': 'e5cd91a0f55040268d6a05a842eb2c2c243ede80c99f1898c7dcb5ce2e88769e',
+    'kat_driver.c': '903d14d2bc90e06109e8fb4115bbc0053127d03f88ac383f25be177295ca420a',
     'kat-sha256.json': '12f05b118579d4d550190e1f006502131e904b020b3eccba0246d10b6976ba7b',
 }
 

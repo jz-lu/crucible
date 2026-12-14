@@ -9,7 +9,7 @@ from . import pq_native
 
 SCHEME_ID = 'qfesta-kem'
 SCHEME_VERSION = 'qfesta-split-v1'
-RESOURCE_BINDING_SHA256 = '8d9cec91109f973a258af3b3761834fa403e437a7ca5697de11c928c2e3a6657'
+RESOURCE_BINDING_SHA256 = '4b4a2f5b40d69bc1eaa8e39d049cc38a935e952806f49b78304e923d4c67a302'
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / '.local/qfesta'
 SCALES = (*range(10, 18), *range(18, 33, 2), *range(36, 65, 4), *range(72, 129, 8))

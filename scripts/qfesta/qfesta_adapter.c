@@ -174,11 +174,15 @@ int ce_open(const ce_config *config,void **state) {
     return CE_UNSUPPORTED;
 }
 void ce_close(void *state) { (void)state; }
-static bool begin_job(Job *local,const Profile *p) {
+static bool begin_job(const Profile *p) {
+    /* Keep the active pointer and its storage on the same thread for
+     * their full lifetime. Only the current call can own the slot. */
+    static _Thread_local Job slot;
     if (job || !p) return false;
-    *local=(Job){.profile=p,.bn=BN_CTX_secure_new()};
-    if (!local->bn) return false;
-    job=local;
+    BN_CTX *ctx=BN_CTX_secure_new();
+    if (!ctx) return false;
+    slot=(Job){.profile=p,.bn=ctx};
+    job=&slot;
     return true;
 }
 static int end_job(int status) {
@@ -190,8 +194,7 @@ static int end_job(int status) {
 }
 static bool fits(ce_buffer *out,size_t n) { return out->data && out->capacity>=n; }
 int ce_keygen(void *state,ce_buffer *pk,ce_buffer *sk) {
-    Job local;
-    if (!pk || !sk || !begin_job(&local,state)) return CE_ERROR;
+    if (!pk || !sk || !begin_job(state)) return CE_ERROR;
     pk->length=sk->length=0;
     if (!fits(pk,pklen()) || !fits(sk,sklen())) return end_job(CE_CAPACITY);
     uint8_t seed[SEED_BYTES];
@@ -208,8 +211,7 @@ int ce_keygen(void *state,ce_buffer *pk,ce_buffer *sk) {
     return end_job(rc);
 }
 int ce_encapsulate(void *state,ce_input pk,ce_buffer *ct,ce_buffer *key) {
-    Job local;
-    if (!ct || !key || !begin_job(&local,state)) return CE_ERROR;
+    if (!ct || !key || !begin_job(state)) return CE_ERROR;
     ct->length=key->length=0;
     if (!fits(ct,ctlen()) || !fits(key,KEY_BYTES)) return end_job(CE_CAPACITY);
     uint8_t m[Q_MAX_S]={0};
@@ -233,8 +235,7 @@ int ce_encapsulate(void *state,ce_input pk,ce_buffer *ct,ce_buffer *key) {
     return end_job(rc);
 }
 int ce_decapsulate(void *state,ce_input sk,ce_input ct,ce_buffer *key) {
-    Job local;
-    if (!key || !begin_job(&local,state)) return CE_ERROR;
+    if (!key || !begin_job(state)) return CE_ERROR;
     key->length=0;
     if (!fits(key,KEY_BYTES)) return end_job(CE_CAPACITY);
     int rc=CE_REJECT;
@@ -249,8 +250,7 @@ int ce_self_test(const ce_config *config) {
     void *state=NULL;
     int rc=ce_open(config,&state);
     if (rc!=CE_OK) return rc;
-    Job local;
-    if (!begin_job(&local,state)) return CE_ERROR;
+    if (!begin_job(state)) return CE_ERROR;
     uint8_t seed[SEED_BYTES]={0},m[Q_MAX_S]={0},ct[MAX_CT],pk[MAX_PK],sk[MAX_SK];
     uint8_t a[KEY_BYTES],b[KEY_BYTES];
     bool ok=key_body(seed,pk,sk) && seal(pk,m,ct,a) && unseal(sk,part(ct,ctlen()),b) &&

@@ -129,7 +129,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: countableclouds/crucible-kems
-          ref: 23bf1fa2ce525c0637678bea62ee513b124c020c
+          ref: 08d8a0084b7d243d202d5349b09939d9724bd4e0
           path: qfesta-candidate/producer
           persist-credentials: false
       - name: Check the pinned QFESTA Split sources and qualify all 32 levels

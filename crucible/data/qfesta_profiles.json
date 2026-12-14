@@ -1,8 +1,8 @@
 {
   "header_sha256": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
-  "implementation_sha256": "20570a6339222cf57f75f8658befa146672e7782757af69b6e57c78b2e2eb1c0",
+  "implementation_sha256": "58bf00232f9fd7bff707378f7469c1598a5eae53f22a0cc2aac906535343fcf4",
   "native": {
-    "qfesta_adapter.c": "b21268495695fdf34005911ff1f57139f2886bdaa19f51e07ba21e83d1c40324",
+    "qfesta_adapter.c": "e115708c42de155beebc13d4fd630d9f8c8efee9956fb0d79482d86f9295af29",
     "qfesta_codec.h": "16a931e16906db65f5832547c50923d093d47d051751517e0e012664d5f8e868",
     "qfesta_coins.h": "0a6f722f6c550fd53d7b522ac10dedff0f2cc64fab65aad1c4dfb8f02abb9afe",
     "qfesta_curve.h": "58319026dc876f46c74024f3b1c2f00d4bdb8fa045ed990bd84baf8cbb43fdd3",

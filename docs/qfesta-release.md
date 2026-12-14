@@ -33,7 +33,7 @@ a publication and a playable release have separate admission decisions.
 
 Use the website environment and OpenSSL 3. Set `PRODUCER` to a clean copy
 of the corresponding crucible-kems source. The qualification job names
-revision `23bf1fa2ce525c0637678bea62ee513b124c020c`. Confirm that the
+revision `08d8a0084b7d243d202d5349b09939d9724bd4e0`. Confirm that the
 reviewed commit is available to the runner before dispatch. If a squash
 changes that commit, review and update the pin and its test together.
 
