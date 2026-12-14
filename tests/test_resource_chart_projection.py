@@ -104,6 +104,8 @@ def test_profile_context_is_deduplicated_without_losing_exact_integers():
 
 def test_distinct_measurement_profiles_remain_distinct_and_missing_fields_stay_missing():
     resources = fixture_files()[0]["resources.json"]
+    # Stored reports can predate the timing profile required on new uploads.
+    del resources["configurations"][0]["native_evidence"][0]["profile"]
     second = deepcopy(resources["configurations"][0])
     second["configuration"] = "f" * 64
     second["native_evidence"][0]["comparison_profile"] = "d" * 64

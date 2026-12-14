@@ -254,6 +254,36 @@ SELECTIONS[("hqc", "modeled-research-v3")] = {
 ENDPOINTS[("hqc", "modeled-research-v3")] = "Exact August 2025 HQC-1 reference at n=17669 and weights 66/75/75. Historical category-1 submission; October 2026 parameters differ and current security calibration is pending."
 
 
+DESIGNS[("qfesta-kem", "qfesta-split-v1")] = {
+    "progression": "The binary path grows from 36 to 390 steps.",
+    "cost": "A public key carries one compressed curve record. A ciphertext carries two.",
+    "correctness_bound": "Below 2⁻¹²⁸ under the stated sampler and quotient assumptions.",
+    "qualification": "All 32 levels use fixed public bases. The sampler bound remains conditional.",
+}
+ENDPOINTS[("qfesta-kem", "qfesta-split-v1")] = "The 398-bit prime of QFESTA-128."
+SELECTIONS[("qfesta-kem", "qfesta-split-v1")] = {
+    "status": "Research configurations",
+    "objective": "Keep early steps close together and retain the published endpoint.",
+    "domain": "32 scales from 10 through 128.",
+    "evidence": "For each scale the least eligible cofactor gives the smallest field.",
+    "limitations": "The cost of recovering a key remains unmeasured.",
+}
+
+DESIGNS[("csidh-kem", "csidh-action-v1")] = {
+    "progression": "The prime count grows from 11 to 74, one per level.",
+    "cost": "The public key and ciphertext each occupy one field element, from 6 to 64 bytes.",
+    "correctness_bound": "For one fresh honest exchange the probability of exhausting the internal draw limits is below 2⁻¹⁹⁸. Completed honest exchanges agree under the stated assumptions.",
+    "qualification": "Assumes correct arithmetic and independent uniform random draws.",
+}
+ENDPOINTS[("csidh-kem", "csidh-action-v1")] = "74 odd primes in a 511-bit field."
+SELECTIONS[("csidh-kem", "csidh-action-v1")] = {
+    "status": "Research configurations",
+    "objective": "Vary the number of primes while keeping the same exponent range and group action.",
+    "domain": "One field for each n from 11 through 74.",
+    "evidence": "The least admissible final prime minimizes the field size for each fixed prefix.",
+    "limitations": "Recovery costs remain uncalibrated.",
+}
+
 DESIGNS[("mr39", "mr39-ladder-v1")] = {
     "progression": "Ten binary matrix side lengths from 9 through 81.",
     "cost": "The public key contains a 32-byte seed and 39 h-bit syndromes. Each ciphertext row carries k+39 bits.",

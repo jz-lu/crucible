@@ -251,7 +251,8 @@ def failure_archive(identity=IDENTITY, outcome='incomplete', reason='measurement
     return output.getvalue()
 
 
-@pytest.mark.parametrize('outcome,conclusion,reason', [('incomplete','failure','measurement_incomplete'),
+@pytest.mark.parametrize('outcome,conclusion,reason', [('failed','success','timing_unstable'),
+                                                       ('incomplete','failure','measurement_incomplete'),
     ('failed','failure','measurement_failed'),('cancelled','cancelled','measurement_cancelled'),
     ('timed_out','timed_out','measurement_timeout'),('failed','success','archive_capacity')])
 def test_partial_evidence_is_durable_explicit_and_not_a_graph(system, outcome, conclusion, reason):

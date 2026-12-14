@@ -1,0 +1,373 @@
+{
+  "header_sha256": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac",
+  "implementation_sha256": "58bf00232f9fd7bff707378f7469c1598a5eae53f22a0cc2aac906535343fcf4",
+  "native": {
+    "qfesta_adapter.c": "e115708c42de155beebc13d4fd630d9f8c8efee9956fb0d79482d86f9295af29",
+    "qfesta_codec.h": "16a931e16906db65f5832547c50923d093d47d051751517e0e012664d5f8e868",
+    "qfesta_coins.h": "0a6f722f6c550fd53d7b522ac10dedff0f2cc64fab65aad1c4dfb8f02abb9afe",
+    "qfesta_curve.h": "58319026dc876f46c74024f3b1c2f00d4bdb8fa045ed990bd84baf8cbb43fdd3",
+    "qfesta_field.h": "54d250786c263ecd7aa156debda71850984905072c368a17b65aed852ab17b50",
+    "qfesta_norm.h": "9374d89d1d0fe2359235fc9b1f20e123c2e875a9b739c463b7eca51e7afd3014",
+    "qfesta_radical.h": "7f5571ea5cb9a7b8043b9022b009643ce60e4da3cfd4c2d982837f81932f6cc0",
+    "qfesta_tables.h": "e87066d660db3bf9949fe29fac48f232a8cb14c5a979ed1d4eb5764346bda65a",
+    "qfesta_theta.h": "9d07da94b5047960df62e1e70f257be949ba660a83ba4e14d74e123ca853d50d"
+  },
+  "profiles": [
+    {
+      "configuration": "22914e5aaa06fbe28781dd25adae7c69aef62ab597d7f639cc2268b182e0e315",
+      "scale": 10,
+      "setup_sha256": "10b2fcff225048153982e67291b0cc87b7d8c52ee16617bf5ab61b4ec7a5c4b5",
+      "sizes": {
+        "ciphertext": 62,
+        "private_key": 133,
+        "public_key": 35,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "89be03b312ac9efb7df5e7ec151215fd5c38b3a826fbc26ca7173e20f64ec720",
+      "scale": 11,
+      "setup_sha256": "f17f1287e526e3b8f45e7150b4a25a22cc068f801d0a77d43e2149c82014d22e",
+      "sizes": {
+        "ciphertext": 62,
+        "private_key": 133,
+        "public_key": 35,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "8a33bdb523c18027c2d56bb3451ef1d1056c4f3ecf4da8f61128c8e80f087f0e",
+      "scale": 12,
+      "setup_sha256": "f21ee0645d816405ac35d089abf7980f2061b8e3e80365944825cfb443f7a9b4",
+      "sizes": {
+        "ciphertext": 68,
+        "private_key": 137,
+        "public_key": 38,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "1671cac2b8538694a34c88b17b4dcc9333f51164cb4992e7a8f0b48498490af7",
+      "scale": 13,
+      "setup_sha256": "5acb86d50cbd8ec352264e208802a0a1f5236789519c61b3fe873a2a1c0c66ae",
+      "sizes": {
+        "ciphertext": 72,
+        "private_key": 145,
+        "public_key": 40,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "2de87676d225a1881b2fdbab52ff4f079c6c234286fb9371f03645809d5a4aba",
+      "scale": 14,
+      "setup_sha256": "c9a8aa6bae0f5561f6fcfa6d0401f75fc59a2fc55c387b12c5d9426cfcd31661",
+      "sizes": {
+        "ciphertext": 72,
+        "private_key": 145,
+        "public_key": 40,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "b96efc222f57bf7ff00de0eb4582f5515d656c834262db4d20a3054659d136ce",
+      "scale": 15,
+      "setup_sha256": "10c45e771505a937499265a8cb91810c390b92fd72c138097fa3720297f8041f",
+      "sizes": {
+        "ciphertext": 78,
+        "private_key": 149,
+        "public_key": 43,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "4ad87ccaec5cd842482c97873386ef928481ff9d7b29c61307c3809b32e8332a",
+      "scale": 16,
+      "setup_sha256": "62585b8dee5dcf554f0c41d1a79eec89a4710014beba0555e643dfe41dbdbe24",
+      "sizes": {
+        "ciphertext": 82,
+        "private_key": 157,
+        "public_key": 45,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "7d8aaa4ee373c783670fe60dbfb5eead0dbd326db7ed0f24a2914bf17d16b62d",
+      "scale": 17,
+      "setup_sha256": "016b3b79a37e68d24b2425f079ad3da9f642ca832d39d3a94a924306b313280f",
+      "sizes": {
+        "ciphertext": 88,
+        "private_key": 161,
+        "public_key": 48,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "86941d67610451268208ca622c0cd6af40151e691fb8fcf19a88239ee689478e",
+      "scale": 18,
+      "setup_sha256": "e6d1019b9438a3854d6edc247c92d752df57a691223bbba0f6ff7e6476dd8d4b",
+      "sizes": {
+        "ciphertext": 92,
+        "private_key": 169,
+        "public_key": 50,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "5986adfc982e48751f138f9c17ded02df2be9866759fd65efc625c8e7fbbed6d",
+      "scale": 20,
+      "setup_sha256": "81ebd348b87fba53efd502313df717e73eaa5f0246d0f37bce4405c8eeb91cca",
+      "sizes": {
+        "ciphertext": 102,
+        "private_key": 181,
+        "public_key": 55,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "10793ecd8c96f076930614784bb7318b3ca0339761ec67eb50dbd628e9da4760",
+      "scale": 22,
+      "setup_sha256": "95a8517b0f47fdb756b18ad1a04f95ed59cc82f37f9321db3c49f913b90ad9b3",
+      "sizes": {
+        "ciphertext": 102,
+        "private_key": 181,
+        "public_key": 55,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "74ff63304601f5dd0a3f33e8cf3dca5d372848bff71c12474f982a7d6268e9ce",
+      "scale": 24,
+      "setup_sha256": "dc27239b6392cc28de0d07840491095c59aaf26dba0bf2ba321aa9a572a37b8e",
+      "sizes": {
+        "ciphertext": 112,
+        "private_key": 193,
+        "public_key": 60,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "63234803f1ad3711644bbe93dc5aba4db3eaf7de981b3fc79c653bfcb5d604cd",
+      "scale": 26,
+      "setup_sha256": "700e38310299dd5f98a916b627305214762c16985beba7d4d73cab1d37b972c5",
+      "sizes": {
+        "ciphertext": 122,
+        "private_key": 205,
+        "public_key": 65,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "47d889452f7f2701b6c23b68464bd944fe024178f083ec7722c9fae9b9dfdda9",
+      "scale": 28,
+      "setup_sha256": "3f3cd06fa3f8c79c9db40ff9f833d646a950bf399baaebc3a2b8849ea61d522b",
+      "sizes": {
+        "ciphertext": 132,
+        "private_key": 217,
+        "public_key": 70,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "1425b19dc65e9d1362382265883c4c3d3573d1c07eaf6c4eb948fc7199653c60",
+      "scale": 30,
+      "setup_sha256": "8cc9b1d08ec73f06fed9208db2bf4eb1ed9a2a079626d57df7574b980595fab3",
+      "sizes": {
+        "ciphertext": 136,
+        "private_key": 225,
+        "public_key": 72,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "46ba55b4e2db4d04e399c2a90bff7792f40442f3bd47b8962b5ad16313435059",
+      "scale": 32,
+      "setup_sha256": "fca5630e2416c58892c646f1e29f24ce4b24be803ea8848dc7692a6eb2ee0d6f",
+      "sizes": {
+        "ciphertext": 142,
+        "private_key": 229,
+        "public_key": 75,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "8aff57388acf8a99eeb8a5f41da7c1a199900e05064ccd000e7b89f3c96167ef",
+      "scale": 36,
+      "setup_sha256": "88a0f13de1bf3c80b4fbab3c6baadd982fee8bbce2237461b6538772b652017d",
+      "sizes": {
+        "ciphertext": 162,
+        "private_key": 253,
+        "public_key": 85,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "f44abdacb89fdd106246b7e14ae628775f2180af6a2e62f01bee794710e346a1",
+      "scale": 40,
+      "setup_sha256": "55286a19b5590009604e48fcfc0562a3f3389b829dade99ea55dbf9761fecd06",
+      "sizes": {
+        "ciphertext": 172,
+        "private_key": 265,
+        "public_key": 90,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "4e630d5eb73c218503699d51e28d2707a1089f146149b85d650755792518887d",
+      "scale": 44,
+      "setup_sha256": "0b9e3d03f74c61be876f946fdb5e1ceda285fa216158f6fd7b6feab832cfc90f",
+      "sizes": {
+        "ciphertext": 192,
+        "private_key": 289,
+        "public_key": 100,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "f6a4827bc83533eb004dc6060ec57c2f48c4b76f9e9b21031f4cacd9dd0a5f34",
+      "scale": 48,
+      "setup_sha256": "4884afb9082f65b666e972cd9cd778a2860f6db0209f72d2abf769ab1c0713a3",
+      "sizes": {
+        "ciphertext": 202,
+        "private_key": 301,
+        "public_key": 105,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "fe8101fcc571aa025cc0488cf74e8e157b08a81d158a59dc034532a86ce92702",
+      "scale": 52,
+      "setup_sha256": "0bfdcfed2f67ca3b0c11863e83dfd689d6617bbb5396b3b24a7b6936194f281b",
+      "sizes": {
+        "ciphertext": 222,
+        "private_key": 325,
+        "public_key": 115,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "ff0845a25cbbd789269f875eec7dff63febba533082de8bdccb27139ae46ff65",
+      "scale": 56,
+      "setup_sha256": "8ea32dab6c7a4312586da90af625cd7757a98c1771d5b92cb0ddc7a16dedb516",
+      "sizes": {
+        "ciphertext": 232,
+        "private_key": 337,
+        "public_key": 120,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "c3f6d7512f8bfb8ec2dd914b14b886112b217a761a8ba67c834da3d2693f08aa",
+      "scale": 60,
+      "setup_sha256": "096c18790c87dbe18611e6e30bfa4fa55f281213ef0eb73e3994ff5840d6aa9a",
+      "sizes": {
+        "ciphertext": 252,
+        "private_key": 361,
+        "public_key": 130,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "6f7502bc79d8441dd36c28112aee6cb3f10594b8262963fd8e004301a731de66",
+      "scale": 64,
+      "setup_sha256": "24e367f15123b86d8b76f9f5326235431bfd1b731958521f693ffa2f56888022",
+      "sizes": {
+        "ciphertext": 262,
+        "private_key": 373,
+        "public_key": 135,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "79d97e7c512ddcae923708e010e0ab0015fa1b15db004f2bc3c699900acfdd8c",
+      "scale": 72,
+      "setup_sha256": "a8ca7831d3dd7732915eb85daab2f754ff9a37b842ac8fd94b803fea6e0703d2",
+      "sizes": {
+        "ciphertext": 292,
+        "private_key": 409,
+        "public_key": 150,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "dc66758b54b3f1b9c31b04f46308d7099ef5487b0aad73ef3bd0d002dc9a78cf",
+      "scale": 80,
+      "setup_sha256": "0034c76a31a63cd78f1a155a5a077733b0d07657189d391bbbb4d72a23b1fc3a",
+      "sizes": {
+        "ciphertext": 322,
+        "private_key": 445,
+        "public_key": 165,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "24eb47d9d3018353c382961811e44ec1109d167360d6f91ba5f27aa79bf74ef1",
+      "scale": 88,
+      "setup_sha256": "238d24313019c94d865bb6fd36c8289fbb7348e103447bb04359c80e0c0db8e9",
+      "sizes": {
+        "ciphertext": 356,
+        "private_key": 489,
+        "public_key": 182,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "288cbfd1ca49e7d1cb1041b4d9b359da5483b821020ce0e38de63ccc5bd9167a",
+      "scale": 96,
+      "setup_sha256": "10d0760596b23fdc135b8e8174d5409ed24274522b658946968cb2069cb4eb79",
+      "sizes": {
+        "ciphertext": 386,
+        "private_key": 525,
+        "public_key": 197,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "2a3ede1c0550568b7b71e115ce9f9e37e9986937a99ef68d51d70418a56c7294",
+      "scale": 104,
+      "setup_sha256": "6616c58b2d6b6926bac765e9e9bb4358d13a3517c3b70463e5fa2bd96c7eedf6",
+      "sizes": {
+        "ciphertext": 412,
+        "private_key": 553,
+        "public_key": 210,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "672f5f12fd9c9ffd1ab490e5686adce48a0caf81c0175525ecf167e660081a91",
+      "scale": 112,
+      "setup_sha256": "f1a97058396503913eef0ca7e617df194e7200de168786b90e0de4567577d597",
+      "sizes": {
+        "ciphertext": 442,
+        "private_key": 589,
+        "public_key": 225,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "6972ce14479e634e7b436672516a918ae8b94da5f00e3c0a01cef163b149b8b6",
+      "scale": 120,
+      "setup_sha256": "c60e5066cd4f26361d19ef54f5012ad8ca03aa20b95a0e4f81ad0bfdd199c05e",
+      "sizes": {
+        "ciphertext": 472,
+        "private_key": 625,
+        "public_key": 240,
+        "shared_secret": 49
+      }
+    },
+    {
+      "configuration": "e3e8527999ddc4c85676ca0eca79ac994b8248667959cb5094721f0e79e79ab8",
+      "scale": 128,
+      "setup_sha256": "89ac9dd51b6cdb7701abe8ae709a2a6c357f924e79cbe67d80bae247adbfdf2f",
+      "sizes": {
+        "ciphertext": 502,
+        "private_key": 661,
+        "public_key": 255,
+        "shared_secret": 49
+      }
+    }
+  ],
+  "release": "qfesta-split-v1",
+  "scheme": "qfesta-kem",
+  "setup_sha256": "f76dfe5abf5e2c2f1fe62bf589e47ae6888d02f5ab95e935e38dc2b686019000",
+  "specification_sha256": "698ba41ec45585646ae58f562a8f2b59300a440a7893d2b426434bd0813b80d7"
+}

@@ -77,7 +77,14 @@
     const machine = reference?.physical_host?.cpu || environment.hardware?.['machdep.cpu.brand_string'] || environment.cpu;
     const summary = element('p', undefined, 'overview-chart-note resource-measurement-summary');
     const provisional = publication?.measurement_status === 'provisional';
-    summary.append(element('span', (provisional ? 'Provisional median time' : 'Median warm time') + (machine ? ' · ' + machine : '')));
+    // Some Linux ARM guests expose register identifiers in place of a CPU name.
+    // Keep the exact inventory in the report and on the caption itself.
+    const rawArm = typeof machine === 'string' && machine.startsWith('CPU architecture=') &&
+      environment.os === 'Linux' && ['arm64', 'aarch64'].includes(environment.architecture);
+    const label = rawArm ? 'Linux ARM64' : machine;
+    const caption = element('span', (provisional ? 'Provisional median time' : 'Median warm time') + (label ? ' · ' + label : ''));
+    if (rawArm) caption.title = machine;
+    summary.append(caption);
     if (provisional) {
       const link = element('a', 'How these are measured');
       link.href = '#notebook?note=curated%3Aresearch-resource-measurement'; summary.append(link);

@@ -13,10 +13,11 @@ test('a slow map still receives its guide highlight after the initial discovery 
  await useDataSaver(page);
  const held=await holdResponse(page,url=>url.pathname==='/map/catalogue.js');
  try {
-  await page.goto('/#scheme/frodokem/anchor-research-v3');await signIn(page,'formsdesktop',{navigate:false});
+  await page.goto('/#challenge');await signIn(page,'formsdesktop',{navigate:false});
+  await page.locator('#scheme-map-button').click();
+  await expect(page).toHaveURL(/#challenge\?view=map/);
   await page.locator('#how-it-works').click();
   const card=page.locator('.orientation-card');
-  await card.locator('.orientation-sections').selectOption({label:'All schemes (map)'});
   await held.arrived;await expect(card.locator('.orientation-title')).toHaveText('All schemes (map)');
   // Exercise a real response arriving beyond the controller's eight-second
   // discovery deadline; do not retry navigation or restart the guide.

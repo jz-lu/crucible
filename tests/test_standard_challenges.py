@@ -50,7 +50,7 @@ def test_catalogue_and_specifications_bind_exact_profiles(beta):
     response = actor.client.get("/api/schemes")
     assert response.status_code == 200
     schemes = {s["id"]: s for s in response.json()["schemes"]}
-    assert set(schemes) == {"teaching-dh-kem", "rsa-kem", "mr39", *standard_schemes.SCHEMES}
+    assert set(schemes) == {"teaching-dh-kem", "rsa-kem", "mr39", "csidh-kem", "qfesta-kem", *standard_schemes.SCHEMES}
     for scheme_id in standard_schemes.SCHEMES:
         scheme = schemes[scheme_id]
         assert scheme["selection_kind"] == "parameter-set"
@@ -161,7 +161,10 @@ def test_resource_abort_busy_and_expired_generation_never_issue(beta, monkeypatc
     assert issue(actor, adapter, profile["id"]).status_code == 503
     with app.state.generation_limiter.slot("capacity-test-a"), app.state.generation_limiter.slot("capacity-test-b"):
         busy = issue(actor, adapter, profile["id"])
-        assert busy.status_code == 503 and busy.headers["retry-after"] == "3"
+        # Capacity refusal happens before an attempt, distinct from the
+        # previous worker abort. See the shared busy-response API contract.
+        assert busy.status_code == 429 and busy.headers["retry-after"] == "3"
+        assert busy.json() == {"detail": "Challenge generation is busy. Please retry shortly."}
     def expired(profile_id):
         result = original(profile_id)
         clock[0] += 3600

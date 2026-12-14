@@ -1313,7 +1313,9 @@
         listPublicationPolicy = result.capabilities?.publication_policy || null;
         setBulkPublicationAvailable(result.capabilities?.has_publishable_notes === true);
         notes = result.notes; nextAfter = result.next_after || null; listLoaded = true;
-        const signature = JSON.stringify(result);
+        // A refreshed cursor can identify the same visible page. Keep the
+        // latest cursor for Next without replacing the link under the keyboard.
+        const signature = JSON.stringify({...result, next_after: Boolean(nextAfter)});
         if (listStamp?.key !== key || listStamp.signature !== signature || listStamp.child !== q('list').firstChild) {
           updateList(renderList); listStamp = {key, signature, generation: readEpoch, child: q('list').firstChild};
         } else watchPublications(notes.map(note => ({note, revision:selectedRevision(note)})), listPublicationPolicy);
@@ -2047,6 +2049,20 @@
           else body.append(math('p', '', item.body));
         }
         block.append(top, body);
+        // Keep the figure on the reviewed reading revisions only. The fourth
+        // Later QFESTA editions retain the illustrated overview.
+        if (!reviewOnly && !reviewMode) {
+          const placement = {
+            'curated:research-mr39': {3: 'resources'},
+            'curated:research-csidh-kem': {3: 'overview'},
+            'curated:research-qfesta-i': {3: 'overview', 4: 'overview', 5: 'overview'}
+          };
+          const context = revision.content.extensions?.scheme_context;
+          if (context && placement[note.id]?.[revision.revision] === item.id) {
+            const illustration = window.CrucibleExchangeFigure?.(context.scheme_id, context.version);
+            if (illustration) block.append(illustration);
+          }
+        }
         if (!reviewOnly && !reviewMode && window.CrucibleStatementWorkflow?.decorateSection(heading, body, note, revision, item, statementContext(), block)) cite.remove();
         out.append(block);
       }
@@ -2124,10 +2140,16 @@
       const showReaderTools = readerTools === true;
       const articleLayout = ordinaryReader || !showReaderTools;
       const ordinaryBody = articleLayout && !sections?.length && window.CrucibleStatementWorkflow;
+      // Only curated companions opt into formatted technical prose. Exact
+      // passage links keep the original line-by-line source and its anchors.
+      const formattedDetails = ordinaryReader && note.id.startsWith('curated:') &&
+        sections?.length && r.extensions?.research_note?.technical_format === 'markdown' &&
+        !params.has('location') && !params.has('passage') && Boolean(window.CrucibleMath?.markdown);
       const body = ordinaryBody
         ? window.CrucibleStatementWorkflow.renderReadable(note, revision, {id:'$body',body:r.body}, statementContext(),
             (text, line) => bodyContent(text, citeBody, false, line - 1, canCiteRevision(revision)))
-        : bodyContent(r.body, citeBody, articleLayout && Boolean(sections?.length), 0, canCiteRevision(revision));
+        : bodyContent(r.body, citeBody, articleLayout && Boolean(sections?.length) && !formattedDetails, 0, canCiteRevision(revision));
+      if (formattedDetails) body.classList.add('nb-readable-prose');
       if (!ordinaryBody) window.CrucibleStatementWorkflow?.decorateHeadings(body, {note_id:note.id,revision:revision.revision,content_sha256:revision.content_sha256,number:note.number,
         sectionRefs:note.section_refs_by_revision?.[revision.revision] || {}}, r, '$body', statementContext());
       if (ordinaryBody) body.classList.add('nb-body');

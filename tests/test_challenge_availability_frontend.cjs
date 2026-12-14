@@ -120,6 +120,20 @@ async function test(name,run){await run();console.log('PASS '+name);count++;}
     const app=await boot();await app.navigate('#scheme/fixture/2');
     assert.equal(app.$('#overview-generation-status').hidden,false);assert.match(app.$('#overview-generation-status').textContent,/not enabled/);
     assert.equal(app.$('#overview-challenges').hidden,false);assert.equal(reads(app).length,0);
+    assert.equal(app.$('#overview-challenges').textContent,'View challenge details');
+    const here='#scheme/fixture/2?profile=level-2';
+    const tips=app.sandbox.orientationHelpSteps(here);
+    assert.equal(tips.length,7);
+    assert.ok(tips.every(tip=>tip.route===here));
+    assert.equal(tips.at(-1).target,'#overview-challenges');
+    assert.match(tips.at(-1).body,/View challenge details/);
+    assert.doesNotMatch(tips.at(-1).body,/Solve a challenge|back on/);
+    const map=app.sandbox.orientationHelpSteps('#challenge?view=map');
+    assert.equal(map.length,1);
+    assert.equal(map[0].target,'[data-scheme]');
+    const active=await boot({admission:yes});await active.navigate('#scheme/fixture/2');
+    assert.equal(active.$('#overview-challenges').textContent,'Solve a challenge');
+    assert.match(active.sandbox.orientationHelpSteps(here).at(-1).body,/Solve a challenge/);
   });
   await test('malformed explicit exact admission fails closed rather than authorizing a POST',async()=>{
     const app=await boot({admission:yes,exact:{admitted:'true'},view:'challenge',started:true});

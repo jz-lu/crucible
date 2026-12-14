@@ -35,8 +35,10 @@ def fixture_files(identity=None, *, parameters=None, sizes=None):
         'profiles': [{'profile_id': profile['profile_id'], 'configuration': config,
                       'protocol_sha256': rp.digest({k: profile.get(k) for k in rp.PROFILE_FIELDS})}]}
     ops = ('keygen', 'encapsulate', 'decapsulate')
-    native = {'implementation': impl, 'comparison_profile': 'c' * 64,
-        'computation': {op: {'complete': True, 'duration_ns': {'n': 100, 'median': 1000}, 'recorded': 100, 'planned': 100} for op in ops},
+    native = {'implementation': impl, 'comparison_profile': 'c' * 64, 'status': 'measured',
+        'profile': {'sampling': {'workers': 5, 'trials': 20}},
+        'computation': {op: {'complete': True, 'duration_ns': {'n': 100, 'median': 1000},
+                             'worker_medians_ns': [1000] * 5, 'recorded': 100, 'planned': 100} for op in ops},
         'memory_components': {op + ':rss': {'complete': True, 'values': {'n': 5, 'max': 1024}} for op in ops}}
     resource = {'scheme': scheme, 'release': release, 'configuration': config, 'parameters': parameters, 'sizes_bytes': sizes,
         'native_evidence': [native], 'security': {'test': 'must not enter website security'}, 'correctness': {'test': 'must not replace correctness'}}
@@ -50,6 +52,59 @@ def fixture_files(identity=None, *, parameters=None, sizes=None):
     publication = {'format': 'crucible-website-publication-v2', 'source': identity, 'binding': binding,
                    'outcome': 'complete', 'expected': activation_for(binding)}
     return files, publication
+
+
+@pytest.mark.parametrize('workers', [None, [], [1] * 4, [1] * 6, [1, 1, True, 1, 1], [1, 1, 1, -1, 1]])
+def test_publication_needs_all_five_worker_medians(workers):
+    files, publication = fixture_files()
+    computation = files['resources.json']['configurations'][0]['native_evidence'][0]['computation']
+    if workers is None:
+        del computation['keygen']['worker_medians_ns']
+    else:
+        computation['keygen']['worker_medians_ns'] = workers
+    with pytest.raises(ValueError, match='five finite worker medians'):
+        rp.validate_bundle(archive(files, publication), IDENTITY)
+
+
+@pytest.mark.parametrize('mutation', ['status', 'profile', 'workers', 'trials', 'median'])
+def test_receiver_rejects_wrong_worker_schedule_or_impossible_median(mutation):
+    files, publication = fixture_files()
+    native = files['resources.json']['configurations'][0]['native_evidence'][0]
+    if mutation == 'median':
+        native['computation']['keygen']['duration_ns']['median'] = 30_000
+    elif mutation == 'profile':
+        del native['profile']
+    elif mutation == 'status':
+        native['status'] = 'failed'
+    else:
+        native['profile']['sampling'][mutation] += 1
+    with pytest.raises(ValueError, match='five-worker timing profile|Pooled median'):
+        rp.validate_bundle(archive(files, publication), IDENTITY)
+
+
+def test_unresolved_timings_cannot_be_published():
+    files, publication = fixture_files()
+    computation = files['resources.json']['configurations'][0]['native_evidence'][0]['computation']
+    computation['keygen']['worker_medians_ns'][0] = 0
+    with pytest.raises(ValueError, match='Unstable worker timing'):
+        rp.validate_bundle(archive(files, publication), IDENTITY)
+
+
+def test_receiver_rechecks_timing_before_accepting_graph_values():
+    files, publication = fixture_files()
+    resources = files['resources.json']
+    resources['timing_review'] = {'checked': 1, 'flagged': []}
+    computation = resources['configurations'][0]['native_evidence'][0]['computation']
+    # A single atypical worker for one variable-cost operation is insufficient.
+    computation['keygen']['worker_medians_ns'][-1] = 2500
+    rp.validate_bundle(archive(files, publication), IDENTITY)
+    computation['encapsulate']['worker_medians_ns'][-1] = 2100
+    with pytest.raises(ValueError, match='Unstable worker timing'):
+        rp.validate_bundle(archive(files, publication), IDENTITY)
+    computation['encapsulate']['worker_medians_ns'][-1] = 1000
+    computation['keygen']['worker_medians_ns'][-2] = 2200
+    with pytest.raises(ValueError, match='Unstable worker timing'):
+        rp.validate_bundle(archive(files, publication), IDENTITY)
 
 
 def ec_stage9_fixture():

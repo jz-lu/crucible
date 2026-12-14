@@ -155,7 +155,11 @@ def test_prepare_refuses_replacement_and_requires_staged_native_files(tmp_path, 
     contract = {**release.policy(), **contract_for(layer), 'baseline_files': release.source_files(root),
                 'reviewed_overlay_files': {}}
     contract.pop('dependency_layer', None)
-    contract.pop('code_native_addition', None)  # This fixture exercises the separate NTRU addition.
+    # This synthetic repository registers only NTRU. Actual research worker
+    # selections and their source inventories are tested on the real package.
+    contract.pop('code_native_addition', None)
+    for family in release.RESEARCH_WORKERS:
+        contract.pop(family + '_native_addition', None)
     monkeypatch.setattr(release, 'policy', lambda: contract)
     for args in (['init'], ['add', '.'], ['-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
                                           'commit', '-m', 'fixture']):

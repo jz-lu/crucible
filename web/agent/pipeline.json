@@ -66,7 +66,7 @@
   {
    "id": "scoring-policy.txt",
    "path": "/api/agent/guidance/scoring-policy.txt",
-   "role": "Current provisional points policy crucible-points-v15: 100 points per genuine numerical frontier advance, actual admission recognition, single-account note upvotes and settled bounty awards."
+   "role": "Current record awards and eligible releases under crucible-points-v16."
   },
   {
    "id": "scoring-base.txt",
@@ -659,7 +659,7 @@
     "scoring_proposal",
     "curation"
    ],
-   "instruction": "Use provisional crucible-points-v15 and explicit release/configuration enrollment. Every genuine advance beyond that release's prior valid recovery frontier earns 100 points, including later advances by the same account. A multi-configuration jump is one award. Ordinary personal progress, copied recoveries, repeats and lower untouched holes add no numerical points. Use exact enrolled profile/size pairs and server receipt order, never mutable display labels. MR39 has ten explicitly enrolled matrix dimensions with the same 100-point frontier rule. RSA5 is explicitly enrolled with an independent frontier while RSA4 awards remain scored. Preserve receipts; archived releases do not transfer to replacements. Points are incentives, not difficulty, security or method-novelty calibration.",
+   "instruction": "Under crucible-points-v16, each new global record for an enrolled release earns 100 points, including later advances by the same account. A jump earns one award. Ordinary personal progress, copies, ties and lower gaps add no numerical points. Use exact profile and size pairs in server receipt order. MR39, CSIDH-KEM and QFESTA Split all use this rule at their 10, 64 and 32 levels respectively. Reviewer records set the frontier but earn zero. RSA, finite-field DH, elliptic-curve DH, ML-KEM and NTRU are retired from recovery scoring across all versions. Frodo, HQC and Classic McEliece keep their records during the pause. Check availability separately. Points do not measure difficulty.",
    "sources": [
     "scoring-policy.txt"
    ]

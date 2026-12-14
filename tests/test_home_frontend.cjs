@@ -298,7 +298,7 @@ let passed=0;async function test(name,run){await run();console.log('PASS '+name)
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'The challenge page');
   app.$('.orientation-card').querySelector('.guide-next').click();await flush();assert.equal(app.$('.orientation-title').textContent,'Choose a level');assert.equal(app.$('.orientation-card').querySelector('.guide-next').textContent,'Generate a challenge');assert.equal(app.$('.orientation-card').querySelector('.guide-next').disabled,false);
   app.$('.orientation-card').querySelector('.guide-close').click();await app.navigate(route);app.$('#how-it-works').click();await flush();
-  assert.equal(app.$('.orientation-body').textContent,sharedCopy);assert.equal(app.$('.orientation-progress').textContent,'1 / 8');assert.equal(app.location.hash,route);
+  assert.equal(app.$('.orientation-body').textContent,sharedCopy);assert.equal(app.$('.orientation-progress').textContent,'1 / 7');assert.equal(app.location.hash,route);
   assert.equal(app.requests.some(r=>r.options.method==='POST'),false);
   assert.equal(app.$('#home-get-started').disabled,false);
  });

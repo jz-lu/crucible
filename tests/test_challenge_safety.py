@@ -36,7 +36,7 @@ def test_eight_families_locked_but_only_five_retired_including_archived_releases
                 'admitted': False, 'reason': 'deployed_scheme',
                 **({'history_retained': True} if family in PAUSED else {})}
             assert manifest == before
-    for family in ('mr39',):
+    for family in ('mr39', 'csidh-kem'):
         assert not challenge_safety.locked(family)
         settings = SimpleNamespace(production=production, access_mode='beta', beta_releases=(family+'@current',))
         assert generation_admission(settings, {'scheme_id': family, 'version': 'current', 'educational': True},

@@ -209,8 +209,35 @@ def test_code_v14_rejects_cross_version_profiles_and_out_of_range_levels(
     assert scoring.FAMILY_RELEASES[scheme]['progress_weights'] == tuple(500*n//new_count for n in range(1, new_count+1))
 
 
-def test_v15_sql_has_one_prior_frontier_window_without_threshold_expansion():
-    assert scoring.POLICY_ID == 'crucible-points-v15'
+@pytest.mark.parametrize("scheme,first,lower,jump,last", [
+    ("mr39", 9, 11, 14, 81),
+    ("csidh-kem", 11, 12, 13, 74),
+    ("qfesta-kem", 10, 18, 24, 128),
+])
+def test_research_records_use_the_same_rule_and_reviewer_advances_still_count(
+        ledger, scheme, first, lower, jump, last):
+    add(ledger, 'bob', scheme, first, 0)  # A reviewer sets the initial record.
+    add(ledger, 'alice', scheme, first, 1)
+    add(ledger, 'alice', scheme, jump, 2)
+    add(ledger, 'carol', scheme, lower, 3)
+    add(ledger, 'alice', scheme, jump, 4)
+    add(ledger, 'alice', scheme, last, 5)
+    participants, _ = scoring.score_relations(as_of=4000000, reviewer_ids=('bob',))
+    with ledger.transaction() as session:
+        points = {row.id: row.points for row in session.execute(select(participants))}
+    assert points == {'alice': 200, 'bob': 0, 'carol': 0}
+
+
+def test_qfesta_ignores_unlisted_scales_mismatched_profiles_and_other_releases(ledger):
+    add(ledger, 'alice', 'qfesta-kem', 127, 0)
+    add(ledger, 'bob', 'qfesta-kem', 128, 1, profile_id='qfesta-t120')
+    add(ledger, 'alice', 'qfesta-kem', 128, 2, version='qfesta-split-v2')
+    add(ledger, 'carol', 'qfesta-kem', 10, 3)
+    assert scores(ledger)[0] == {'alice': 0, 'bob': 0, 'carol': 100}
+
+
+def test_v16_sql_has_one_prior_frontier_window_without_threshold_expansion():
+    assert scoring.POLICY_ID == 'crucible-points-v16'
     participants,_ = scoring.score_relations('postgresql',as_of=4000000)
     sql=str(select(participants).compile(dialect=postgresql.dialect(),compile_kwargs={'literal_binds':True}))
     assert 'ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING' in sql

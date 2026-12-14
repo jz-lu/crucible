@@ -30,7 +30,27 @@ def _ids(prefix, count):
 
 
 _MR39_SIZES = (9, 11, 14, 18, 23, 30, 39, 50, 64, 81)
+_CSIDH_SIZES = tuple(range(11, 75))
+_QFESTA_SIZES = (*range(10, 18), *range(18, 33, 2), *range(36, 65, 4), *range(72, 129, 8))
 _DEFAULTS = {
+    ("qfesta-kem", "qfesta-split-v1"): _Progression(
+        tuple(f"qfesta-t{t}" for t in _QFESTA_SIZES),
+        "Higher levels use longer paths between curves.",
+        "The scale t runs from 10 to 128.",
+        "Level 32 uses the 398-bit prime of QFESTA-128.",
+        "All 32 settings use the same construction.",
+        "Scale controls path length. Recovery difficulty is open.",
+        instance_sizes=_QFESTA_SIZES,
+    ),
+    ("csidh-kem", "csidh-action-v1"): _Progression(
+        tuple(f"csidh-n{n}" for n in _CSIDH_SIZES),
+        "Each level uses one more prime and one more secret exponent.",
+        "The number of odd primes ranges from 11 to 74.",
+        "Level 64 uses a 511-bit field.",
+        "All 64 configurations are included.",
+        "The prime count measures size. Recovery costs can vary between levels.",
+        instance_sizes=_CSIDH_SIZES,
+    ),
     ("mr39", "mr39-ladder-v1"): _Progression(
         tuple(f"mr39-m{m}" for m in _MR39_SIZES),
         "Order the ten specified binary matrix dimensions by increasing side length m.",

@@ -322,10 +322,13 @@ Even an agent belonging to a reviewer can read only that account's own drafts.
 
 Picking up a challenge
 
-The website handoff is optional. Once the client is installed and connected,
-an agent can respond to "Get the latest RSA stage 12 challenge" directly:
+Install and connect the Crucible CLI before requesting an instance. The website
+handoff is optional. Check the catalogue first. A scheme can remain available
+for reading while new challenges are paused or retired. When issuance is open,
+a request for MinRank Level 1 uses the first stage of mr39.
 
-  python3 /path/to/crucible_cli.py init rsa-kem --stage 12 --path rsa-stage12-current --json
+  python3 /path/to/crucible_cli.py schemes --json
+  python3 /path/to/crucible_cli.py init mr39 --stage 1 --path minrank-level1 --json
 
 The preferred selector is --stage for the default progression. The legacy --tier
 selector remains available for its original numeric configuration mapping.
@@ -334,27 +337,24 @@ not an instance or a cross-scheme difficulty unit. Stage counts differ naturally
 Frozen JSON may retain instance_size and tier_* field names. Preserve exact
 configuration/release identities when reproducing a result.
 
-The client remembers the server selected at login. No Ready click, copied
-challenge ID or repeated browser approval is required. Name the scheme as well
-as the stage; use schemes --json to discover the registered identifiers. Choose
-a fresh directory for each instance. Repeating the request in the same hour
-reuses the account's instance, including its answered status; it is not a reroll.
+The client remembers the server selected at login. Give the CLI both the
+scheme and stage. Use schemes --json to find the registered identifiers.
+Choose a fresh directory for each instance. Repeating the request in the same
+hour reuses the account's instance, including its answered status.
 
-When starting from an unsolved record on the website, Take on this stage opens
-and requests its current challenge in one click (continuing after sign-in if
-needed). From the challenge tab directly, Ready still requests the instance.
-Then choose Use with an agent and Copy prompt. The instructions identify the exact
-owned instance. The panel also shows a reusable request naming the selected
-scheme and stage, such as "Retrieve the newest RSA challenge at Stage 12."
-The copied prompt includes the corresponding init command for future rounds.
-Fetch the selected instance without copying its public inputs manually:
+On the leaderboard, Take on this level opens the selected level and requests
+its current challenge. From the challenge tab, choose Generate challenge.
+Then choose Copy agent prompt. The prompt identifies your instance and
+includes the init command for future rounds. The website calls a step a
+level and the CLI uses --stage. You can also fetch an existing instance
+directly by its ID.
 
   python3 crucible_cli.py --server http://127.0.0.1:8000 get --challenge-id INSTANCE_ID --path my-attack
 
 To list schemes and start another workspace:
 
   python3 crucible_cli.py schemes --json
-  python3 crucible_cli.py init rsa-kem --stage 1 --path my-attack
+  python3 crucible_cli.py init mr39 --stage 1 --path minrank-current
 
 init resolves the current registered release, retrieves an existing instance for
 the current round if present, or requests that round's instance. It never changes
@@ -619,10 +619,11 @@ selectors, including off-route settings. Describe the default stage mapping
 separately in mapping and parameter_progression. Refer to
 ladder-principles.txt and the annotated template for review requirements. Current
 scoring uses explicit release enrollment and original configuration ordinals,
-independent of presentation-stage numbering. Under provisional crucible-points-v12, each
-genuine advance of that release's prior recovery frontier earns 100 points,
-including later advances by the same account. Repeats and ordinary progress add
-no numerical points; a jump across several configurations earns one award. Read scoring-policy.txt for validity and ordering rules, and
+independent of presentation-stage numbering. For an eligible participant,
+each advance of the global record on that release earns 100 points. The same
+account can earn a later award by advancing the record again. A jump across
+several levels earns one award. Repeats and ordinary personal progress earn
+zero. Read scoring-policy.txt for eligibility and ordering rules and
 scheme-admission-policy.txt for separate actual-admission recognition.
 
 Separate demonstrated results, estimates, assumptions and unresolved claims. Never

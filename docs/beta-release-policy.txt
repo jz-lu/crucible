@@ -142,3 +142,27 @@ the five family-wide participation locks changes. Before deployment, verify any
 CRUCIBLE_BETA_RELEASES override against the new exact catalogue: explicit old
 HQC v3 or McEliece v1 entries are no longer current issuance selections. No
 provider setting or production state is changed by this source patch.
+
+
+CSIDH-KEM and QFESTA Split research challenges (2026-12-14)
+----------------------------------------------------------
+The selection adds csidh-kem@csidh-action-v1 (64 levels) and
+qfesta-kem@qfesta-split-v1 (32 levels). The previous entries stay intact.
+The three pauses and five retirements still apply to the same families.
+MinRank remains the featured challenge. The exact version and an admitted
+worker are both required. An explicit environment subset can restrict them.
+
+Worker qualification used the Linux AMD64 build on b7bfd2f2cdbc88023bf34f9f93d5aec5da59e27c.
+See https://github.com/jz-lu/crucible/actions/runs/49214020084
+and the independent archive and source digests in deploy/release-runtime.json.
+The tests compare the 256 CSIDH point values and the 32 deterministic Split
+exchanges to their pinned references, then exercise fresh native exchanges.
+Repeat on the final image before promotion. See docs/csidh-release.md and
+docs/qfesta-release.md for the checks and their limits.
+
+The Split claim of honest failure below 2^-128 relies on the geometric and
+arithmetic premises, ideal draws, and a lower bound of 1/16384 per attempt
+in each norm search. The counts certify 31 of 64 bounds. For key generation
+at Levels 21–32 and encryption at Levels 12–32 the bound remains an explicit
+assumption. The runtime does not silently resample a failed exchange.
+Challenge difficulty and deployment suitability are separate questions.

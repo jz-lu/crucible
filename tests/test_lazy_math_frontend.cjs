@@ -26,6 +26,22 @@ async function fixture({versioned = true, malformed = false} = {}) {
 let passed=0;
 async function test(name,fn){await fn();passed++;console.log('PASS '+name);}
 (async()=>{
+  await test('a formula between document completion and load waits for the event exactly once',async()=>{
+    const app=await fixture(),first=app.target(),second=app.target();
+    app.document.readyState='complete';
+    app.render(first,String.raw`\(x\)`);app.render(second,String.raw`\(y\)`);
+    assert.equal(assets(app).length,1);assert.equal(assets(app)[0].rel,'stylesheet');
+    app.window.dispatchEvent({type:'load'});
+    const [css,js]=assets(app);assert.equal(assets(app).length,2);assert.ok(js.src);
+    app.renderer();css.onload();js.onload();await flush();
+    assert.deepEqual(app.rendered,['x','y']);assert.equal(app.timers.size,0);
+  });
+  await test('the first formula after window load can start both assets immediately',async()=>{
+    const app=await fixture();
+    app.document.readyState='complete';app.window.dispatchEvent({type:'load'});
+    app.render(app.target(),String.raw`\(x\)`);
+    assert.equal(assets(app).length,2);
+  });
   await test('landing is usable without loading a renderer, and ordinary prose never starts it',async()=>{
     const app=await fixture();
     assert.equal(app.$('#catalogue-workspace').hidden,false);

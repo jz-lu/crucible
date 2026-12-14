@@ -1,0 +1,98 @@
+CSIDH-KEM, finite research profile csidh-action-v1
+
+Scope
+
+Two parties act on the same starting curve. Each publishes the result of a
+private action. Applying either private action to the other public curve
+gives the same curve because the class group is commutative. The key binds
+both public coefficients and the joint coefficient. This is a research KEM
+for passive, isolated experiments. The variable-time implementation must
+never process production secrets.
+
+Public parameters
+
+The single parameter n is an integer from 11 through 74. Take the first n-1
+odd primes in increasing order. Append the smallest prime strictly larger
+than the last one for which p = 4 product(ell_i) - 1 is prime. Thus p is 3
+modulo 8. The field is F_p. The starting coefficient is 0 and the curves
+have equation y^2 = x^3 + A x^2 + x. The coefficient has fixed width L,
+the ceiling of the bit length of p divided by eight. No setup bytes travel
+with a key. The default route uses n = 10 + i for levels i from 1 through
+64. Every level has its own configuration identifier.
+
+Randomness and encoding
+
+All draws use independent uniform bytes. To sample one exponent, read one
+byte at a time, discard values at least 253 and subtract five from the
+accepted byte modulo eleven. Give up after 32 unsuccessful draws for that
+coordinate. Apply this independently at each of the n positions. A field
+draw takes L+16 bytes as a little-endian unsigned integer and reduces it
+modulo p. Only random draws are reduced. A transmitted coefficient is
+exactly L bytes, little-endian, and must be less than p and different from
+both 2 and p-2.
+
+Validation
+
+Try at most 64 independent field draws x. Skip roots of x(x^2+Ax+1). Use
+x as the first coordinate of a point P on the curve or its quadratic
+twist. Start d = 1 on each draw. For each ell_i let Q = [(p+1)/ell_i]P.
+Skip infinity. Reject a finite Q with x-coordinate zero, or one for which
+[ell_i]Q is finite. Otherwise multiply d by ell_i. After all primes, accept
+if d^2 > 16p. On exhaustion report resource failure. The integer test
+certifies the group order through the Hasse interval. An inconclusive draw
+is never evidence of a malformed curve.
+
+Action
+
+For a coefficient A and vector e, stop when every exponent is zero. Draw x
+and take s to be the quadratic character of x(x^2+Ax+1). Skip zero. Select
+the indices where e_i has sign s. If the selection is empty, draw again.
+Let k be the product of the selected primes and Q = [(p+1)/k]P as above.
+Process those indices in increasing order. First divide k by ell_i. Set
+R = [k]Q. If it is finite, quotient by the subgroup it generates, replace Q
+by its image and decrease e_i by s. If Q is infinity, no remaining prime
+can advance on this draw.
+
+The quotient uses the x-coordinates x_j of the first (ell_i-1)/2 positive
+multiples of R. Set u to their product, v to the sum of x_j - 1/x_j.
+The output coefficient is u^2 (A-6v). For a projective point (X:Z), multiply
+X by the square of the product of (X x_j - Z), and Z by the square of the
+product of (X - Z x_j). All factors use the original X and Z.
+
+One action attempt may draw at most 64 (n + sum |e_i|) field elements,
+using the original vector to set the bound. On exhaustion, repeat that one
+action once from its original coefficient with the same exponents and fresh
+coins. Preserve other completed actions. If it exhausts again, report
+resource failure. Do not resample a secret, restart the exchange or report
+a different outcome. Randomness, allocation and arithmetic errors are
+operational failures.
+
+Serialized operations
+
+Key generation samples a, sets A = action(0,a) and returns pk = encode(A).
+The private key contains the n signed two's-complement bytes of a followed
+by pk. Each signed value is in [-5,5]. The private key is local trusted
+state. Its cached public component is checked for canonical encoding, and
+the caller is responsible for the integrity of the pair.
+
+Encapsulation validates pk, samples b, sets B = action(0,b) and computes
+Z = action(A,b). Return ct = encode(B) and the derived 32-byte key.
+Decapsulation parses the private key, validates ct, and sets Z = action(B,a).
+It returns the derived key. Reject malformed coefficients or lengths.
+No fallback key is returned on rejection or operational failure.
+
+Hash the following concatenation with SHA3-256. Use the ASCII bytes of
+CRUCIBLE-CSIDH-KEM-v1 without a terminator, the two-byte big-endian integer
+n, pk, ct, and encode(Z), in that order.
+
+Evidence and limitations
+
+The construction uses the CSIDH class action and validation argument from
+Castryck, Lange, Martindale, Panny and Renes, ASIACRYPT 2018.
+https://joostrenes.nl/publications/csidh.pdf
+
+The finite sampling and action budgets define this executable profile.
+Agreement of completed honest actions assumes correct arithmetic and the
+commutative action. A measured run cannot establish a negligible abort
+probability, concrete attack cost, chosen-ciphertext security or a quantum
+security level. The implementation uses ordinary variable-time arithmetic.

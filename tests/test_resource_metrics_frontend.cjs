@@ -344,6 +344,10 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   delete packaged.publication.received_at;
   packaged.publication.source = {kind:'packaged-reference', measured_at:'2026-12-04T06:35:56+00:00'};
   packaged.publication.measurement_status = 'provisional';
+  const rawArmCpu = 'CPU architecture=8; CPU implementer=0x61; CPU part=0x000';
+  for (const row of packaged.resources.configurations) {
+    row.native_evidence[0].profile.environment = {os: 'Linux', architecture: 'aarch64', cpu: rawArmCpu};
+  }
   const referenceApp = await createApp({schemes:[scheme],hash:'#scheme/resource-fixture/1',responder:url => url.pathname === '/api/protocol/resources' ? packaged : undefined});
   const referenceChart = referenceApp.$('#overview-chart-computation');
   assert.equal(referenceApp.$('#overview-badge-computation').textContent,'Reference measurement');
@@ -352,7 +356,10 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   assert.match(referenceChart.textContent,/Provisional typical costs; not a precise speed ranking/);
   // Same report in the compact overview retains the qualification and a reader link.
   await cleanModel.load(scheme,async()=>packaged,cleanRender,{refresh:true});
-  assert.match(cleanChart.querySelector('.resource-measurement-summary').textContent,/Provisional median time/);
+  const caption = cleanChart.querySelector('.resource-measurement-summary');
+  assert.match(caption.textContent,/Provisional median time · Linux ARM64/);
+  assert.doesNotMatch(caption.textContent,/CPU implementer/);
+  assert.equal(caption.querySelector('span').title,rawArmCpu);
   assert.equal(cleanChart.querySelector('.resource-measurement-summary').querySelector('a').href,'#notebook?note=curated%3Aresearch-resource-measurement');
   console.log('PASS resource states, explicit historical evidence, incomplete reports, zero values, profile isolation, focus, cache, clean graph presentation and retired-account requests');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -104,6 +104,38 @@ test('the agent guide notices a real result submitted by a separate worker',asyn
   await expect(page.locator('#participation-guide')).toBeHidden();
 });
 
+for(const width of [1440,390])test('the note guide keeps a press across editor loading at '+width+'px',async({page})=>{
+  await page.setViewportSize({width,height:1000});
+  await useDataSaver(page);
+  const notebook=await holdResponse(page,url=>url.pathname==='/notebook/notebook.js');
+  try {
+    await page.goto('/#home');
+    await signIn(page,'alice',{navigate:false});
+    const writes=[];
+    page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
+    await page.goto('/#home?guide=tour');
+    await page.locator('[data-contribution="note"]').click();
+    await notebook.arrived;
+    const action=page.locator('#participation-guide .button-primary');
+    await expect(action).toHaveText('Open the editor');
+    await expect(action).toBeVisible();
+    const box=await action.boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.down();
+    notebook.release();
+    await notebook.delivered;
+    await expect(page.locator('#notebook-workspace [data-nb="new"].guide-target')).toBeEnabled();
+    await page.mouse.up();
+    await expect(page.locator('#notebook-workspace [data-nb="dialog"]:visible')).toHaveCount(1);
+    await expect(page.locator('#live-guide-title')).toHaveText('Give your idea a title.');
+    expect(writes).toEqual([]);
+  } finally {
+    notebook.release();
+    await notebook.delivered;
+    await notebook.remove();
+  }
+});
+
 for(const width of [1440,390])test('the note guide follows a real private save through publication submission at '+width+'px',async({page},testInfo)=>{
   await page.setViewportSize({width,height:1000});await startContribution(page,'note');
   const note=await writeNote(page,'Synthetic guided note '+width);expect(note.publication_status).toBe('private');

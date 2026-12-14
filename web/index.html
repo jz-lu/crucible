@@ -237,7 +237,7 @@
               <div class="nb-title-row">
                 <h1>Notes</h1>
               </div>
-              <div class="nb-heading-actions"><button class="nb-link" type="button" disabled hidden>Agent files</button><button class="nb-button" type="button" disabled>Publish all</button><button class="nb-button nb-primary" type="button" disabled>New note</button></div>
+              <div class="nb-heading-actions"><button class="nb-link" type="button" disabled hidden>Agent files</button><button class="nb-button" type="button" disabled>Publish all</button><button class="nb-button nb-primary" type="button" data-guide-placeholder="new-note" disabled>New note</button></div>
             </div>
             <section data-notebook-panel="notes">
               <div class="nb-toolbar">
@@ -605,6 +605,7 @@
             <div class="overview-construction-content">
               <p id="overview-construction-description"></p>
               <ol id="overview-exchange-steps" class="overview-exchange-steps"></ol>
+              <div id="overview-exchange-figure" hidden></div>
               <h3>Why the keys agree</h3>
               <p id="overview-agreement-description"></p>
               <a id="overview-correctness-button" class="overview-assumptions-link" href="#challenge" aria-label="Read correctness argument">Explore why the keys agree</a>
@@ -1778,5 +1779,53 @@
     </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden>
     </div>
-  </body>
+    <!-- Trusted, self-contained illustrations shared by the overview and its pinned reading companion. -->
+  <template id="exchange-figure-mr39">
+    <figure class="exchange-figure symbol-strip">
+      <svg viewBox="0 0 360 142" aria-hidden="true" focusable="false">
+        <text x="180" y="16">7 message symbols</text>
+        <path class="bars" d="M152.4 38h55.2"/>
+        <path class="route" d="M180 58v22m-6-6l6 6 6-6"/>
+        <path class="bars" d="M21.2 99h317.6"/>
+        <text x="180" y="135">39 encoded symbols</text>
+      </svg>
+      <figcaption>Each symbol holds 39 bits. The code spreads 273 message bits across all 39 outputs so Alice can correct errors.</figcaption>
+    </figure>
+  </template>
+  <template id="exchange-figure-csidh">
+    <figure class="exchange-figure">
+      <svg viewBox="0 0 360 170" aria-hidden="true" focusable="false">
+        <path class="route" d="M114 31h124m-7-6 7 6-7 6M123 136h105m-7-6 7 6-7 6"/>
+        <path class="route alternate" d="M62 57v50M293 57v50"/>
+        <path class="route" d="m56 101 6 7 6-7m219 0 6 7 6-7"/>
+        <text class="move" x="176" y="21">Alice</text><text class="move" x="176" y="126">Alice</text>
+        <text class="move" x="87" y="87">Bob</text><text class="move" x="318" y="87">Bob</text>
+        <rect x="17" y="11" width="90" height="40" rx="9"/><text x="62" y="36">Start</text>
+        <rect x="245" y="11" width="96" height="40" rx="9"/><text x="293" y="36">Public key</text>
+        <rect x="7" y="116" width="110" height="40" rx="9"/><text x="62" y="141">Ciphertext</text>
+        <rect class="destination" x="234" y="116" width="118" height="40" rx="9"/><text x="293" y="141">Shared curve</text>
+      </svg>
+      <figcaption>Alice’s moves run across the square. Bob’s run down it. Starting at the top left, either order leads to the same shared curve.</figcaption>
+    </figure>
+  </template>
+  <template id="exchange-figure-qfesta">
+    <figure class="exchange-figure">
+      <svg viewBox="0 0 360 199" aria-hidden="true" focusable="false">
+        <path class="route" d="M61 46h59m-7-6 7 6-7 6M240 46h59m-7-6 7 6-7 6"/>
+        <path class="route alternate" d="M42 65v73M318 65v73"/>
+        <path class="route" d="m36 132 6 7 6-7m264 0 6 7 6-7"/>
+        <path class="route" d="M61 155h76q43 0 43-40V75m-6 7 6-7 6 7 M299 155h-76q-43 0-43-40"/>
+        <circle cx="42" cy="46" r="12"/><circle cx="318" cy="46" r="12"/>
+        <rect class="destination" x="126" y="26" width="108" height="40" rx="9"/>
+        <circle cx="42" cy="155" r="12"/><circle cx="318" cy="155" r="12"/>
+        <text x="42" y="20">Start</text><text x="180" y="51">Saved point</text><text x="310" y="20">Public key</text>
+        <text class="move" x="68" y="105">Bob</text><text class="move" x="292" y="105">Bob</text>
+        <text class="move" x="135" y="132">Combine</text>
+        <text x="47" y="190">Curve 1</text><text x="313" y="190">Curve 2</text>
+        <text x="180" y="190">Ciphertext</text>
+      </svg>
+      <figcaption>Alice follows the top path and saves a point along the way. Bob sends the two curves at the bottom. Combining them brings Alice back to the curve with her saved point.</figcaption>
+    </figure>
+  </template>
+</body>
 </html>

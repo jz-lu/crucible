@@ -95,8 +95,14 @@ def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate(
     entry = next(item for item in projected['schemes'] if item['id'] == 'csidh-kem')
     assert entry['name'] == 'CSIDH-KEM' and entry['scoring_admission'] is None
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 1)
-    article = next(note for note in workspace['notes'] if note['id'] == ref['note_id'])['revisions'][0]
+    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 3)
+    history = next(note for note in workspace['notes'] if note['id'] == ref['note_id'])['revisions']
+    assert builder.content_hash(history[0]) == '9b0eb4f771d0d76c104752164c43a382b1a99b9c612098e52ed4c43f0f0253ec'
+    assert builder.content_hash(history[1]) == 'dfe686b24697f0689437eeba3627cb0170a7f404113f206d570a1eb1a2ddd1cd'
+    article = history[2]
+    assert article['extensions']['scheme_context'] == {'scheme_id': 'csidh-kem', 'version': 'csidh-action-v1'}
+    assert all([d['configuration_ids'] == [f'csidh-n{n}' for n in range(11, 75)]
+                for arg in article['arguments'] for d in arg['dependencies']])
     assert builder.content_hash(article) == ref['content_sha256']
     assert [section['id'] for section in article['sections']] == ['overview', 'correctness', 'security', 'parameters']
     sources = {source['id']: source['url'] for source in catalogue['sources']}
@@ -118,6 +124,71 @@ def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate(
     raw['implementation_notes']['references'][1]['revision'] += 1
     with pytest.raises(ValueError, match='exact notebook citation'):
         builder.validate(catalogue, workspace)
+
+
+def test_qfesta_preserves_source_pins_and_adds_a_separate_research_version():
+    from crucible import qfesta, registry
+    builder, catalogue, workspace = map_inputs()
+    projected = builder.project(catalogue, workspace)
+    entry = next(item for item in projected['schemes'] if item['id'] == 'qfesta-kem')
+    assert entry['name'] == 'QFESTA Split'
+    assert entry['scoring_admission'] is None and 'qfesta-i' not in registry.CURRENT
+    assert not any(scheme == 'qfesta-i' for scheme, _ in registry.ADAPTERS)
+    x, y = 2**130, 3**81
+    torsion = x**3
+    assert (x - y) * (x*x + x*y + y*y) + 3**243 == torsion
+    prime = 165 * torsion - 1
+    exponent = torsion.bit_length() - 1
+    record = 2 * ((prime.bit_length() + 7) // 8) + 3 * ((exponent + 7) // 8)
+    assert 'parameter_table' not in entry
+    # The research map is available even in a deployment with a restricted
+    # challenge registry. Compare its source directly with the frozen release.
+    version = qfesta.SCHEME_VERSION
+    assert version == 'qfesta-split-v1'
+    profiles = qfesta.manifests()
+    assert len(profiles) == 32
+    end = profiles[-1]
+    assert end['parameters']['field_bits'] == prime.bit_length()
+    assert end['encoding']['public_key_bytes'] == record + 8
+    assert end['encoding']['ciphertext_bytes'] == 2 * record + 8
+    ref = entry['note_ref']
+    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 5)
+    article, prior, third, fourth, companion = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions']
+    assert builder.content_hash(fourth) == '763c31460c6e8fb1da025df8f7311f71d8b1b65d4f4acd6102e055f8eb24db15'
+    assert builder.content_hash(third) == 'b1398cf856fa4504fd7a147e3027b15552c9efd68399066b0d27cd3e97e934f8'
+    assert builder.content_hash(article) == '577ea6598b335e5c0f0408604faf859422eb2a3ff81d8b655ec19523d7ba886b'
+    assert builder.content_hash(prior) == '6d827cb8a818467e84fcf4b9dd67b66c63817a6c5eda694488c059615ce5b573'
+    assert builder.content_hash(companion) == ref['content_sha256']
+    assert companion['extensions']['scheme_context'] == {'scheme_id': 'qfesta-kem', 'version': version}
+    assert all(dep['configuration_ids'] == [row['id'] for row in profiles]
+               for arg in companion['arguments'] for dep in arg['dependencies'])
+    assert [r['url'] for r in article['references']] == [r['url'] for r in companion['references']]
+    # Keep the original map candidate and its earlier, narrower argument intact.
+    assert [s['id'] for s in article['sections']] == ['overview', 'correctness', 'security', 'parameters']
+    assert 'scheme_context' not in article['extensions']
+    assert 'full-size' in article['sections'][-1]['body']
+    assert '3^{243}=2^{390}' in article['body']
+    assert f'**{3*record + 16} bytes**' in article['body']
+    assert 'per-position bound is unproved' in article['body']
+    assert f'first {(prime.bit_length() - 1) // 2} steps' in article['body']
+    interior = exponent - 1
+    assert rf'2^{{-183}}+3\cdot{interior}\cdot2^{{-140}}<2^{{-128}}' in article['body']
+    # Verify the proposed conditional sum with a common denominator of 2^183.
+    assert 1 + 3 * interior * 2**43 < 2**55
+    credits = entry['implementation_notes']
+    assert (credits['proposal']['proposer'], credits['author']) == ('jzlu', 'countableclouds')
+    sources = {s['id']: s['url'] for s in catalogue['sources']}
+    # Appendix A on intermediate products belongs to the theta paper.
+    assert '/2023/1747/' in sources['qfesta-theta'] and sources['qfesta-theta'].endswith('#page=29')
+    pins = [credits['proposal'], *credits['references']]
+    assert [(p['note_id'], p['revision'], p['content_sha256']) for p in pins] == [
+        ('cb419553-1da8-45ee-b469-0c416f90acdb', 3, '84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474'),
+        ('070dcc3d-047a-4ac0-ad59-49339f267a76', 10, 'a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02')]
+    assert [ref['url'] for ref in article['references']] == [sources[k] for k in entry['sources']]
+    original = next(row for row in catalogue['schemes'] if row['id'] == 'qfesta-kem')
+    original['implementation_notes']['references'][0]['revision'] -= 1
+    with pytest.raises(ValueError, match='exact notebook citation'):
+        builder.project(catalogue, workspace)
 
 
 def test_mr39_parameters_and_published_revision():

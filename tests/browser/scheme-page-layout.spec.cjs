@@ -76,3 +76,37 @@ for(const width of [1440,390])test('Recovered by uses the same username type as 
  await expect(page.locator('#kem-catalogue .kem-table thead th')).toHaveText(['KEM','Proposed by','Largest recovery','Recovered by','Participants']);
  await page.screenshot({path:testInfo.outputPath('recovered-by-username.png')});
 });
+
+test('scheme plots fit after resizing, changing tabs and reopening resources', async ({page}) => {
+ await page.setViewportSize({width:1440,height:990});
+ await page.goto('/#scheme/teaching-dh-kem/4?profile=dh-35');
+ await signIn(page, 'alice', {navigate:false});
+ const slider=page.locator('#overview-stage-slider');
+ await expect(slider).toHaveAttribute('data-profile','dh-35');
+ const resources=page.locator('#overview-resources > summary');
+ const fit=async ids=>{
+  for (const id of ids) {
+   const chart=page.locator('#overview-chart-'+id);
+   await expect(chart).toBeVisible();
+   await expect.poll(()=>chart.evaluate(el=>{
+    const svg=el.querySelector('svg.overview-svg');
+    return svg && svg.viewBox.baseVal.width===Math.max(220,el.clientWidth);
+   })).toBe(true);
+  }
+  await expect(slider).toHaveAttribute('data-profile','dh-35');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ };
+ await fit(['public','security','computation']);
+ await resources.click();
+ await expect(page.locator('#overview-chart-public')).toBeHidden();
+ await page.setViewportSize({width:320,height:800});
+ await fit(['security']);
+ await resources.click();
+ await fit(['public','security','computation']);
+ await page.locator('#overview-size-tab-cipher').click();
+ await fit(['cipher']);
+ await page.setViewportSize({width:1000,height:900});
+ await fit(['cipher','security','computation']);
+ await page.locator('#overview-size-tab-public').click();
+ await fit(['public']);
+});

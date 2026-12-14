@@ -5010,6 +5010,7 @@ dialog.scheme-assumptions-dialog { width: min(680px, calc(100% - 32px)); padding
 .scheme-assumption-uses .assumption-name { color:var(--accent); font-size:16px; }
 .scheme-assumption-uses .scheme-assumption-link:hover { background:transparent; }
 .scheme-assumption-uses .scheme-assumption-link:hover .assumption-name { text-decoration:underline; text-underline-offset:3px; }
+.scheme-reviewed-premise .math-inline { display:inline-block; vertical-align:baseline; }
 .scheme-assumption-uses .scheme-premise-use-text { margin:10px 0 0; font-size:15px; line-height:1.65; }
 .scheme-assumption-link { width: 100%; justify-content: flex-start; align-items: center; gap: 12px; padding: 12px 14px; border-color: var(--line); background: var(--surface); }
 .scheme-assumption-link:hover { border-color: var(--border); background: var(--light); }
@@ -5040,6 +5041,7 @@ dialog.scheme-assumptions-dialog { width: min(680px, calc(100% - 32px)); padding
 .scheme-argument-conclusion .math-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 .scheme-premise-use { margin: 4px 0 20px; color: var(--text); font: 400 13px/1.65 var(--sans); overflow-wrap: anywhere; }
 .scheme-premise-use h4 { margin: 0 0 6px; font: 600 12px/1.5 var(--sans); color: var(--ink); }
+.scheme-premise-use-text > p + p { margin-top: 10px; }
 .scheme-premise-use-text > :first-child { margin-top: 0; }
 .scheme-premise-use-text > :last-child { margin-bottom: 0; }
 .scheme-argument-footer { margin-top: 16px; padding-top: 4px; }
@@ -5059,6 +5061,9 @@ dialog.scheme-assumptions-dialog { width: min(680px, calc(100% - 32px)); padding
   .scheme-assumptions-category .scheme-argument-headline { font-size: 20px; }
   .chart-point-values { gap: 12px 18px; }
   .chart-point-value { font-size: 17px; }
+}
+@media (max-width: 420px) {
+  .scheme-argument-premises .scheme-assumption-link { flex-direction:column; align-items:flex-start; gap:6px; }
 }
 .nb-reading-equation { display: block; overflow-x: auto; overflow-y: hidden; margin: 1rem 0; padding: .25rem 0; }
 .nb-reading-equation .katex-display { margin: .2rem 0; }
@@ -5468,6 +5473,15 @@ html[data-pending-page=chart] .access-workspace[aria-busy=true]>.access-heading{
 .overview-graphs .resource-summary { min-height:3.2em; }
 .overview-resource-charts .resource-operation-options { margin-bottom:0; gap:3px; }
 .overview-resource-charts .resource-operation-options button,.overview-resource-charts .resource-size-options button { padding:8px 10px; font-size:14px; }
+/* Keep all three operations together on narrow reference charts. */
+.overview-resource-charts .resource-operation-options { container: operations / inline-size; }
+@container operations (max-width: 338px) {
+  .overview-resource-charts .resource-operation-options button[data-resource-operation] { padding:9px 3px; font-size:13px; min-height:39px; }
+}
+@container operations (max-width: 292px) {
+  .overview-resource-charts .resource-operation { width:100%; }
+  .overview-resource-charts .resource-operation-options button[data-resource-operation] { width:100%; font-size:14px; }
+}
 .overview-construction-content { max-width:850px; padding-top:20px; font:400 17px/1.65 var(--sans); }
 .overview-construction-content h3 { margin:24px 0 10px; color:var(--ink); font:500 21px/1.4 var(--display); }
 .overview-construction-content>p { margin:0 0 16px; }
@@ -5768,4 +5782,26 @@ html[data-pending-page=chart] .access-workspace[aria-busy=true]>.access-heading{
   .moderation-account { grid-template-columns:minmax(0,1fr);row-gap:10px; }
   .moderation-actions { justify-content:flex-start;gap:8px 24px; }
   .moderation-search-username { flex-basis:100%; }
+}
+
+/* Exchange figures also appear in the readable sections of three curated notes. */
+.exchange-figure {
+  width:min(100%, 31rem); box-sizing:border-box; margin:24px auto; padding:18px 20px 16px;
+  border:1px solid var(--line); border-radius:10px; background:var(--surface);
+  font:400 15px/1.55 var(--sans); color:var(--text); break-inside:avoid;
+}
+.exchange-figure svg { display:block; width:100%; height:auto; max-width:416px; margin:auto; overflow:visible; }
+.exchange-figure text { font:500 15px var(--sans); text-anchor:middle; fill:var(--ink); }
+.exchange-figure .move { font-size:14px; fill:var(--accent); }
+.exchange-figure rect, .exchange-figure circle { fill:var(--surface); stroke:var(--border); }
+.exchange-figure .destination { fill:var(--highlight); stroke:var(--accent); stroke-width:1.5; }
+.exchange-figure .route { fill:none; stroke:var(--accent); stroke-width:1.85; stroke-linecap:round; stroke-linejoin:round; }
+.exchange-figure .alternate { stroke-dasharray:4 5; }
+.exchange-figure .bars { stroke:var(--accent); stroke-width:25; stroke-dasharray:6 2.2; fill:none; }
+.exchange-figure figcaption { margin-top:14px; font:400 14px/1.55 var(--sans); color:var(--muted); text-align:left; }
+@media(max-width:480px) {
+  .exchange-figure { padding:12px 8px; margin:18px auto; }
+  .exchange-figure text { font-size:16px; }
+  .exchange-figure .move { font-size:15px; }
+  .exchange-figure figcaption { padding:0 4px; }
 }

@@ -293,21 +293,43 @@ def test_agent_contract_tracks_opt_in_notebook_and_scoped_publication_authority(
     assert "effectful proposals still need their separate reviews" in rule["instruction"]
 
 
+def test_pinned_proposal_advice_matches_the_current_agent_guide():
+    from crucible import agent_guidance, display_notes
+
+    guide = (ROOT / agent_guidance.RESOURCES["proposal-guide.txt"][0]).read_text()
+    binding = display_notes.proposal_guide()
+    assert display_notes.document(binding)["content"]["body"] == guide
+    assert display_notes.evidence(binding)["evidence"]["text"] == guide
+
+
 def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     from crucible import agent_guidance, scoring
     from crucible.scoring_awards import ADMISSION_POLICY_ID, ADMISSION_POINTS, ACTIVE_WEEK_POINTS
 
     pipeline = json.loads((ROOT / "web/agent/pipeline.json").read_text())
     current_path = agent_guidance.RESOURCES["scoring-policy.txt"][0]
-    assert current_path == "docs/scoring-v15.txt"
-    assert f"Policy ID: {scoring.POLICY_ID}" in (ROOT / current_path).read_text()
+    assert current_path == "docs/scoring-v16.txt"
+    guidance = (ROOT / current_path).read_text()
+    assert f"Policy ID: {scoring.POLICY_ID}" in guidance
+    assert f"earns {scoring.FRONTIER_POINTS} points" in guidance
+    assert "csidh-kem@csidh-action-v1" in guidance
+    assert "qfesta-kem@qfesta-split-v1" in guidance
     assert scoring.POLICY_ID in next(r["role"] for r in pipeline["resources"] if r["id"] == "scoring-policy.txt")
     assert agent_guidance.RESOURCES["scoring-base.txt"] == agent_guidance.RESOURCES["scoring-policy.txt"]
     assert agent_guidance.RESOURCES["scheme-admission-policy.txt"][0] == "docs/scheme-admission-points-v2.txt"
     rules = {item["id"]: item for item in pipeline["rules"]}
     recovery = rules["scoring.evidence-not-labels"]["instruction"]
     admission = rules["scoring.admission-and-credit"]["instruction"]
+    for name in ("agent-workflow.txt", "note-requests.txt", "proposal-guide.txt", "note-format.txt"):
+        text = (ROOT / agent_guidance.RESOURCES[name][0]).read_text()
+        assert "scoring-policy.txt" in text
+        assert all(label not in text for label in ("crucible-points-v12", "crucible-points-v13"))
+    assert "init rsa-kem" not in (ROOT / agent_guidance.RESOURCES["agent-workflow.txt"][0]).read_text()
     assert scoring.POLICY_ID in recovery
+    assert "RSA5 is explicitly enrolled" not in recovery
+    assert "retired from recovery scoring across all versions" in recovery
+    assert "MR39, CSIDH-KEM and QFESTA Split" in recovery
+    assert scoring.enrolled_release("qfesta-kem", "qfesta-split-v1")["max_tier"] == 128
     assert f"earns {scoring.FRONTIER_POINTS} points, including later advances by the same account" in recovery
     assert "ordinary personal progress" in recovery.lower() and "add no numerical points" in recovery
     assert ADMISSION_POLICY_ID in admission

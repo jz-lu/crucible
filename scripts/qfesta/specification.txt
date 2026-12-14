@@ -1,0 +1,238 @@
+QFESTA Split, challenge version 1
+
+Two people can derive a key from a curve and a pair of marked points. The
+sender walks to two new curves. A private intermediate point lets the recipient
+identify how those walks fit together. The challenge publishes one public key
+and one ciphertext. The target is their 49-byte shared key.
+
+This is a finite research construction based on Nakagawa and Onuki, QFESTA,
+ePrint 2023/1468, Algorithms 2–6. It has its own public bases, coin law,
+serialization and KEM transform. It has no compatibility or certification claim.
+Use only fresh disposable instances. The code is variable time.
+
+1. Public parameters
+
+The integer scale t takes exactly these values in order.
+
+  10 11 12 13 14 15 16 17
+  18 20 22 24 26 28 30 32
+  36 40 44 48 52 56 60 64
+  72 80 88 96 104 112 120 128
+
+Let b be least with 3^b >= 2^t, a=t+2, e=3a, N=2^e, x=2^a, y=3^b,
+d=x-y, D=x^2+xy+y^2 and T=y^3. Then dD+T=N. Take the least positive
+f coprime to six giving a prime p=3fN-1. The field is F_p[i] with i^2=-1.
+Scalars are residues modulo N. Write F for ceil(bitlength(p)/8), S for
+ceil(e/8), and M for ceil((e-2)/8).
+
+The public table setup/settings.json has SHA-256
+f76dfe5abf5e2c2f1fe62bf589e47ae6888d02f5ab95e935e38dc2b686019000.
+Its legacy field a is e, b1 is b and b2 is 2b. Each row fixes a primitive
+cube root and an ordered basis P,Q of E0[N], E0 given by v^2=u^3+u. The
+three matrices act by columns on this basis for i, (i+j)/2, (1+ij)/2
+where i maps (u,v) to (-u,iv) and j is p-power Frobenius. Evaluate the
+halves on true 2N-torsion over the quartic field. Check the full modular
+kernel lattice as in setup/check_setup.py. The row for t=128 preserves
+countableclouds' public setup from Crucible note 070dcc3d, revision 10.
+Every smaller row uses the first passing pair in the reproducible setup
+enumeration. The table is fixed before issuing instances. No basis is
+searched for or transmitted during an exchange.
+
+2. Coins
+
+All unsigned integers use big-endian bytes. A field element is real then
+imaginary, F bytes each, with both components less than p. Lower means the
+lexicographically smaller of the two field encodings of r and -r. Use the
+lower square root whenever a sign is free. The domain D0 is SHA-256 of the
+row in compact JSON with sorted keys, ASCII, no whitespace or final newline.
+For tag j and up to three byte strings, pad the argument list with empty
+strings to three. Concatenate the following for counter h=0,1,... to obtain
+a tape, each block being the first 512 bytes of SHAKE256 on
+
+  ASCII("Crucible/QFESTA-Split/v1") || 00 || D0 || byte(j)
+  || len64(A) || A || len64(B) || B || len64(C) || C || uint64(h).
+
+Here 00 is one zero byte and lengths are byte counts. Bits(k) reads ceil(k/8)
+whole bytes and keeps the low k bits. Below(m) draws Bits(bitlength(m-1))
+until the result is less than m, at most 256 times. Below(1) uses no bytes.
+All ordered lists of draws consume the same tape in the written order.
+
+A point slot draws Below(p) twice for the x-coordinate and Bits(1) for
+the sign. Reject a nonsquare right hand side or the larger sign of zero.
+Sign zero selects the lower y-coordinate. For a ternary point, multiply
+by fN and require a nonzero point of order three. For a basis member,
+multiply by 3f and require exact order N. The second member must have a
+different nonzero [N/2] image. Use at most 1024 slots per requested point.
+
+3. Odd-degree restriction
+
+For r in {d,D}, set L=4r(N-r), H=floor(L/p). In each of at most 2^21
+trials choose z uniformly on the integers of absolute value at most
+isqrt(H), then t' on those of absolute value at most isqrt(H-z^2). Use
+Below(2k+1)-k for bound k. Write v=L-p(z^2+t'^2).
+
+Start a Gaussian integer at 1. Remove the first 100 primes, 2 through
+541, from v in increasing order. For exponent h multiply by the integer
+q^floor(h/2). If h is odd multiply also by one random orientation of
+a representation of q. Treat any remaining factor greater than one as
+one further representation. For 2 use (1,1). For any other factor q,
+require q=1 mod 4. Find the least c in [2,257] with Jacobi symbol -1.
+Compute s=c^((q-1)/4) mod q and require s^2=-1 mod q. Starting with
+(q,min(s,q-s)), apply Euclidean remainders until the second entry A
+has A^2<=q. Require B=isqrt(q-A^2) to give equality A^2+B^2=q.
+Orient by Bits(3), swapping on bit 0 then negating the first and second
+coordinates on bits 1 and 2. Use ordinary Gaussian multiplication. Stop
+a failed trial immediately. No probabilistic primality decisions occur.
+
+For final (X,Y), require X^2+Y^2=v and X=t', Y=z modulo two. The first
+success gives gamma=((X-t')/2,(Y-z)/2,z,t') in the indicated basis
+of the order. Its norm is r(N-r). Use the public matrices to evaluate it.
+Take the polarized quotient of E0 times E0 by the two generators
+
+  ([(N-r)]P, gamma P), ([(N-r)]Q, gamma Q).
+
+Evaluate (P,0) and (Q,0). Select the output factor with Weil pairing
+g^r where g=e_N(P,Q). Keep both ordered images. This is the restriction
+of degree r. There is no resampling based on a curve, split or runtime.
+
+4. Product and walk conventions
+
+Use the product quotient procedure of section 7. Every maximal elliptic
+factor has rational N-torsion. Write a marked factor as (A,U,V) on the
+Montgomery curve v^2=u^3+A u^2+u. Normalize a monic Weierstrass model
+by completing the square, sending r=x([N/2]U) to zero and x([N/4]U) to
+one by u'=(u-r)/(x([N/4]U)-r). Use the induced y scale. Orient means
+negate both marks together if the first y-coordinate is upper.
+
+Walk(B,l) chooses a ternary point (r,s) from the tape. In Tate normal
+form v^2+a1*u*v+a3*v=u^3 set a1=(3r^2+2Ar+1)/s and a3=2s.
+Translate the x-coordinates of U,V,U+V by -r. Repeat l times. Use
+w=(-a3)^h times zeta3^Below(3), h=3^(-1) mod ((p^2-1)/3). Require
+w^3=-a3. For delta=a1*w-3w^2 replace each coordinate u by
+
+  u + a1*a3/u + a3^2/u^2 + delta.
+
+Simultaneously replace (a1,a3) by (a1-6w,9a3-a1*delta). Normalize the
+final curve as above. Lift the first point with lower sign and the second
+with the sign determined by the transported sum. Each walk starts afresh,
+including the walk starting at the recipient's public curve.
+
+5. Records
+
+A header is the bytes 51 46 53 01 in hexadecimal, a one-byte type,
+one byte t, then e in two bytes. Type 1 is public, 2 ciphertext,
+3 private. Require exact sizes and header equality. A record carries A
+and three S-byte scalars less than N. Its size is R=2F+3S.
+
+For a given A require A^2 != 4. Sample a canonical basis I,J on tape
+3(A) as in section 2. With U=aI+bJ and V=cI+d'J store a,b, then c
+if a is odd and d' otherwise. Let h be the unique exponent for which
+e_N(I,J)^h is the prescribed pairing. At least one of a,b must be odd.
+Solve a*d'-b*c=h for the omitted coordinate using that odd unit.
+Require exact order, independence and the prescribed pairing. Only A
+is needed to regenerate this basis. Compute the coordinate logarithms
+by successive low and high halves of the exponent in the power-of-two
+group. The format admits no equivalent oversized residues. Verify that
+[N/4] of the first mark has x-coordinate one on every decoded curve,
+including Em. Check that Pm and the first marks of both ciphertext
+records use the lower y-coordinate.
+
+6. Key generation, encapsulation and decapsulation
+
+KeyGen takes 64 fresh uniform bytes as the input to tape 1. Draw the
+odd alpha=2*Bits(e-1)+1 and then 49 fallback bytes z. Compute the
+restriction of degree d. Normalize and orient it, giving Pm,Qm on Em. Walk b
+steps. Mask(U,V,k) means ([k]U,[1/k]V). Mask with alpha and encode as
+a public header and one record with pairing g^(d*y). The private key is
+a private header, alpha in S bytes, z, then the three field elements
+Am, x(Pm), y(Pm), then the full public key. Validate these fields,
+nonsingularity, odd alpha, the point and its order, and the public key
+before private use.
+
+Encaps draws an independent uniform integer m in [0,N/4), encoded in
+M bytes. Deterministic encryption uses tape 2(pk,m). First form the
+restriction of degree D and normalize it. Separately walk 2b steps from
+the decoded public key. Mask each result with beta=2m+1 and orient each
+pair. The ciphertext is its header followed by the two records, in that
+order, with pairings g^D and g^(d*T). The key is the first 49 bytes of
+tape 4(pk,ct,m).
+
+Decaps decodes the records. Denote the first by (L,X,Y). Undo alpha
+on the second, giving (R,W,Z). Take the product quotient with generators
+([d]X,W), ([d]Y,Z). Evaluate (0,W),(0,Z) and take the factor with
+pairing g^(d*T*T). Identify this curve with Em. The image of (0,W)
+must be [k]Pm for odd k modulo N. Divide k by T modulo N and take the
+smaller of the two signs, giving beta. Decode (beta-1)/2, repeat the
+entire deterministic encryption and require identical ciphertext bytes.
+On equality return the same key as Encaps. For an invalid ciphertext
+or failed consistency test return the first 49 bytes of tape 5(pk,ct,z).
+
+The byte interface rejects a malformed public or private input and rejects
+ciphertext envelopes over the universal limit of 502 bytes. Other wrong
+ciphertext lengths use the fallback. Algorithmic draw exhaustion during
+key generation or encapsulation aborts the exchange. A corresponding
+decapsulation failure counts against agreement even when a fallback is
+returned. Allocation, entropy, arithmetic and worker failures are logged
+separately. Never replace an unsuccessful exchange with a new challenge
+and report it as the same observation.
+
+7. Quotient algorithm
+
+At exponent l the generators have order 2^l. Take their multiples by
+2^(l-1). If each projection has rank one, quotient the two elliptic
+factors separately by these degree-two kernels. If the subgroup is the
+graph of an isomorphism h from right to left, map (P,Q) to
+(P-h(Q),P+h(Q)). Otherwise glue along the graph on two-torsion.
+Carry both generators and both marked points through each map. An
+intermediate product is an ordinary state with a smaller exponent.
+
+Use the level-two coordinates of Dartois, Maino, Pope and Robert,
+ePrint 2023/1747, sections 3–4 and Appendix A. Index the coordinates by
+0,1,2,3 with binary XOR. H is the Walsh transform, C(X)=H(X squared).
+A step with dual null L maps X to H(C(X)/L) componentwise. Its new
+origin is H(L). In an ordinary step with compatible eight-torsion U,V
+use x=C(U), y=C(V) and
+  L=(1, x1/x0, y2/y0, x1*y3/(x0*y1)).
+Verify L squared is proportional to C(origin). With two steps left take
+the first two nontrivial square roots of C(origin)/C(origin)0 and
+determine L3 from C(U4)2*L1/(C(U4)0*L2). For the final step take
+all three roots. Any remaining sign choices only change the chart.
+A balanced stack may supply the torsion images. If the origin has a zero
+coordinate, double on the source product and transport the result through
+the same prefix instead of dividing by that coordinate.
+
+For gluing use the compatible product basis change in section 4.1 of that
+paper. For order four first lift to order eight, flipping the last
+pairing bit with a two-torsion translate if necessary. With h the unique
+zero of the squared dual origin, take L[h]=0, L[h xor 3]=1,
+L[h xor 1]=y[h xor 1]/y[h xor 3] and L[h xor 2]=x[h xor 2]/x[h xor 3].
+Recover the missing image coordinate by translating by the first or
+second order-four lift. Pick an XOR shift that leaves a common nonzero
+coordinate to fix projective scale. If all three visible entries vanish
+the missing one alone represents the image.
+
+Test the ten even constants after every step. For (a,b,c,d') the tests
+are the six equations ad'=±bc, ac=±bd', ab=±cd' and the four zero
+entries of C. Use a signed permutation, optionally after H or H following
+a phase i on positions 1 and 3, to put the null in the chart ad'=bc.
+On that Segre matrix read any nonzero row and any nonzero column. A
+line with null (a,b) has coefficient -(r^2+s^2)/(rs), r=a^2+b^2 and
+s=a^2-b^2. A point (U,V) gives x=(aV+bU)/(aV-bU) with zero denominator
+denoting infinity. To recover signs on each factor choose one image
+not fixed by negation and also evaluate its sums with the other marks
+and generators. Exactly one relative sign works. If all are fixed
+there is no ambiguity. Continue until l=0, which must be a product.
+
+8. Claim boundary
+
+The target is total honest algorithmic failure below 2^-128 at each
+listed setting under ideal independent coin tapes, exact public data,
+the per-trial representation lower bound 2^-14 for both norms, and the
+geometric premises in CORRECTNESS.md. The argument and empirical checks
+are separate. No claim covers service outages or process deadlines.
+
+The research security question concerns key recovery on a single fresh
+public transcript with classical random-oracle access. The large endpoint
+uses the published QFESTA-128 arithmetic parameters. This finite variant
+has no measured work factor, quantum bound or active-security claim.
+Neither a level number nor a scale is a bit-security estimate.

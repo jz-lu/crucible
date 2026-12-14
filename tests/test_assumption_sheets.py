@@ -16,7 +16,8 @@ EXPECTED = {
 
 
 def test_curated_drafts_cover_exact_registered_releases():
-    expected = set(EXPECTED.items()) | {("mr39", "mr39-ladder-v1")}
+    expected = set(EXPECTED.items()) | {("mr39", "mr39-ladder-v1"), ("csidh-kem", "csidh-action-v1"),
+                                                ("qfesta-kem", "qfesta-split-v1")}
     assert expected <= registry.ADAPTERS.keys()
     assert set(sheets._SHEETS) == expected
     for scheme_id, version in EXPECTED.items():

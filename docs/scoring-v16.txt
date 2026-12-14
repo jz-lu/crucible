@@ -1,0 +1,40 @@
+CRUCIBLE — PROVISIONAL POINTS POLICY v16
+Effective with the December 2026 research scheme release
+Policy ID: crucible-points-v16
+
+Recovery records
+
+A correct submission that advances the global record for an enrolled release
+earns 100 points. A jump over several levels counts once. The same participant
+can earn another 100 points by advancing the record again. Repeats, ties,
+earlier gaps and personal bests below the global record earn zero. Reviewers
+receive zero points. A valid reviewer record still sets the frontier.
+
+Eligible levels
+
+Use the published order of the exact profiles for each scheme and version.
+
+* MinRank (mr39@mr39-ladder-v1) keeps its ten profiles. Each mr39-m suffix
+  is a matrix dimension in the sequence 9, 11, 14, 18, 23, 30, 39, 50, 64, 81.
+* CSIDH-KEM (csidh-kem@csidh-action-v1) adds 64 profiles. The identifiers run
+  from csidh-n11 through csidh-n74, one for each number of primes.
+* QFESTA Split (qfesta-kem@qfesta-split-v1) adds 32 profiles. The qfesta-t
+  suffixes are 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32,
+  36, 40, 44, 48, 52, 56, 60, 64, 72, 80, 88, 96, 104, 112, 120 and 128.
+  A move from scale 18 to scale 24 earns one award if it sets a new record.
+  Filling in scales 20 and 22 afterward earns no additional points.
+
+Check the release's scoring_eligible field and the exact profile before
+submitting. A profile's size and any compatibility weight are independent of
+the award amount. Neither is an estimate of the work needed to solve it.
+
+Preserved history
+
+Earlier awards retain their receipts. Each enrolled version has its own
+frontier. The previous HQC and Classic McEliece releases retain their own
+records. Frodo, HQC and Classic McEliece keep their enrollments during the
+pause on new challenges. RSA, finite-field DH, elliptic-curve DH, ML-KEM
+and NTRU remain retired from recovery credit across all versions.
+
+Scheme admission, note upvotes and settled bounties retain their existing
+rules. Enrolling a release here does not itself award proposal points.

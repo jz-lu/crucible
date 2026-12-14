@@ -1,4 +1,11 @@
-CURRENT POLICY — 4 December 2026
+CURRENT POLICY — December 2026
+
+See docs/scoring-v16.txt for the current release list and record rules.
+The policy retains the 100-point award for each new global record and
+zero points for reviewers. See docs/scoring-v15.txt for MinRank's original
+enrollment. The decisions below describe earlier versions.
+
+HISTORICAL POLICY — 4 December 2026
 
 Policy v14 provisionally awards 100 points for every genuine recovery-frontier
 advance, including later advances by the same account. Repeats and ordinary

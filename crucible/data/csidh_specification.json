@@ -1,0 +1,96 @@
+{
+  "format": "crucible-kem-spec-v1",
+  "name": "CSIDH-KEM",
+  "version": "csidh-action-v1",
+  "summary": "Two people follow private paths between elliptic curves. They can reach the same curve in either order and derive a 32-byte key from it.",
+  "algorithms": {
+    "setup": "For level i from 1 through 64 use n = i + 10. Take the first n−1 odd primes, then the smallest larger prime such that p = 4·∏ℓᵢ − 1 is prime. Let L = ⌈bit_length(p)/8⌉. The public curve E_A has y² = x³ + Ax² + x over the field with p elements. Both parties start at A=0. For action(A,e), draw x and take s as the quadratic character of x(x²+Ax+1). Skip roots. Work on the curve for s=1 and its twist for s=−1. Let k be the product of primes where sign(eᵢ)=s. Multiply the point by (p+1)/k. Process those primes in increasing order. Divide k by ℓᵢ, multiply the current point by k and skip an identity result. Otherwise quotient by the generated subgroup, transport the point, and subtract s from eᵢ. For kernel representatives xⱼ from the first (ℓᵢ−1)/2 multiples, u=∏xⱼ and v=∑(xⱼ−1/xⱼ). The new coefficient is u²(A−6v). The projective image is (X·∏(Xxⱼ−Z)² : Z·∏(X−Zxⱼ)²). Finish when all exponents vanish. Cap each attempt at 64(n + ∑|eᵢ|) field draws using the original vector. On exhaustion retry only that action once with fresh draws and its original inputs. Then abort.",
+    "keygen": "Draw vector a and compute A=action(0,a). Return pk=encode(A) and the private vector followed by pk.",
+    "encapsulate": "Require length L and 0 ≤ A < p with A² ≠ 4 modulo p. On each of at most 64 field draws skip roots and take a point P with the drawn coordinate on the curve or twist. Set d=1. For every ℓᵢ compute Q=[(p+1)/ℓᵢ]P. Skip infinity. Reject x(Q)=0 or finite [ℓᵢ]Q. Otherwise multiply d by ℓᵢ. Accept if d² > 16p. Exhaustion is an operational failure. Validate pk, draw an independent vector b and send ct=encode(action(0,b)). Compute Z=action(decode(pk),b). Derive the key using the shared-secret encoding. Retain ct if only the second action needs a retry.",
+    "decapsulate": "Read the exact private record, checking each signed exponent and its cached public encoding. Validate ct by the same rule as pk. Compute Z=action(decode(ct),a) and derive the key from pk, ct and Z. Reject malformed records. Return no key on failure."
+  },
+  "parameters": {
+    "tier_meaning": "The configuration selector n counts odd primes. Level 1 starts at n=11. The selector does not measure security.",
+    "supported_tiers": {
+      "kind": "range",
+      "min": 11,
+      "max": 74,
+      "step": 1
+    },
+    "mapping": "For level i from 1 through 64 use n = i + 10. Take the first n−1 odd primes, then the smallest larger prime such that p = 4·∏ℓᵢ − 1 is prime. Let L = ⌈bit_length(p)/8⌉. The public curve E_A has y² = x³ + Ax² + x over the field with p elements.",
+    "distribution": "Sample each secret exponent independently. Read up to 32 uniform bytes in succession, taking the first byte b below 253 and returning (b mod 11) − 5. Abort if none qualifies. Each point draw reduces an independent L+16 byte unsigned little-endian integer modulo p.",
+    "reuse": "Each configuration fixes its field and primes. Each new challenge draws two fresh independent vectors. Reopening an issued challenge returns that same transcript."
+  },
+  "encoding": {
+    "public_key": "One coefficient A as an unsigned little-endian integer in exactly L bytes, including any leading zeroes.",
+    "private_key": "The n exponents as signed two’s-complement bytes in prime order, each from −5 through 5, followed by the public key. Held only inside the short-lived worker.",
+    "ciphertext": "One coefficient B with the same width and encoding as the public key.",
+    "shared_secret": "SHA3-256 over the concatenation of ASCII CRUCIBLE-CSIDH-KEM-v1 without a terminator, n as a two-byte big-endian integer, pk, ct and the L-byte little-endian encoding of the shared coefficient, in that order.",
+    "shared_secret_bytes": 32
+  },
+  "correctness": {
+    "kind": "statistical",
+    "failure_bound": "For one fresh honest exchange the probability of exhausting the internal draw limits is below 2⁻¹⁹⁸. Completed honest exchanges agree under the stated assumptions.",
+    "failure_bound_exponent": 198,
+    "policy_id": "crucible-honest-agreement-128-v2",
+    "argument": "Each completed step applies the chosen prime ideal class or its inverse. Validation certifies order p+1 because d divides both the actual order and p+1 and exceeds the width of the Hasse interval. The two actions commute, so both sides hash identical bytes.",
+    "scope": "One fresh key generation, encapsulation and matching decapsulation on any registered field. Independent uniform random bytes, the CSIDH class action on the stated curves and exact arithmetic. This bound excludes hardware and software faults, RNG or allocation failures and external worker limits.",
+    "evidence": "The numerical inequalities are checked with integer and rational arithmetic. Independent full-point calculations test both orders of the action. Examples alone cannot establish the probability bound.",
+    "justification": {
+      "kind": "analytical-bound",
+      "statement": "For one fresh honest exchange the probability of exhausting the internal draw limits is below 2⁻¹⁹⁸. Completed honest exchanges agree under the stated assumptions.",
+      "conditions": "Independent uniform random bytes, the CSIDH class action on the stated curves and exact arithmetic. This bound excludes hardware and software faults, RNG or allocation failures and external worker limits.",
+      "configuration_coverage": "Every integer n from 11 through 74. Each field has p ≡ 3 mod 8 and p+1 is four times a product of distinct odd primes.",
+      "derivation": "Each of at most 148 coordinates aborts with probability (3/256)^32. Reduction of a field draw has statistical distance δ ≤ p/(4·256^(L+16)) < 2^−130. Write M = (p+1)/4. A uniform group element misses each odd primary component independently with probability 1/ℓ. Markov’s inequality on the product of missing primes bounds an inconclusive validation draw by 3/p + ((p+1)/p)·(4⌈√p⌉/M)·∏(2−1/ℓ) + δ < 1/64, including roots and both signs. For an action with initial absolute sum D>0, the first remaining exponent advances with probability at least (p+1)/(3p)−δ > 1/4. Count a draw that advances any step or follows completion as a success. For S successes in 64(D+n) draws, E[2^(−S)] ≤ (7/8)^(64(D+n)). Exhaustion implies S<D. Its probability is at most 2^(D−1)(7/8)^(64(D+n)) < 2^−144. A zero vector needs no draws. Fresh retry coins give a two-attempt bound below 2^−288. A union bound gives 148(3/256)^32 + 2·2^−384 + 4·2^−288 < 2^−198."
+    }
+  },
+  "security": {
+    "notion": "Passive recovery of the full 32-byte key from one honest public key and ciphertext.",
+    "model": "One ideal completed exchange, a classical random oracle for SHA3-256 and no decapsulation access. Count all oracle calls, including preprocessing.",
+    "assumptions": "For this distribution and this n, computing the joint coefficient from the two public coefficients is the underlying problem. Its cost can vary greatly across levels. Modeling SHA3-256 as a random oracle is a separate assumption.",
+    "claim": "Given key recovery probability ε and at most q ≥ 1 queries, one can recover the joint coefficient with probability at least ε − q/2²⁵⁶ in this model. Simulate the oracle and take the first correctly framed query whose reply equals the candidate key. An unqueried win costs at most 2⁻²⁵⁶. At the first target query an earlier collision costs at most (q−1)/2²⁵⁶. This gives no concrete hardness, chosen-ciphertext or quantum guarantee."
+  },
+  "tier_design": {
+    "parameter_progression": "Each level uses one more prime and one more secret exponent.",
+    "cost_tradeoff": "The public key and ciphertext each occupy L bytes, from 6 to 64. Larger isogenies generally require more work.",
+    "fixed_correctness": "For one fresh honest exchange the probability of exhausting the internal draw limits is below 2⁻¹⁹⁸. Completed honest exchanges agree under the stated assumptions.",
+    "intermediate_steps": "All 64 configurations are included. Consecutive levels avoid a seven-prime jump at the start.",
+    "endpoint_status": "unestimated",
+    "endpoint_target": "Level 64 uses 74 primes and a 511-bit field.",
+    "endpoint_evidence": "The fixed rule yields a final prime of 587. Field width alone cannot establish a recovery cost.",
+    "parameter_selection": {
+      "objective": "Keep one construction and expose changes in field size and communication cost at every admissible prime count.",
+      "constraints": "Fixed starting curve, exponent range, encoding, hash and correctness budget. All sizes use the same passive recovery problem.",
+      "security_model": "No numerical security target. The size ordering makes no claim about the cost of the best recovery method.",
+      "search_domain": "Every integer n from 11 to 74. Choose the smallest valid final prime for each prefix.",
+      "comparison_evidence": "The least admissible final prime minimizes p for its fixed prefix. A larger final prime cannot reduce the number of bytes needed for the coefficient. Each configuration is checked separately.",
+      "tradeoffs_and_uncertainty": "Small fields make it easy to start. The last prime can change sharply between levels and action costs need not increase smoothly. Alternative exponent distributions are outside this release."
+    }
+  },
+  "references": [
+    {
+      "title": "Original proposal by christine, revision 2",
+      "url": "https://crucible.fail/#notebook?note=1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=2dd2a4f68608575a3891ac79d19faf115aa0b26111e21070168d9285cbd97434"
+    },
+    {
+      "title": "Reference implementation by jzlu, revision 2",
+      "url": "https://crucible.fail/#notebook?note=6e79f9a7-9669-48da-b1f5-4a5ddb1e8a09&revision=2&sha256=22de8df9f0d6c838977860926f18326215234bd5aba119bfff611fdfd5434f90"
+    },
+    {
+      "title": "Parameter analysis by jzlu, revision 4",
+      "url": "https://crucible.fail/#notebook?note=49606b55-8b8b-4b2f-9cdf-cb6856c8869f&revision=4&sha256=e5851e14ae51682ddc585da6e9535d97763e7da1c80277f2800ce11196395553"
+    },
+    {
+      "title": "CSIDH, Castryck, Lange, Martindale, Panny and Renes (2018)",
+      "url": "https://joostrenes.nl/publications/csidh.pdf"
+    },
+    {
+      "title": "CSIDH-KEM specification and correctness argument",
+      "url": "https://github.com/countableclouds/crucible-kems/tree/b3fc5208a527f40e0aac619d5ea7945ed159d7ca/schemes/csidh-kem"
+    },
+    {
+      "title": "Reference C implementation",
+      "url": "https://github.com/countableclouds/crucible-kems/blob/b3fc5208a527f40e0aac619d5ea7945ed159d7ca/implementations/csidh_adapter.c"
+    }
+  ]
+}

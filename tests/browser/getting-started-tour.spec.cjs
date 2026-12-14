@@ -1,13 +1,53 @@
 const {test,expect,signIn,useDataSaver,holdResponse}=require('./helpers.cjs');
 
-test('a map arriving during a guide click cannot move Next away from the pointer',async({page})=>{
+for (const width of [1440,390,320]) test('scheme help stays on the selected level through Finish at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:width<600?820:950});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/#scheme/frodokem/anchor-research-v3');
+ await signIn(page,'alice',{navigate:false});
+ const slider=page.locator('#overview-stage-slider');
+ await expect(slider).toBeVisible();
+ await slider.press('End');
+ const profile=await slider.getAttribute('data-profile');
+ await expect.poll(()=>new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('profile')).toBe(profile);
+ const route=new URL(page.url()).hash;
+ const history=[];
+ page.on('framenavigated',frame=>{if(frame===page.mainFrame())history.push(new URL(frame.url()).hash);});
+ await page.locator('#how-it-works').click();
+ const card=page.locator('.orientation-card'),next=card.locator('.guide-next');
+ const sections=card.getByRole('combobox',{name:'Jump to a guide section'});
+ await expect(sections.locator('option',{hasText:'All schemes (map)'})).toHaveCount(0);
+ for(let i=1;i<=7;i++){
+  await expect(card.locator('.orientation-progress')).toHaveText(i+' / 7');
+  expect(new URL(page.url()).hash).toBe(route);
+  if(i===6)await expect(card.locator('.orientation-title')).toHaveText('How it works');
+  if(i===7){
+   await expect(page.locator('#overview-challenges')).toHaveClass(/orientation-target/);
+   await expect(card.locator('.orientation-body')).not.toContainText('back on');
+   await expect(next).toHaveText('Finish');
+   await card.locator('.guide-back').click();
+   await expect(card.locator('.orientation-progress')).toHaveText('6 / 7');
+   await sections.selectOption({label:'Continue with this scheme'});
+   await expect(next).toHaveText('Finish');
+  }
+  await next.click();
+ }
+ await expect(card).toHaveCount(0);
+ await expect(slider).toHaveAttribute('data-profile',profile);
+ expect(new URL(page.url()).hash).toBe(route);
+ expect(history.filter(hash=>hash!==route)).toEqual([]);
+});
+
+test('a map arriving during a guide click cannot move Finish away from the pointer',async({page})=>{
  await useDataSaver(page);
  const held=await holdResponse(page,url=>url.pathname==='/map/catalogue.js');
  try {
-  await page.goto('/#scheme/frodokem/anchor-research-v3');await signIn(page,'alice',{navigate:false});
+  await page.goto('/#challenge');await signIn(page,'alice',{navigate:false});
+  await page.locator('#scheme-map-button').click();
+  await expect(page).toHaveURL(/#challenge\?view=map/);
   await page.locator('#how-it-works').click();
   const card=page.locator('.orientation-card'),next=card.locator('.guide-next');
-  await card.getByRole('combobox',{name:'Jump to a guide section'}).selectOption({label:'All schemes (map)'});
+  await expect(next).toHaveText('Finish');
   await expect(card.locator('.orientation-title')).toHaveText('All schemes (map)');
   await held.arrived;await next.hover();
   const before=await next.boundingBox();await page.mouse.down();
@@ -17,8 +57,8 @@ test('a map arriving during a guide click cannot move Next away from the pointer
   expect(Math.abs(after.x-before.x)).toBeLessThan(1);
   expect(Math.abs(after.y-before.y)).toBeLessThan(1);
   await page.mouse.up();
-  await expect(card.locator('.orientation-title')).toHaveText('Continue with this scheme');
-  await expect(next).toHaveText('Finish');await next.click();await expect(card).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(page).toHaveURL(/#challenge\?view=map/);
  } finally {held.release();await held.remove();}
 });
 
@@ -186,7 +226,10 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
    await page.evaluate(()=>{const target=document.querySelector('#overview-stage-control').getBoundingClientRect(),header=document.querySelector('.site-header').getBoundingClientRect();window.scrollBy({top:target.bottom-header.bottom+12,behavior:'instant'});});
    await expect(page.locator('.orientation-tour .guide-lead')).toHaveAttribute('d','');
    await page.evaluate(top=>window.scrollTo({top,behavior:'instant'}),previousScroll);
-   const originalRoute=page.url();await card.getByRole('button',{name:'Hide guide',exact:true}).click();
+   const currentProfile=await slider.getAttribute('data-profile');
+   await card.getByRole('button',{name:'Hide guide',exact:true}).click();
+   const originalRoute=page.url();
+   expect(new URLSearchParams(new URL(originalRoute).hash.split('?')[1]).get('profile')).toBe(currentProfile);
    await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y','auto');
    await page.locator('#site-brand .brand-wordmark').click();await expect(page).toHaveURL(/#home$/);
    await card.getByRole('button',{name:'Continue guide',exact:true}).click();await expect(page).toHaveURL(originalRoute);
@@ -325,7 +368,43 @@ for(const [width,height] of [[1440,1000],[390,844],[320,780]])test('the introduc
  await page.goto(challengeRoute);await page.locator('#how-it-works').click();await expect(title).toHaveText('The challenge page');await expect(card.locator('.orientation-progress')).toHaveText('1 / 3');
  for(let step=0;step<3;step++)await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(challengeRoute);
  await page.goto(overview);const finished=page.url();
- await page.locator('#how-it-works').click();await expect(title).toHaveText('Establishing a shared secret');await expect(card.locator('.orientation-progress')).toHaveText('1 / 8');await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);
- for(let step=0;step<8;step++)await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(finished);
+ await page.locator('#how-it-works').click();await expect(title).toHaveText('Establishing a shared secret');await expect(card.locator('.orientation-progress')).toHaveText('1 / 7');await expect(page.locator('#overview-stage-slider')).toHaveValue(selected);
+ for(let step=0;step<7;step++)await next.click();await expect(card).toHaveCount(0);await expect(page).toHaveURL(finished);
  expect(writes).toHaveLength(writeCount);
+});
+
+test('tour actions keep the final level of a fast slider change',async({page})=>{
+ await page.goto('/#scheme/frodokem/anchor-research-v3');
+ await signIn(page,'alice',{navigate:false});
+ await expect(page.locator('#overview-stage-slider')).toBeVisible();
+ await page.locator('#how-it-works').click();
+ const guide=page.locator('.orientation-card');
+ await guide.locator('.guide-next').click();
+ await expect(guide.locator('.orientation-title')).toHaveText('Parameters and levels');
+ // Reproduce two changes within the history write throttle, then leave the
+ // step in the very same task. Waiting for the final URL masks the race.
+ for(const [action,level] of [['Next',5],['Hide guide',8]]){
+  const result=await page.evaluate(({action,level})=>{
+   const input=document.querySelector('#overview-stage-slider');
+   for(const value of [79,0,level]){
+    input.value=String(value);
+    for(const type of ['input','change'])input.dispatchEvent(new Event(type,{bubbles:true}));
+   }
+   const chosen=input.dataset.profile;
+   const selector=action==='Next'?'.guide-next':'[aria-label="Hide guide"]';
+   document.querySelector('.orientation-card '+selector).click();
+   return {chosen,saved:new URLSearchParams(location.hash.split('?')[1]).get('profile')};
+  },{action,level});
+  expect(result.saved).toBe(result.chosen);
+  if(action==='Next'){
+   await guide.locator('.guide-back').click();
+  }else{
+   await page.locator('#site-brand .brand-wordmark').click();
+   await expect(page).toHaveURL(/#home$/);
+   await guide.getByRole('button',{name:'Continue guide',exact:true}).click();
+  }
+  await expect(guide.locator('.orientation-title')).toHaveText('Parameters and levels');
+  await expect(page.locator('#overview-stage-slider')).toHaveValue(String(level));
+  await expect(page.locator('#overview-stage-slider')).toHaveAttribute('data-profile',result.chosen);
+ }
 });

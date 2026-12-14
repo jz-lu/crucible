@@ -1,0 +1,127 @@
+{
+  "format": "crucible-kem-spec-v1",
+  "name": "QFESTA",
+  "version": "qfesta-split-v1",
+  "summary": "A recipient keeps a point on an intermediate elliptic curve. Two paths through other curves let a sender hide a number that determines their shared key.",
+  "algorithms": {
+    "setup": "The integer scale t takes exactly these values in order.\n\n  10 11 12 13 14 15 16 17\n  18 20 22 24 26 28 30 32\n  36 40 44 48 52 56 60 64\n  72 80 88 96 104 112 120 128\n\nLet b be least with 3^b >= 2^t, a=t+2, e=3a, N=2^e, x=2^a, y=3^b, d=x-y, D=x^2+xy+y^2 and T=y^3. Then dD+T=N. Take the least positive f coprime to six giving a prime p=3fN-1. The field is F_p[i] with i^2=-1. Scalars are residues modulo N. Write F for ceil(bitlength(p)/8), S for ceil(e/8), and M for ceil((e-2)/8).\n\nThe public table setup/settings.json has SHA-256 f76dfe5abf5e2c2f1fe62bf589e47ae6888d02f5ab95e935e38dc2b686019000. Its legacy field a is e, b1 is b and b2 is 2b. Each row fixes a primitive cube root and an ordered basis P,Q of E0[N], E0 given by v^2=u^3+u. The three matrices act by columns on this basis for i, (i+j)/2, (1+ij)/2 where i maps (u,v) to (-u,iv) and j is p-power Frobenius. Evaluate the halves on true 2N-torsion over the quartic field. Check the full modular kernel lattice as in setup/check_setup.py. The row for t=128 preserves countableclouds' public setup from Crucible note 070dcc3d, revision 10. Every smaller row uses the first passing pair in the reproducible setup enumeration. The table is fixed before issuing instances. No basis is searched for or transmitted during an exchange.\n\nAll unsigned integers use big-endian bytes. A field element is real then imaginary, F bytes each, with both components less than p. Lower means the lexicographically smaller of the two field encodings of r and -r. Use the lower square root whenever a sign is free. The domain D0 is SHA-256 of the row in compact JSON with sorted keys, ASCII, no whitespace or final newline. For tag j and up to three byte strings, pad the argument list with empty strings to three. Concatenate the following for counter h=0,1,... to obtain a tape, each block being the first 512 bytes of SHAKE256 on\n\n  ASCII(\"Crucible/QFESTA-Split/v1\") || 00 || D0 || byte(j)\n  || len64(A) || A || len64(B) || B || len64(C) || C || uint64(h).\n\nHere 00 is one zero byte and lengths are byte counts. Bits(k) reads ceil(k/8) whole bytes and keeps the low k bits. Below(m) draws Bits(bitlength(m-1)) until the result is less than m, at most 256 times. Below(1) uses no bytes. All ordered lists of draws consume the same tape in the written order.\n\nA point slot draws Below(p) twice for the x-coordinate and Bits(1) for the sign. Reject a nonsquare right hand side or the larger sign of zero. Sign zero selects the lower y-coordinate. For a ternary point, multiply by fN and require a nonzero point of order three. For a basis member, multiply by 3f and require exact order N. The second member must have a different nonzero [N/2] image. Use at most 1024 slots per requested point.",
+    "keygen": "KeyGen takes 64 fresh uniform bytes as the input to tape 1. Draw the odd alpha=2*Bits(e-1)+1 and then 49 fallback bytes z. Compute the restriction of degree d. Normalize and orient it, giving Pm,Qm on Em. Walk b steps. Mask(U,V,k) means ([k]U,[1/k]V). Mask with alpha and encode as a public header and one record with pairing g^(d*y). The private key is a private header, alpha in S bytes, z, then the three field elements Am, x(Pm), y(Pm), then the full public key. Validate these fields, nonsingularity, odd alpha, the point and its order, and the public key before private use.\n\nFor r in {d,D}, set L=4r(N-r), H=floor(L/p). In each of at most 2^21 trials choose z uniformly on the integers of absolute value at most isqrt(H), then t' on those of absolute value at most isqrt(H-z^2). Use Below(2k+1)-k for bound k. Write v=L-p(z^2+t'^2).\n\nStart a Gaussian integer at 1. Remove the first 100 primes, 2 through 541, from v in increasing order. For exponent h multiply by the integer q^floor(h/2). If h is odd multiply also by one random orientation of a representation of q. Treat any remaining factor greater than one as one further representation. For 2 use (1,1). For any other factor q, require q=1 mod 4. Find the least c in [2,257] with Jacobi symbol -1. Compute s=c^((q-1)/4) mod q and require s^2=-1 mod q. Starting with (q,min(s,q-s)), apply Euclidean remainders until the second entry A has A^2<=q. Require B=isqrt(q-A^2) to give equality A^2+B^2=q. Orient by Bits(3), swapping on bit 0 then negating the first and second coordinates on bits 1 and 2. Use ordinary Gaussian multiplication. Stop a failed trial immediately. No probabilistic primality decisions occur.\n\nFor final (X,Y), require X^2+Y^2=v and X=t', Y=z modulo two. The first success gives gamma=((X-t')/2,(Y-z)/2,z,t') in the indicated basis of the order. Its norm is r(N-r). Use the public matrices to evaluate it. Take the polarized quotient of E0 times E0 by the two generators\n\n  ([(N-r)]P, gamma P), ([(N-r)]Q, gamma Q).\n\nEvaluate (P,0) and (Q,0). Select the output factor with Weil pairing g^r where g=e_N(P,Q). Keep both ordered images. This is the restriction of degree r. There is no resampling based on a curve, split or runtime.\n\nUse the product quotient procedure given under Decapsulate. Every maximal elliptic factor has rational N-torsion. Write a marked factor as (A,U,V) on the Montgomery curve v^2=u^3+A u^2+u. Normalize a monic Weierstrass model by completing the square, sending r=x([N/2]U) to zero and x([N/4]U) to one by u'=(u-r)/(x([N/4]U)-r). Use the induced y scale. Orient means negate both marks together if the first y-coordinate is upper.\n\nWalk(B,l) chooses a ternary point (r,s) from the tape. In Tate normal form v^2+a1*u*v+a3*v=u^3 set a1=(3r^2+2Ar+1)/s and a3=2s. Translate the x-coordinates of U,V,U+V by -r. Repeat l times. Use w=(-a3)^h times zeta3^Below(3), h=3^(-1) mod ((p^2-1)/3). Require w^3=-a3. For delta=a1*w-3w^2 replace each coordinate u by\n\n  u + a1*a3/u + a3^2/u^2 + delta.\n\nSimultaneously replace (a1,a3) by (a1-6w,9a3-a1*delta). Normalize the final curve as above. Lift the first point with lower sign and the second with the sign determined by the transported sum. Each walk starts afresh, including the walk starting at the recipient's public curve.",
+    "encapsulate": "Encaps draws an independent uniform integer m in [0,N/4), encoded in M bytes. Deterministic encryption uses tape 2(pk,m). First form the restriction of degree D and normalize it. Separately walk 2b steps from the decoded public key. Mask each result with beta=2m+1 and orient each pair. The ciphertext is its header followed by the two records, in that order, with pairings g^D and g^(d*T). The key is the first 49 bytes of tape 4(pk,ct,m).\n\nDecode and validate the public key before evaluating the sender’s walks. Use the norm, quotient, mask and walk rules in KeyGen and Decapsulate. The full native arithmetic specification has SHA-256 698ba41ec45585646ae58f562a8f2b59300a440a7893d2b426434bd0813b80d7.",
+    "decapsulate": "Decaps decodes the records. Denote the first by (L,X,Y). Undo alpha on the second, giving (R,W,Z). Take the product quotient with generators ([d]X,W), ([d]Y,Z). Evaluate (0,W),(0,Z) and take the factor with pairing g^(d*T*T). Identify this curve with Em. The image of (0,W) must be [k]Pm for odd k modulo N. Divide k by T modulo N and take the smaller of the two signs, giving beta. Decode (beta-1)/2, repeat the entire deterministic encryption and require identical ciphertext bytes. On equality return the same key as Encaps. For an invalid ciphertext or failed consistency test return the first 49 bytes of tape 5(pk,ct,z).\n\nThe byte interface rejects a malformed public or private input and rejects ciphertext envelopes over the universal limit of 502 bytes. Other wrong ciphertext lengths use the fallback. Algorithmic draw exhaustion during key generation or encapsulation aborts the exchange. A corresponding decapsulation failure counts against agreement even when a fallback is returned. Allocation, entropy, arithmetic and worker failures are logged separately. Never replace an unsuccessful exchange with a new challenge and report it as the same observation.\n\nAt exponent l the generators have order 2^l. Take their multiples by 2^(l-1). If each projection has rank one, quotient the two elliptic factors separately by these degree-two kernels. If the subgroup is the graph of an isomorphism h from right to left, map (P,Q) to (P-h(Q),P+h(Q)). Otherwise glue along the graph on two-torsion. Carry both generators and both marked points through each map. An intermediate product is an ordinary state with a smaller exponent.\n\nUse the level-two coordinates of Dartois, Maino, Pope and Robert, ePrint 2023/1747, sections 3–4 and Appendix A. Index the coordinates by 0,1,2,3 with binary XOR. H is the Walsh transform, C(X)=H(X squared). A step with dual null L maps X to H(C(X)/L) componentwise. Its new origin is H(L). In an ordinary step with compatible eight-torsion U,V use x=C(U), y=C(V) and\n  L=(1, x1/x0, y2/y0, x1*y3/(x0*y1)). Verify L squared is proportional to C(origin). With two steps left take the first two nontrivial square roots of C(origin)/C(origin)0 and determine L3 from C(U4)2*L1/(C(U4)0*L2). For the final step take all three roots. Any remaining sign choices only change the chart. A balanced stack may supply the torsion images. If the origin has a zero coordinate, double on the source product and transport the result through the same prefix instead of dividing by that coordinate.\n\nFor gluing use the compatible product basis change in section 4.1 of that paper. For order four first lift to order eight, flipping the last pairing bit with a two-torsion translate if necessary. With h the unique zero of the squared dual origin, take L[h]=0, L[h xor 3]=1, L[h xor 1]=y[h xor 1]/y[h xor 3] and L[h xor 2]=x[h xor 2]/x[h xor 3]. Recover the missing image coordinate by translating by the first or second order-four lift. Pick an XOR shift that leaves a common nonzero coordinate to fix projective scale. If all three visible entries vanish the missing one alone represents the image.\n\nTest the ten even constants after every step. For (a,b,c,d') the tests are the six equations ad'=±bc, ac=±bd', ab=±cd' and the four zero entries of C. Use a signed permutation, optionally after H or H following a phase i on positions 1 and 3, to put the null in the chart ad'=bc. On that Segre matrix read any nonzero row and any nonzero column. A line with null (a,b) has coefficient -(r^2+s^2)/(rs), r=a^2+b^2 and s=a^2-b^2. A point (U,V) gives x=(aV+bU)/(aV-bU) with zero denominator denoting infinity. To recover signs on each factor choose one image not fixed by negation and also evaluate its sums with the other marks and generators. Exactly one relative sign works. If all are fixed there is no ambiguity. Continue until l=0, which must be a product."
+  },
+  "parameters": {
+    "tier_meaning": "Scale t controls the lengths of the binary and ternary chains. Level 1 uses t = 10. Level 32 uses t = 128. The scale gives a size, with recovery cost still open.",
+    "supported_tiers": {
+      "kind": "list",
+      "values": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        36,
+        40,
+        44,
+        48,
+        52,
+        56,
+        60,
+        64,
+        72,
+        80,
+        88,
+        96,
+        104,
+        112,
+        120,
+        128
+      ]
+    },
+    "mapping": "The levels, in order, take t = 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 44, 48, 52, 56, 60, 64, 72, 80, 88, 96, 104, 112, 120, 128. Each scale fixes one published row. There are no off-route settings. The field grows from 44 to 398 bits.",
+    "distribution": "Each instance draws an independent 64-byte KeyGen seed and an independent uniform message of e−2 bits. Each trial samples both signed quaternion coordinates with the nested intervals in KeyGen. The walk chooses a nonzero three-torsion point uniformly, then uses one independent ternary choice at each step. The two walks start independently. Encryption coins depend on the public key and message. Each bounded algorithm takes its first admissible sample. Splits, slow executions and completed exchanges never trigger a new draw.",
+    "reuse": "Only the public setup and pinned arithmetic are reused. Give every challenge a fresh key pair, message and ciphertext. No parallel release inherits earlier records."
+  },
+  "encoding": {
+    "public_key": "A header is the bytes 51 46 53 01 in hexadecimal, a one-byte type, one byte t, then e in two bytes. Type 1 is public, 2 ciphertext, 3 private. Require exact sizes and header equality. A record carries A and three S-byte scalars less than N. Its size is R=2F+3S.\n\nFor a given A require A^2 != 4. Sample a canonical basis I,J on tape 3(A) as in section 2. With U=aI+bJ and V=cI+d'J store a,b, then c if a is odd and d' otherwise. Let h be the unique exponent for which e_N(I,J)^h is the prescribed pairing. At least one of a,b must be odd. Solve a*d'-b*c=h for the omitted coordinate using that odd unit. Require exact order, independence and the prescribed pairing. Only A is needed to regenerate this basis. Compute the coordinate logarithms by successive low and high halves of the exponent in the power-of-two group. The format admits no equivalent oversized residues. Verify that [N/4] of the first mark has x-coordinate one on every decoded curve, including Em. Check that Pm and the first marks of both ciphertext records use the lower y-coordinate.\n\nUse a public header followed by one record of pairing g^(d*y). The total is 8+R bytes.",
+    "private_key": "A private header, S bytes for the odd scalar, 49 fallback bytes, 6F bytes for the coefficient and both coordinates of the private intermediate point, then the exact public key. Total 57+S+6F+8+R bytes.",
+    "ciphertext": "A ciphertext header and two records in order, with pairings g^D and g^(d*T). Total 8+2R bytes.",
+    "shared_secret": "Use the first 49 bytes of SHAKE256 tape 4(pk,ct,m), or tape 5(pk,ct,z) on a ciphertext consistency failure. Domain, framing, endianness and byte widths are fixed in Setup. Record and key comparisons use the entire byte string.",
+    "shared_secret_bytes": 49
+  },
+  "correctness": {
+    "kind": "statistical",
+    "failure_bound": "For one fresh honest exchange at each of the 32 settings, total algorithmic failure is below 2⁻¹²⁸ under the stated sampling and geometric premises.",
+    "failure_bound_exponent": 128,
+    "policy_id": "crucible-honest-agreement-128-v2",
+    "argument": "The sender’s degrees satisfy dD+T=N. After undoing the private mask, the product quotient has a projection back to the intermediate curve. On the second factor this projection has degree T. It carries the first marked point to ±[Tβ]Pm. Because β is odd and less than N/2, both signs decode to the same message. Re-encryption uses the same public key and exact bytes.",
+    "scope": "One honest KeyGen, one Encaps and matching Decaps, including all sampler caps, normalization, serialization, splits, deterministic re-encryption and implicit rejection. There is no conditioning away of algorithmic aborts. This concerns the mathematical experiment. Hardware failures, process limits, entropy service failures and deviations from the specified algorithms require separate operational checks.",
+    "evidence": "A fixed-count independent-domain calibration evaluated 131,072 trials for each norm and scale. The lowest acceptance count was 547. A separate Sage replay checked a full transcript at all 32 settings. The product oracle checked 222 synthetic cases against independent elliptic maps, including two chains of depth 390. These tests support review of the assumptions. They cannot measure a 2⁻¹²⁸ tail.",
+    "justification": {
+      "kind": "conjectural-claim",
+      "statement": "For one fresh honest exchange at each of the 32 settings, total algorithmic failure is below 2⁻¹²⁸ under the stated sampling and geometric premises.",
+      "conditions": "Use the exact public setups and arithmetic. Treat distinct domain-separated SHAKE256 blocks as independent random strings, with identical inputs replayed. For each of the 64 norms assume the ideal per-trial probability of an exact admissible representation is at least 2⁻¹⁴. Assume the product transitions implement the polarized quotient for every reachable marked pair, including compatible lifts, exceptional theta charts and return to a product. These geometric premises and sampler lower bounds still warrant independent review.",
+      "configuration_coverage": "All 32 enumerated t, including both norm calls, both walks and the third product quotient in decryption. The setup checks certify p>4N, p>4d², N²>4p, full-order marks, the six actions and the lattice screen for every row.",
+      "derivation": "The norm r(N−r) gives a polarized product map with restrictions of degrees r and N−r on the first factor. Their Weil orientations are distinct, because r is odd and N>2. The known pairing recovers the omitted coefficient uniquely. For the receiver’s quotient write μ for the d-map, ν for the D-map and ρ for the composite degree-T walk. With hats denoting duals, the row (μ∘ν̂, ρ̂) kills the kernel since dD+T=N. It has norm N. Its restriction on the second factor has degree T and the complement has degree N−T. Pairing distinguishes them. The intermediate curve has only ±1 automorphisms. At j=1728 one of the restrictions of degrees d and N−d would have Gaussian norm 3 mod 4, impossible below p/4. At j=0 conjugating an order-three automorphism through the d-map gives norm d²<p/4 and odd trace, impossible for a Gaussian integer. Every handled intermediate product continues on the original sample. For the two norms, exhaustion contributes at most 2 exp(−128). Each finite signed slot gives an admissible projected point with probability at least 1/4. Eight point requests cost at most 8(3/4)^1024. There are fewer than 2²⁵ uniform requests, each with cap error at most 2⁻²⁵⁶. Replays use identical bytes. The sum is below 2⁻¹²⁸. See the separate derivation for the quotient, sampler and implementation premises."
+    }
+  },
+  "security": {
+    "notion": "Recover the complete 49-byte key for one fresh passive challenge.",
+    "model": "One completed exchange with the exact fixed setup and public transcript. Classical, domain-separated random-oracle access to the specified hash blocks. Count preprocessing, all oracle queries and storage. No secret-key, timing or decapsulation access.",
+    "assumptions": "The underlying question is recovery of the sampled e−2 bit message from this exact pair of compressed records and public key, with the declared norm sampler and deterministic encryption. At the large endpoint we conjecture this requires substantial classical work. No strength is assumed for small settings. This hypothesis concerns the actual message distribution and is separate from correctness and the random-oracle model.",
+    "claim": "If an algorithm makes at most q queries and returns the target key with probability ε, a message-recovery algorithm in the same model succeeds with probability at least max(0, ε−q·2⁻³⁹²) for q≥1. Keep the tag-4 queries with this public key and ciphertext, counter zero and correct message width. On receipt of the guess choose the earliest such query whose 49-byte result matches. An unqueried target costs at most 2⁻³⁹² and an earlier match before the first true query costs at most (q−1)·2⁻³⁹². Honest generation never uses this tag to choose the transcript. This argument concerns completed public transcripts and gives no numerical work factor, quantum or chosen-ciphertext guarantee."
+  },
+  "tier_design": {
+    "parameter_progression": "Each group of eight sizes doubles the spacing after the first group. The binary exponent is 3(t+2).",
+    "cost_tradeoff": "The key and ciphertext carry one and two compressed records respectively. Smaller fields shorten the path and expose naturally smaller message spaces. Timing and recovery difficulty may vary irregularly.",
+    "fixed_correctness": "For one fresh honest exchange at each of the 32 settings, total algorithmic failure is below 2⁻¹²⁸ under the stated sampling and geometric premises.",
+    "intermediate_steps": "The progression starts at 10, increases by one through 18, by two through 32, by four through 64 and by eight through 128. No interpolated levels.",
+    "endpoint_status": "unestimated",
+    "endpoint_target": "The QFESTA-128 arithmetic parameters, with a 398-bit prime and 390 binary steps.",
+    "endpoint_evidence": "Nakagawa and Onuki, §5.1 and Table 2. The 247-byte raw public key and 494-byte raw ciphertext each acquire an eight-byte header. This version changes the setup, encoding and random tapes. It has no inherited security category.",
+    "parameter_selection": {
+      "objective": "Offer small, reproducible instances and a published arithmetic endpoint for one complete disposable exchange. Minimize field width for each fixed scale and measure CPU time and public traffic separately.",
+      "constraints": "Use exactly the QFESTA degree identity, the same norm law, rational torsion and quotient algorithms, pinned public bases, the same 49-byte KDF and the same honest-failure target throughout.",
+      "security_model": "The research goal is passive recovery in the stated model. No numerical security target determines the spacing.",
+      "search_domain": "For each listed t take the least admissible f with gcd(f,6)=1. Keep the paper’s endpoint t=128. Smaller scales 4–9 were checked separately. The low end includes an unsupported norm at 5 and a zero-support first sampler at 9.",
+      "comparison_evidence": "For fixed t the least f minimizes p=3fN−1 and therefore cannot increase the raw record width compared with any larger eligible f. The public prime, torsion, action and screen checks are repeatable. The 32 rows have field sizes from 44 to 398 bits.",
+      "tradeoffs_and_uncertainty": "The 34-bit message at the first setting is deliberately small. The spacing keeps the first steps close and the large-scale route manageable. The search establishes neither global time optimality nor a monotone recovery curve. Larger parameter sets from the paper are outside this profile."
+    }
+  },
+  "references": [
+    {
+      "title": "Nakagawa and Onuki, QFESTA, Algorithms 2–6 and Table 2",
+      "url": "https://opencryptology.org/2023/1468/versions/20260428T172000Z.pdf"
+    },
+    {
+      "title": "Dartois, Maino, Pope and Robert, dimension-two isogenies, §§3–4 and Appendix A",
+      "url": "https://opencryptology.org/2023/1747/versions/20260428T172000Z.pdf#page=29"
+    },
+    {
+      "title": "jzlu, original QFESTA proposal, revision 3",
+      "url": "https://crucible.fail/#notebook?note=cb419553-1da8-45ee-b469-0c416f90acdb&revision=3&sha256=84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474"
+    },
+    {
+      "title": "countableclouds, QFESTA implementation and fixed setup, revision 10",
+      "url": "https://crucible.fail/#notebook?note=070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=a13e049e25db0c410a044281b309c2e24f3e1750a9ac49183b474b7df06edc02"
+    },
+    {
+      "title": "QFESTA Sage reference, revision 18f56d1",
+      "url": "https://github.com/hiroshi-onuki/QFESTA-SageMath/tree/18f56d1d4eb4e05f6eddba66cdeadfd656a06981"
+    },
+    {
+      "title": "FIPS 202, SHAKE256",
+      "url": "https://csrc.nist.gov/pubs/fips/202/final"
+    }
+  ]
+}

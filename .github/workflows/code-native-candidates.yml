@@ -1,6 +1,15 @@
 name: Qualify exact code-family generators
 on:
   workflow_dispatch:
+    inputs:
+      qfesta:
+        description: Qualify the QFESTA Split worker
+        type: boolean
+        default: false
+      csidh:
+        description: Qualify the CSIDH worker
+        type: boolean
+        default: false
   push:
     branches: ['integration/code-runtime-*']
     paths:
@@ -11,6 +20,7 @@ permissions:
   contents: read
 jobs:
   native:
+    if: github.event_name != 'workflow_dispatch' || (!inputs.csidh && !inputs.qfesta)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -69,5 +79,75 @@ jobs:
             .code-candidate/build/**/*.log
             .code-candidate/openssl/artifact.json
           include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+  csidh:
+    if: github.event_name == 'workflow_dispatch' && inputs.csidh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: countableclouds/crucible-kems
+          ref: b3fc5208a527f40e0aac619d5ea7945ed159d7ca
+          path: csidh-candidate/producer
+          persist-credentials: false
+      - name: Check the published CSIDH sources and qualify all 64 levels
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          root=csidh-candidate
+          cmp scripts/csidh/csidh_adapter.c "$root/producer/implementations/csidh_adapter.c"
+          cmp scripts/csidh/ce_kem.h "$root/producer/evaluation/kemkit/ce_kem.h"
+          cmp scripts/csidh/specification.txt "$root/producer/schemes/csidh-kem/constructions/csidh-action-v1/specification.txt"
+          curl --fail --location --proto '=https' --tlsv1.2 --max-time 180 \
+            --output "$root/openssl.tar.gz" https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz
+          printf '%s  %s\n' cbcb61d4eebbad568b58205d8efac79dcd451c274abe0f4c2519353a2b3e4d76 "$root/producer/scripts/build_openssl.py" | sha256sum -c -
+          python3 -B "$root/producer/scripts/build_openssl.py" --archive "$root/openssl.tar.gz" --output "$root/openssl"
+          python3 -B -m deploy.check_csidh_vectors --producer "$root/producer" --dependency "$root/openssl/artifact.json"
+          python3 -B scripts/build_csidh_worker.py --dependency "$root/openssl/artifact.json" --output "$root/payload/csidh"
+          cp "$root/openssl/artifact.json" "$root/payload/dependency.json"
+      - name: Retain the checked CSIDH worker and build evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: csidh-worker-${{ github.sha }}-${{ github.run_attempt }}
+          path: csidh-candidate/payload/
+          if-no-files-found: error
+          retention-days: 30
+
+  qfesta:
+    if: github.event_name == 'workflow_dispatch' && inputs.qfesta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: countableclouds/crucible-kems
+          ref: 08d8a0084b7d243d202d5349b09939d9724bd4e0
+          path: qfesta-candidate/producer
+          persist-credentials: false
+      - name: Check the pinned QFESTA Split sources and qualify all 32 levels
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          root=qfesta-candidate
+          curl --fail --location --proto '=https' --tlsv1.2 --max-time 180 \
+            --output "$root/openssl.tar.gz" https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz
+          printf '%s  %s\n' cbcb61d4eebbad568b58205d8efac79dcd451c274abe0f4c2519353a2b3e4d76 "$root/producer/scripts/build_openssl.py" | sha256sum -c -
+          python3 -B "$root/producer/scripts/build_openssl.py" --archive "$root/openssl.tar.gz" --output "$root/openssl"
+          python3 -B -m deploy.check_qfesta_vectors --producer "$root/producer" --dependency "$root/openssl/artifact.json"
+          python3 -B scripts/build_qfesta_worker.py --dependency "$root/openssl/artifact.json" --output "$root/payload/qfesta"
+          cp "$root/openssl/artifact.json" "$root/payload/dependency.json"
+      - name: Retain the checked QFESTA Split worker and build evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: qfesta-worker-${{ github.sha }}-${{ github.run_attempt }}
+          path: qfesta-candidate/payload/
           if-no-files-found: error
           retention-days: 30
