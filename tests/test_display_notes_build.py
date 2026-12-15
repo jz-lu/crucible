@@ -157,3 +157,29 @@ def test_proposal_advice_covers_process_and_content_changes_with_a_distinct_kem_
     assert "Private participant sharing is retired" in note["body"]
     assert "standalone technical_review request is retired" in note["body"]
     assert "grant notebook bearer access" in note["body"]
+
+
+def test_readme_tracks_release_levels_participation_and_points():
+    from crucible import challenge_safety, config, scoring
+
+    text = (ROOT / "README.md").read_text()
+    table = text.split("## Challenge stages and the included KEMs", 1)[1].split("## Development", 1)[0]
+    actual = [line.split("|")[2:5] for line in table.splitlines() if line.startswith("| ") and "`" in line]
+    public = set(config.approved_beta_releases())
+    runtime = json.loads((ROOT / "deploy/release-runtime.json").read_text())
+    profiles = {(row["scheme_id"], row["version"]): row["profiles"] for row in runtime["releases"]}
+    expected = set()
+    for scheme, version in registry.CURRENT.items():
+        key = f"{scheme}@{version}"
+        status = ("Retired" if scheme in challenge_safety.RETIRED_SCHEMES else
+                  "Paused" if scheme in challenge_safety.PAUSED_SCHEMES else "Open")
+        if status == "Open":
+            assert key in public
+        expected.add((f"`{key}`", str(profiles[scheme, version]), status))
+    assert len(actual) == len(expected)
+    assert {tuple(cell.strip() for cell in row) for row in actual} == expected
+    assert f"{len(expected)} current releases with {sum(int(r[1]) for r in expected)} settings" in text
+    assert f"earns {scoring.FRONTIER_POINTS} points" in text
+    assert f"docs/scoring-{scoring.POLICY_ID.rsplit('-', 1)[1]}.txt" in text
+    assert "proposal submit --path" not in text
+    assert "proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 --json" in text
