@@ -1,11 +1,13 @@
 """End-to-end tier semantics and bounded first-party reference downloads."""
 import hashlib
 import json
+import platform
 import pytest
 from sqlalchemy import select
-from crucible import artifact_sources, generation, registry
+from crucible import artifact_sources, generation, implementation_builds, registry
 from crucible.app import create_app
 from crucible.config import Settings
+from crucible.db import AdapterVersion, Challenge
 from crucible.protocol_specs import builtin_spec
 from test_api import Actor
 from test_standard_challenges import issue, submit
@@ -30,8 +32,18 @@ def test_real_tiers_issue_verify_and_preserve_exact_evidence(beta, monkeypatch, 
     adapter = registry.adapter_for(scheme_id)
     profiles = adapter.manifests()
     assert profiles[0]["profile_kind"] == "research-tier"
+    additional_ntru = (scheme_id == "sntrup"
+                       and (platform.system(), platform.machine()) == ("Linux", "x86_64"))
+    if additional_ntru:
+        assert adapter.SCHEME_VERSION == "4"
+        assert len(profiles) == 18
+        for profile in profiles:
+            assert implementation_builds.additional_platform_admission(profile) == {
+                "system": "Linux", "machine": "x86_64"}
     captured, original = {}, adapter.generate
     def observed(profile_id):
+        if additional_ntru:
+            pytest.fail("An unreviewed platform reached the generator")
         result = original(profile_id)
         captured[profile_id] = result.target
         return result
@@ -40,6 +52,15 @@ def test_real_tiers_issue_verify_and_preserve_exact_evidence(beta, monkeypatch, 
     for index in (len(profiles)-1, 0, len(profiles)//2):
         profile = profiles[index]
         response = actor.post("/api/challenges", {"scheme_id": scheme_id, "instance_size": profile["instance_size"]})
+        if additional_ntru:
+            # The synthetic fixture lifts participation locks only. Linux v4
+            # has conformance evidence but no original pin or build review
+            # in this fresh database. Verify rejection before any generation.
+            assert response.status_code == 409, response.text
+            assert response.json()["detail"] == (
+                "This additional platform requires an existing original release baseline "
+                "and an active review of its exact build.")
+            continue
         assert response.status_code == 200, response.text
         challenge = response.json()["challenge"]
         package = actor.client.get(challenge["download_url"]).json()
@@ -56,6 +77,14 @@ def test_real_tiers_issue_verify_and_preserve_exact_evidence(beta, monkeypatch, 
             assert scheme["next_profile_id"] == profiles[0]["id"]
             assert scheme["recovered_profile_ids"] == [profile["id"]]
     person = actor.client.get("/api/people/research_tester").json()["person"]
+    if additional_ntru:
+        assert captured == {}
+        assert person["points"] == 0 and person["records"] == person["first_records"] == []
+        with app.state.db.transaction() as session:
+            assert session.get(AdapterVersion, ("sntrup", "4")) is None
+            for model in (implementation_builds.ImplementationBuild, generation.GenerationAttempt, Challenge):
+                assert session.scalar(select(model)) is None
+        return
     record, = person["records"]
     assert record["tier"] == len(profiles)
     assert record["scheme_version"] == adapter.SCHEME_VERSION
