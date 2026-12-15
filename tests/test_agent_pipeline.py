@@ -366,3 +366,26 @@ def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     assert "existing credentials do not expand" in points["scope"]
     assert "Recovery summaries are not account balances" in points["scope"]
     assert len(json.dumps(pipeline).encode()) < 65536
+
+
+def test_proposal_advice_and_agent_guides_use_the_current_contribution_workflow():
+    from crucible import agent_guidance, display_notes, resource_identity
+
+    content = display_notes.document(display_notes.proposal_guide())["content"]
+    sections = {s["id"]: s["body"] for s in content["sections"]}
+    source = "https://github.com/" + resource_identity.REPOSITORY
+    for text in (sections["implementation-code"], content["body"],
+                 (ROOT / agent_guidance.RESOURCES["benchmark-policy.txt"][0]).read_text(),
+                 (ROOT / "docs/repository-contribution-workflow.txt").read_text()):
+        assert source in text and "github.com/countableclouds/crucible-schemes" not in text
+    assert "Publish and submit proposal" in sections["review-and-revision"]
+    assert "Once the revision is published" in sections["review-and-revision"]
+    assert "submit the same revision" in sections["working-with-an-agent"]
+    assert "specification-only submission instead creates" not in json.dumps(content["sections"])
+    assert "proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256" in content["body"]
+    pipeline = json.loads((ROOT / "web/agent/pipeline.json").read_text())
+    rule = next(row["instruction"] for row in pipeline["rules"] if row["id"] == "review.two-levels")
+    assert "only after the exact submitted note revision is published" in rule
+    assert rule.index("notebook request-publication") < rule.index("proposal submit-note")
+    assert "Implementation in progress" in sections["becoming-a-challenge"]
+    assert "Awaiting implementation" not in sections["becoming-a-challenge"]

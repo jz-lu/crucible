@@ -1,5 +1,5 @@
 CRUCIBLE — RESEARCH, REPOSITORIES AND CONTRIBUTIONS
-Repository guidance updated 3 December 2026
+Repository guidance updated 15 December 2026
 
 Responsibility and access
 
@@ -9,9 +9,9 @@ countableclouds/crucible-kems is the public companion: construction packages,
 implementations, measurement tools and reproducible public conformance inputs.
 Anyone can inspect, clone, fork and propose changes; only authorized maintainers
 can merge or publish website measurements. Its SOURCE-PROVENANCE.json describes
-the fresh, selected source distribution. Private history and participant attacks
-were not copied into it. countableclouds/crucible-schemes remains the separate
-private archive, not the public contribution destination.
+the fresh, selected source distribution. For new contributions use
+https://github.com/countableclouds/crucible-kems. The older repository is a
+separate project. Check visibility before sharing any material.
 
 Crucible beta membership, GitHub repository access, configured reviewer status
 and deployment authority are different permissions. A website invitation does
@@ -20,10 +20,11 @@ authority. The ordinary challenge CLI obtains its exact public-input and source
 package through authenticated Crucible routes, without requiring a participant
 repository or GitHub write access.
 
-A code repository can be public while the hosted service remains invitation-only.
-Everything committed in that public repository is nevertheless public, including
-bundled notes, evidence and history. Public source access does not imply consent
-to publish beta research, attack submissions or the private archive.
+The hosted beta manages membership separately from repository access.
+A public signup window can be available alongside individual invitations.
+Treat content committed to a public repository as public, including bundled
+notes, evidence and history. Obtain explicit permission before sharing
+beta research or participant submissions.
 
 Numerical results
 
@@ -43,9 +44,8 @@ These records are stored by the service, not automatically committed to GitHub.
 The current beta policy keeps participant attack submissions on the website under
 its access controls. Public implementation access does not authorize publishing
 those attacks or their source bundles. No automatic attack export is being enabled.
-The public companion is not an attack-submission repository. Historical selected
-attacks remain in the private archive. Participants may maintain their own solver projects;
-the immutable submitted snapshot preserves the result if an external branch moves.
+Participants may maintain their own solver projects. The immutable submitted
+snapshot preserves the result if an external branch moves.
 
 The additional local source option prepares explicitly selected public GitHub files
 at one exact commit and retains them with the result. It does not require a PR or
@@ -68,13 +68,13 @@ Scheme proposals and implementation changes
    open a PR without write access. Link the proposal/note and the exact implementation commit or artifact.
    A PR can be prepared while scientific review proceeds; final scheme approval
    still requires the implementation fingerprint and current review checks.
-4. Reviewers request changes or approve the frozen proposal. Maintainers review
+4. Reviewers can request changes, decline or approve the frozen proposal. Maintainers review
    implementation conformance, bounded execution, correctness evidence, parameter
    choices and reference measurement evidence. Use the companion repository's
    docs/AUTHORING.md and docs/WORKFLOW.md for its package and measurement contract.
-5. After an independent approval, review acceptance starts implementation; a reviewer
-   can then mark the proposal Implemented. Its existing evidence links can
-   identify the PR, exact merged commit and release/verification receipt. Updating
+5. Acceptance starts implementation. An independent reviewer can select Mark
+   implemented when the work is complete. Record the reviewed source, checks
+   and release receipt in the PR. Older progress links remain visible. Updating
    the specification requires a new review; a moving branch is not a frozen pin.
 6. Merge and deploy through the maintained release process and register/admit the
    exact reviewed release. A publication pass, approved proposal, merged PR or

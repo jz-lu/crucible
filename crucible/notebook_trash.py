@@ -237,7 +237,7 @@ def register_routes(app, db, clock, account, throttle):
             if (target.revision, target.content_sha256) != (body.revision, body.content_sha256):
                 raise HTTPException(409, "This note changed. Read its latest revision before deleting it.")
             if has_shared_revision(session, note.id):
-                raise HTTPException(409, "This note still has a published revision. Retract it before deleting the private note.")
+                raise HTTPException(409, "This note has a published revision and cannot be deleted. Withdrawing it keeps published revisions readable.")
             now = clock()
             publications = list(session.scalars(select(notebook.NotebookPublication).join(
                 notebook.NotebookRevision, notebook.NotebookRevision.id == notebook.NotebookPublication.revision_id)
