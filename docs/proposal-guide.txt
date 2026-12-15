@@ -1,5 +1,5 @@
 CRUCIBLE — PROPOSAL GUIDELINES
-Guide revision: 2026-12-03
+Guide revision: 2026-12-15
 
 Two review levels
 
@@ -22,10 +22,17 @@ These are two levels, not a series of universal scientific approval gates.
 Optional source checks support the work. Trusted integration, curation and scoring
 enrollment implement a decision; they are not additional confidence certificates.
 A proposal enters human review only after its exact source revision is published
-and its author explicitly submits it as a proposal. Saving and publishing a note
-do not submit the proposal. Publication screening and scientific review remain
-separate decisions. No review establishes general security or
-turns an unrecovered challenge into evidence that a proposal is secure.
+and its author explicitly submits it as a proposal. In the browser, “Publish and
+submit proposal” records both requests. Scientific review must wait for
+publication. If you publish the note separately, choose “Submit proposal” on
+the published revision. The CLI uses those two steps separately.
+
+For a published proposal submitted by its author, readers can see the decision
+and comments submitted with the public feedback notice. Reviewer identities,
+publication screening, detailed checks and earlier private feedback stay
+restricted. After a request for changes, edit the source note, save a new
+revision and publish and submit that revision. Earlier decisions stay with
+the revisions they assessed. Approval does not establish general security.
 
 The practical path is note -> publication -> proposal submission -> review and revisions
 -> implementation and checks -> the reviewed catalogue or challenge release.
@@ -329,7 +336,7 @@ Requirements before approval
 Implementation handoff and optional code contributions
 
 The public schemes repository holds construction packages, implementations, tests
-and measurement tools: https://github.com/countableclouds/crucible-schemes.
+and measurement tools: https://github.com/countableclouds/crucible-kems.
 The public website repository holds the service, API, CLI and release integration:
 https://github.com/jz-lu/crucible. Agents can read or clone either repository
 without a GitHub login. Use docs/AUTHORING.md, docs/CONTRACT.md and

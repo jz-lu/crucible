@@ -4,19 +4,18 @@ Graphs and explanatory claims need supporting notes. Keep the human overview
 quiet: the supporting note is available inside existing detail disclosures and
 statement readers, not as a citation beside every plotted point or heading.
 
-Current scheme evidence
+Current scheme notes and archived measurements
 
-Each current release has a substantive, read-only curated note in the research
-notebook. It records the exact configuration space, encoded sizes, reference
-timing evidence, attack-cost models, security/correctness premises and open work.
-The binding pins the note's revision and canonical content SHA-256. Curation is
-editorial inclusion, not a fabricated author submission, reviewer approval,
-mathematical certification or implementation admission.
+The hosted site selects an authored note for each exact scheme and version in
+crucible/data/scheme_note_bindings.json. Verify its revision, content SHA-256,
+sections, statements and arguments in the release image. Historical revisions
+remain available. The website resource charts have their own measurement
+receipts and download links. See resource-publications.txt.
 
-The source snapshot covers the actual displayed data, not just filenames. The
-publication check detects drift in graph values, models, benchmark reports and
-assumption sheets. Evidence updates append note revisions and retain the older
-ones. No user account, proposal, submitted result or saved notebook is changed.
+The older display_note_bindings.json contains eight frozen research snapshots
+and the separately maintained proposal guide. It cannot establish the current
+scheme list or supply a new measurement. A historical reference report can
+link to its snapshot only when its hash and exact release match.
 
 Frozen challenge manifests retain their original references. Later literature
 references live in crucible/security_references.py and name exact configurations
@@ -41,7 +40,8 @@ bound, nor proof that every smaller configuration was separately recovered.
 
 Agent access and privacy
 
-Catalogue descriptors include evidence_note with its exact revision/hash and
+Where a matching historical snapshot exists, catalogue descriptors include
+evidence_note with its exact revision/hash and
 an api_url. GET /api/protocol/evidence-note resolves the selected release's
 curated note, optionally checking revision and sha256. It uses existing beta
 admission and challenges:read permission. It cannot read arbitrary private notes.
@@ -63,9 +63,13 @@ publication. No benchmark or contributed implementation runs during a read.
 
 Maintenance
 
-Use scripts/build_display_notes.py after editing source evidence. Inspect the
-resulting note revision and bindings, run its check mode and the provenance tests,
-then publish the source data, note collection and bindings together. Rebuild the
-map payloads without altering existing literature-note revisions or map bindings.
-Restart server workers after deploying changed immutable presentation metadata.
-Review scope and evidence must remain explicit even when a note has a stable hash.
+Run python scripts/build_display_notes.py --check to verify the archived
+snapshots, current note pins and proposal guide. Use --guide-only to append
+changes to the procedural guide. The default command has the same safe
+behavior. Neither command recomputes old evidence on the developer’s machine.
+Review and release the guide source, sections, exact snapshot and generated
+map payloads together. Preserve earlier revisions and their evidence.
+
+For new scheme work, use the ordinary note format and review each current
+binding in the corresponding scheme package. Check the result with
+tests/test_packaged_note_presentations.py in the native release image.

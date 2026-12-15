@@ -66,13 +66,15 @@ def test_profile_projection_preserves_absence_null_and_exact_large_integers():
     assert "stage_context" not in restored[1]
 
 
-def test_current_generated_sources_are_fresh_and_existing_map_bindings_survive():
+def test_every_archived_snapshot_is_exact_and_current_scheme_bindings_survive():
     workspace = json.loads((ROOT / "web/map/notes.json").read_text())
     catalogue = json.loads((ROOT / "web/map/catalogue.json").read_text())
     generated, copied_catalogue, bindings = builder.generate(workspace, catalogue, now=1)
     assert generated == workspace  # No timestamp-induced revisions on a repeat.
     assert copied_catalogue == catalogue
-    assert {row["scheme_id"] for row in bindings["releases"]} == set(registry.CURRENT) - {"mr39", "csidh-kem", "qfesta-kem"}
+    assert bindings == json.loads((ROOT / "crucible/data/display_note_bindings.json").read_text())
+    assert len(bindings["releases"]) == 8
+    assert builder.digest(bindings["releases"]) == builder.ARCHIVED_RELEASES_SHA256
     notes = {"curated:" + note["id"]: note for note in generated["notes"]}
     for binding in bindings["releases"]:
         revision = notes[binding["note"]["id"]]["revisions"][binding["note"]["revision"] - 1]
@@ -94,7 +96,29 @@ def test_check_mode_does_not_write(monkeypatch):
     def forbidden(*args, **kwargs):
         raise AssertionError("--check attempted a file mutation")
     monkeypatch.setattr(Path, "write_text", forbidden)
+    monkeypatch.setattr(builder, "source_snapshot", forbidden)
     builder.build(check=True)
+    builder.build(check=True, guide_only=True)
+
+
+def test_no_historical_note_or_local_build_can_stand_in_for_a_current_scheme():
+    workspace = json.loads((ROOT / "web/map/notes.json").read_text())
+    bindings = json.loads((ROOT / "crucible/data/display_note_bindings.json").read_text())
+    presentations = json.loads((ROOT / "crucible/data/scheme_note_bindings.json").read_text())
+    builder.check_release_pins(workspace, bindings, presentations)
+    current = next(item for item in presentations["releases"]
+                   if item["scheme_id"] == "rsa-kem" and item["version"] == registry.CURRENT["rsa-kem"])
+    # The previous RSA release remains available. It cannot fill a current gap.
+    without = deepcopy(presentations)
+    without["releases"].remove(current)
+    with pytest.raises(ValueError, match="Missing current scheme"):
+        builder.check_release_pins(workspace, bindings, without)
+    current["note"] = {k: bindings["releases"][0]["note"][k] for k in current["note"]}
+    with pytest.raises(ValueError, match="archived compilation"):
+        builder.check_release_pins(workspace, bindings, presentations)
+    bindings["releases"].pop()
+    with pytest.raises(ValueError, match="archived display"):
+        builder.check_release_pins(workspace, bindings, presentations)
 
 
 def test_guide_refresh_preserves_release_evidence_history_and_editorial_selection():

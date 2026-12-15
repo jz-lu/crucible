@@ -1,5 +1,10 @@
-PROPOSALS — IMPLEMENTED BEHAVIOR AND NEXT WORK
+HISTORICAL PROPOSAL WORKFLOW PLAN
 1 December 2026
+
+For the current procedure use proposal-guide.txt and agent-workflow.txt.
+The combined browser action records an explicit request. Scientific review
+waits for publication. The CLI publishes and submits in separate steps.
+The following text preserves the earlier design for context.
 
 Implemented entry design — user suggestion, 2 December
 -----------------------------------------------------

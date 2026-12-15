@@ -45,7 +45,7 @@ is at /api/agent/guidance/legacy-benchmark-policy.txt.
 Running measurements
 
 Use the public schemes repository at
-https://github.com/countableclouds/crucible-schemes. Reading or cloning it requires
+https://github.com/countableclouds/crucible-kems. Reading or cloning it requires
 no GitHub login. Follow README.md, docs/WORKFLOW.md, docs/REPRODUCING.md,
 docs/MEASUREMENT-PROFILES.md and docs/MEMORY.md at the intended source revision.
 The reproduction guide lists the public dependency sources and local build steps;

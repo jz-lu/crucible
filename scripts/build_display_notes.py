@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Append immutable, substantive notes supporting the current display evidence.
+"""Refresh proposal guidance and validate the pinned research and legacy notes.
 
-No network, benchmark, challenge generation, database or submitted code is run.
-Run from the checkout: python scripts/build_display_notes.py [--check] [--guide-only].
-The profile projection retains explicit parameter and graph records. Dense
-evidence is stored separately, so notebook revisions remain small and portable.
+Run python scripts/build_display_notes.py [--check]. The historical --guide-only
+spelling is also accepted. Never regenerate research from this machine's build
+or benchmark reports. New scheme notes use the ordinary authored note pipeline.
+No network, benchmark, database or participant code is run.
 """
 from __future__ import annotations
 
@@ -24,6 +24,9 @@ sys.path.insert(0, str(ROOT))
 from crucible import assumption_sheets, benchmark_reports, notebook, reference_policy, registry, security_references
 
 GENERATOR = "crucible-display-notes-v1"
+# The original release-to-compilation pins are archived as a set. Only the
+# separate procedural guide can change through this entry point.
+ARCHIVED_RELEASES_SHA256 = "4e83b39b6ae8fd269761bc13ef5560e3f8f05429d5ad3c67187b40ff65f5d026"
 FORMAT = "crucible-display-evidence-v1"
 CONTENT_FIELDS = notebook.CONTENT_FIELDS
 PROFILE_FIELDS = (
@@ -284,29 +287,60 @@ def binding(identifier, revision, snapshot):
     return result
 
 
-def bundled_releases(catalogue):
-    # The map already links these schemes to exact, published participant notes.
-    published = {row["id"] for row in catalogue["schemes"]
-                 if row.get("note_ref", {}).get("published_source")}
-    # These authored companions have exact scheme bindings.
-    # Keep its participant citations and history separate from generated snapshots.
-    companions = {("csidh-kem", "csidh-action-v1"), ("qfesta-kem", "qfesta-split-v1")}
-    return [(sid, version) for sid, version in registry.CURRENT.items()
-            if sid not in published and (sid, version) not in companions]
+def check_release_pins(workspace, bindings, presentations):
+    """Verify the two distinct sources without putting legacy charts on a current page."""
+    notes = {"curated:" + note["id"]: note for note in workspace["notes"]}
+
+    def resolve(pin):
+        revisions = notes.get(pin["id"], {}).get("revisions", [])
+        n = pin["revision"]
+        if (type(n) is not int or not 1 <= n <= len(revisions) or revisions[n - 1]["revision"] != n
+                or content_hash(revisions[n - 1]) != pin["content_sha256"]):
+            raise ValueError("Invalid pinned research revision for " + pin["id"])
+        return revisions[n - 1]
+
+    if (bindings["format"] != "crucible-display-note-bindings-v1"
+            or digest(bindings["releases"]) != ARCHIVED_RELEASES_SHA256):
+        raise ValueError("The archived display evidence bindings changed")
+    directory = ROOT / "crucible/data/display_evidence"
+    for item in bindings["releases"]:
+        revision = resolve(item["note"])
+        path = directory / item["snapshot_file"]
+        raw = path.read_bytes()
+        snapshot = json.loads(raw)
+        metadata = revision["extensions"]["display_evidence"]
+        if (canonical(snapshot) != raw or digest(snapshot) != metadata["evidence_sha256"]
+                or binding(item["note"]["id"].removeprefix("curated:"), revision, snapshot) != item):
+            raise ValueError("Historical display snapshot differs from its note")
+
+    # Retained versions remain valid citations, but only the current scheme
+    # *and version* fulfil a live binding. No native measurement is needed.
+    from crucible.note_sections import BindingManifest
+    BindingManifest.model_validate(presentations)
+    if presentations["format"] != "crucible-note-presentation-bindings-v1":
+        raise ValueError("Expected hosted scheme notes")
+    registered = set()
+    for item in presentations["releases"]:
+        key = item["scheme_id"], item["version"]
+        if key in registered:
+            raise ValueError("Duplicate scheme presentation")
+        registered.add(key)
+        revision = resolve(item["note"])
+        if "display_evidence" in revision.get("extensions", {}):
+            raise ValueError("An archived compilation cannot replace a scheme note")
+        if (registry.CURRENT.get(key[0]) == key[1] and
+                key[0] not in revision.get("extensions", {}).get("research_note", {}).get("scheme_ids", [])):
+            raise ValueError("Current scheme note belongs to another scheme")
+    if not set(registry.CURRENT.items()) <= registered:
+        raise ValueError("Missing current scheme note")
 
 
 def generate(workspace, catalogue, *, now=None):
-    """Return new copies, preserving every existing record and revision."""
-    workspace, catalogue = deepcopy(workspace), deepcopy(catalogue)
-    bindings = {"format": "crucible-display-note-bindings-v1", "releases": []}
-    for sid, version in bundled_releases(catalogue):
-        snapshot = source_snapshot(registry.ADAPTERS[sid, version])
-        identifier = "display-evidence-" + sid + "-" + re.sub(r"[^a-z0-9-]", "-", version.lower())
-        content = note_content(snapshot, references_for(snapshot, catalogue))
-        revision = append_revision(workspace, identifier, content, now=now)
-        bindings["releases"].append(binding(identifier, revision, snapshot))
-    workspace, bindings = generate_guide(workspace, bindings, now=now)
-    return workspace, catalogue, bindings
+    bindings = json.loads((ROOT / "crucible/data/display_note_bindings.json").read_text())
+    presentations = json.loads((ROOT / "crucible/data/scheme_note_bindings.json").read_text())
+    check_release_pins(workspace, bindings, presentations)
+    updated, bindings = generate_guide(workspace, bindings, now=now)
+    return updated, deepcopy(catalogue), bindings
 
 
 def generate_guide(workspace, bindings, *, now=None):
@@ -326,11 +360,8 @@ def build(*, check=False, guide_only=False):
     spec.loader.exec_module(builder)
     workspace = json.loads((map_root / "notes.json").read_text())
     catalogue = json.loads((map_root / "catalogue.json").read_text())
-    if guide_only:
-        existing = json.loads((ROOT / "crucible/data/display_note_bindings.json").read_text())
-        updated, bindings = generate_guide(workspace, existing)
-    else:
-        updated, catalogue, bindings = generate(workspace, catalogue)
+    # Both entry points keep the release evidence immutable.
+    updated, catalogue, bindings = generate(workspace, catalogue)
     projection = builder.project(catalogue, updated)
     hashes = {n["id"]: {str(r["revision"]): content_hash(r) for r in n["revisions"]} for n in updated["notes"]}
     pretty = lambda value: json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
@@ -343,13 +374,12 @@ def build(*, check=False, guide_only=False):
     }
     if len(outputs[map_root / "notes.json"].encode()) > notebook.MAX_CURATED_BYTES:
         raise ValueError("Curated history exceeds the release-owned reader budget.")
-    snapshots = ([] if guide_only else [source_snapshot(registry.ADAPTERS[sid, version]) for sid, version in bundled_releases(catalogue)]) + [guide_snapshot()]
-    for snapshot in snapshots:
-        path = ROOT / "crucible/data/display_evidence" / (digest(snapshot) + ".json")
-        text = canonical(snapshot).decode("utf-8")
-        if path.exists() and path.read_text() != text:
-            raise ValueError("Immutable evidence artifact collision: " + str(path))
-        outputs[path] = text
+    snapshot = guide_snapshot()
+    path = ROOT / "crucible/data/display_evidence" / (digest(snapshot) + ".json")
+    text = canonical(snapshot).decode("utf-8")
+    if path.exists() and path.read_text() != text:
+        raise ValueError("Immutable evidence artifact collision: " + str(path))
+    outputs[path] = text
     for note in updated["notes"]:
         for revision in note["revisions"]:
             metadata = revision.get("extensions", {}).get("display_evidence", {})
@@ -366,7 +396,7 @@ def build(*, check=False, guide_only=False):
             if str(path.relative_to(ROOT)) in changed:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text)
-    print(f"{'Checked' if check else 'Built'} {len(bindings['releases'])} release notes and proposal advice; {len(updated['notes'])} total notes; {len(outputs[map_root / 'notes.json'].encode())} workspace bytes.")
+    print(f"{'Checked' if check else 'Built'} {len(bindings['releases'])} frozen release notes and proposal advice; {len(updated['notes'])} total notes; {len(outputs[map_root / 'notes.json'].encode())} workspace bytes.")
     return outputs
 
 

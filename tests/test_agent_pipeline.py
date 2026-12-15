@@ -366,3 +366,46 @@ def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     assert "existing credentials do not expand" in points["scope"]
     assert "Recovery summaries are not account balances" in points["scope"]
     assert len(json.dumps(pipeline).encode()) < 65536
+
+
+def test_proposal_advice_and_agent_guides_use_the_current_contribution_workflow():
+    from crucible import agent_guidance, display_notes, resource_identity
+
+    content = display_notes.document(display_notes.proposal_guide())["content"]
+    sections = {s["id"]: s["body"] for s in content["sections"]}
+    source = "https://github.com/" + resource_identity.REPOSITORY
+    for text in (sections["implementation-code"], content["body"],
+                 (ROOT / agent_guidance.RESOURCES["benchmark-policy.txt"][0]).read_text(),
+                 (ROOT / "docs/repository-contribution-workflow.txt").read_text()):
+        assert source in text and "github.com/countableclouds/crucible-schemes" not in text
+    assert "Publish and submit proposal" in sections["review-and-revision"]
+    assert "Once the revision is published" in sections["review-and-revision"]
+    assert "submit the same revision" in sections["working-with-an-agent"]
+    assert "specification-only submission instead creates" not in json.dumps(content["sections"])
+    assert "proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256" in content["body"]
+
+
+def test_readme_tracks_release_levels_participation_and_points():
+    from crucible import challenge_safety, config, scoring
+
+    text = (ROOT / "README.md").read_text()
+    table = text.split("## Challenge stages and the included KEMs", 1)[1].split("## Development", 1)[0]
+    actual = [line.split("|")[2:5] for line in table.splitlines() if line.startswith("| ") and "`" in line]
+    public = set(config.approved_beta_releases())
+    runtime = json.loads((ROOT / "deploy/release-runtime.json").read_text())
+    profiles = {(row["scheme_id"], row["version"]): row["profiles"] for row in runtime["releases"]}
+    expected = set()
+    for scheme, version in registry.CURRENT.items():
+        key = f"{scheme}@{version}"
+        status = ("Retired" if scheme in challenge_safety.RETIRED_SCHEMES else
+                  "Paused" if scheme in challenge_safety.PAUSED_SCHEMES else "Open")
+        if status == "Open":
+            assert key in public
+        expected.add((f"`{key}`", str(profiles[scheme, version]), status))
+    assert len(actual) == len(expected)
+    assert {tuple(cell.strip() for cell in row) for row in actual} == expected
+    assert f"{len(expected)} current releases with {sum(int(r[1]) for r in expected)} settings" in text
+    assert f"earns {scoring.FRONTIER_POINTS} points" in text
+    assert f"docs/scoring-{scoring.POLICY_ID.rsplit('-', 1)[1]}.txt" in text
+    assert "proposal submit --path" not in text
+    assert "proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 --json" in text

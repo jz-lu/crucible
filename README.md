@@ -2,120 +2,45 @@
 
 Find new cryptography. Test its limits.
 
-Local statements/arguments preview: follow [the collaborator setup](docs/claims-local-setup.txt)
-on `feature/assumptions-note-integration`. It creates independent synthetic data;
-the workflow remains a local development trial and is not enabled on the beta.
+[Crucible](https://crucible.fail) is a research beta for comparing key
+encapsulation mechanisms (KEMs), publishing notes and proposing new schemes.
+This repository contains the website, API, reviewer tools and CLI. The public
+[Crucible KEM repository](https://github.com/countableclouds/crucible-kems)
+contains the implementations, conformance inputs and measurement tools.
 
-Agent entry point: `GET /api/agent/pipeline`, or `python3 scripts/crucible_cli.py guide`.
-The [model-facing contract](web/agent/pipeline.json) defines the mission, task-specific
-reading plan, evidence rules and supported workflows. CLI workspaces include a
-copy; notebook handoffs link to it. In private beta, guidance requires membership
-or an existing scoped connection and does not grant notebook or review authority.
+Start an agent with `GET /api/agent/pipeline` or `python3 scripts/crucible_cli.py guide`.
+The [agent guide](web/agent/pipeline.json) lists the reading plan, supported
+actions and permissions for each task. Use the author's approved connection to
+retrieve private feedback. See [the CLI workflow](docs/agent-workflow.txt).
 
-A private research beta for shared-secret recovery challenges. The app has
-accounts, durable records, a server-owned hourly deadline, and exact answer
-verification. The numerical challenge interface is joined by an account-backed
-Notes workspace with private revisions and reviewed sharing. The older research
-records and API remain available for future work. Source is shared for collaboration.
-The app also includes versioned KEM specifications, private proposal intake,
-immutable revisions, and manual review before trusted integration. New approvals
-and admissions require a structured tier-design plan covering parameter growth,
-costs, fixed correctness, endpoint evidence and useful intermediate steps. They
-also require an explicit parameter-selection objective, candidate domain, attack
-model and alternatives, with a separate manual assessment. See
-[the admission requirements](docs/protocol-admission.txt).
-The beta home page uses the same membership gate as Schemes and Notes. Signed-out
-visitors see “Find new cryptography. Test its limits.” above Private beta, with Create an account and Sign in
-actions; account creation requires an invitation. After admission, the private
-home page includes live recovery and open-bounty highlights, a getting-started
-guide and a shortcut to My activity. Deep links retain their intended destination.
+## Using the beta
 
-The invitation-only beta is hosted at https://crucible.fail. Local development
-and hosted beta data are separate. It is not open for public registration. See
-[the release workflow](docs/releasing-beta.txt) for tested updates and rollback.
+Signed-out visitors can preview the catalogue and other public lists. Opening
+a full scheme, note or bounty requires membership. During a public signup window,
+choose **Join Crucible**. Otherwise use a valid invitation. Verify the email
+address first, then finish registration with GitHub or a username and password.
+Local development and hosted beta data are separate. Use the
+[release workflow](docs/releasing-beta.txt) for updates and rollback.
 
-The expanded local catalogue has eight family pages. Research stages for
-elliptic-curve DH, plain LWE/Frodo, module lattices, NTRU Prime, HQC and Classic
-McEliece are explicitly separated from exact published reference releases.
-There are 379 current profiles: DH, RSA, elliptic-curve DH and Classic McEliece
-have 50 each; module lattices have 6; Frodo has 80; NTRU Prime has 27; HQC has 66.
-Versioned releases improve parameter selection or remove representation overhead.
-The available configurations and the default human progression are separate.
-Default progressions use 50 stages for DH, RSA, elliptic-curve DH and McEliece,
-6 for module lattices, 80 for Frodo, 25 for NTRU Prime and 66 for HQC.
-The two NTRU intermediate configurations remain accessible; no protocol parameters
-were changed to obtain rounded display counts.
-Stage numbers do not imply equal security across families.
-The module progression ends at ML-KEM-512; smaller rings are research settings
-with unestimated security. New approvals require a claimed honest-failure bound
-of at most 2^-128 (or perfect agreement) and a scoped security claim, with their
-assumptions and reasoning. Explicit, independently motivated conjectural premises
-are eligible for stress testing; approval does not prove them. See [the correctness policy](docs/correctness-policy-v1.txt) and
-[the module design](docs/module-v4-design.txt).
-HQC's new conditional-correctness path ends at the August 2025 published
-construction; it does not inherit a current 128-bit security assessment. See
-[the current-release review](docs/scheme-reviews/current-releases-20261017.txt)
-for the exact constructions, endpoint meanings and remaining scientific limits.
-See [the current stage progressions](docs/stage-progressions.txt), then
-[the expansion decision record](docs/tier-expansion-decisions.txt) and its
-scheme-specific implementation evidence.
+**Schemes** lists open challenges first. Each row has a family icon. Locked
+schemes still have pages, parameter descriptions and measurements. The
+[release table](#challenge-stages-and-the-included-kems) distinguishes a pause
+from retirement. Only a separate release decision can enable a challenge.
 
-DH release 7 and RSA release 4 provide stages 1–50. Their frozen classical
-reference targets rise evenly from 8 bits at Stage 1 to 128 at Stage 50:
-`8 + 120(t - 1)/49`. Actual parameter-derived references are plotted, including
-rounding. DH also includes interval search for its new, explicit short-exponent
-distribution. This restricted model is not a best-known attack estimate or a
-security guarantee. Existing releases, records, accounts and sign-ins remain
-unchanged; old recoveries do not automatically qualify for the new ladder.
+Read **Assumptions** for the claim and its scope. The resource charts show
+encoded sizes and implementation timings. Open the measurement link below
+the chart for context. The [measurement guide](docs/resource-measurements.txt)
+explains how to download the exact evidence. A security estimate or
+a recovery record concerns a different question. A larger level number by
+itself says nothing about security across families.
 
-The Schemes catalogue orders schemes by participant count, not security.
-Each scheme opens four graphs. Public-key and ciphertext sizes are fixed; the
-lower cards switch among computation costs and classical/quantum estimates.
-Retained local benchmark reports cover the 379 current configurations, but a
-graph publishes a report only when its exact implementation binding validates
-against the serving runtime. A different runtime can therefore show no timings
-even when historical measurements exist; those measurements must not be relabeled
-as measurements of the hosted build. See [the engineering follow-up](docs/engineering-handoff-status.txt).
-Three RSA profiles in the retained reports
-show hollow points for medians conditional on successful key generation, with
-generation aborts disclosed and no line through those points. Quantum estimates remain empty
-where unsupported; timings identify their implementation, hardware and scope.
-The second tab is a participant Leaderboard; usernames link to
-profiles with score breakdowns and original recovery receipts. **Personal
-records** shows one highest recovered stage per scheme; **First to reach** shows
-one highest first-place result per scheme. These can be different results.
-Current releases take priority over archives, and incompatible release stages
-are never compared. Full receipt history and the legacy First 10 API remain. See
-[the provisional scoring policy](docs/scoring.txt) for the accepted formula and
-reviewed scheme-admission awards. Policy v10 retains v9's eight current research
-families with fixed per-configuration weights and adds provisional +1/+2 author
-points from agent note ratings. Recovery credit remains up to 500 points for personal
-progress and 2,000 for one best first record per scheme. Weights are incentive
-choices, not equal-security measurements; changing navigation cannot reprice
-them. Old HQC receipts remain archived and do not transfer to its new release. Exact-profile schemes keep independent
-first places; only DH, RSA and the EC ladder inherit lower-tier places. Repeats
-and intermediate steps add no cumulative points. These are participation points,
-not equivalent security levels. Policy v2's original two-family enrollment and
-the former First 10 profile display are superseded. Each stage features
-one **Broken by** record with links to the participant and original evidence;
-unsolved stages offer a direct path to the challenge. Shared-secret length remains
-a protocol fact.
-
-An issued challenge makes **Work with an agent** the main action. It opens a
-compact panel with **Copy prompt**. **Manual tools** holds the optional
-JSON download/copy and recovered-key submission controls. The downloadable
-Python client connects through explicit browser approval, gets the exact challenge,
-creates a local attack workspace, and submits a result with selected source files
-and a compute report. No participant repository or per-result pull request is
-required. See [the agent workflow](docs/agent-workflow.txt). Code is stored as
-evidence and never executed by the server; reported compute is not independently
-verified. The browser profile lets participants revoke connected agents.
-
-Leaderboard has a **How points work** button beside its title. It explains
-Record breakthroughs, Admitted schemes, Research bounties, Research notes,
-and the separate bounty allowance. See the
-[points verification and reward-presentation plan](docs/points-testing-and-ui-plan.txt)
-for completed scoring rehearsals and proposed clearer award displays.
+**Leaderboard** explains the [current scoring policy](docs/scoring-v16.txt).
+A new global recovery record for an enrolled release earns 100 points.
+Skipping levels in one record earns that award once. A participant can earn
+another award by advancing the record again. Ties and personal progress below
+the record earn zero. Reviewers receive zero points even when their result
+advances the record. Scheme admission, bounties and note ratings have separate
+rules. A proposal approval alone awards no points.
 
 ## Notes
 
@@ -131,15 +56,16 @@ The **Scheme map** button on the **Schemes** page opens `/#challenge?view=map`;
 **← Schemes** returns to the catalogue. Existing notebook map links redirect
 there. Notes has no secondary tabs.
 
-Titles expand into tags and a claim; **Read full note** opens the conditions and full argument.
-Saved notes now belong to your account and persist in the server database. Each
-edit appends an immutable revision. New notes and revisions are private; request
-sharing review to let a configured reviewer consider the exact revision. Approval
-lets other signed-in participants read that revision, subject to beta membership
-when the beta gate is enabled. Earlier and later private drafts stay private.
-Sharing approval does not certify the mathematics, admit a scheme or award points.
-The existing development-only self-review option is labelled and does not grant
-sharing authority in production.
+New notes and edits are private drafts. Each save creates a revision.
+Publishing shares that exact revision with eligible readers after screening.
+A later edit needs its own publication request. The author can also request
+proposal review. Scientific review, publication and challenge activation are
+separate decisions.
+
+Bounty proposals cite published notes. A solver may submit their own private
+solution note. Reviewers assess the submitted version and acceptance publishes
+that version. Other participants, including the bounty author, cannot see
+unaccepted solutions just because they can read the bounty.
 
 Configured moderators can withdraw an approved exact revision with a recorded
 reason. Other readers see a neutral withdrawal notice; the author and reviewers
@@ -153,11 +79,12 @@ signed-in account. The browser copy stays untouched. Original history and import
 metadata are preserved as provenance; imported labels cannot grant review status.
 The old example notes are illustrative, not assessments of live KEMs.
 
-The CLI is the primary agent path for notes. Connect once with
+Use the CLI for notes. Connect once with
 `login --notebook --no-browser`, have the participant approve the displayed link,
 then use `notebook list/show/export/import/create/revise/request-publication`.
-`notebook delete` moves unsubmitted private drafts to Trash; `notebook restore`
-recovers the exact deletion. Submitted evidence cannot be deleted.
+Deleting a private note with `notebook delete --permanent` erases its content.
+Retract any currently shared revision first. The restore command only covers
+earlier recoverable removals. Keep your own copy of work you may need later.
 Separate opt-in scopes cover owned private reads, writes and publication requests;
 existing credentials keep their permissions. Agents need no browser automation.
 See [the CLI workflow](docs/agent-workflow.txt) for exact commands and retry files.
@@ -187,8 +114,8 @@ environment, installs pinned dependencies, applies database migrations, and
 starts the server on loopback. Stop it with Ctrl+C. No Node build is needed.
 
 In default open local mode, create an account with a public handle and a password
-of 12–128 characters. Optional private beta mode requires explicit membership or
-an invitation with mailbox verification. See [private beta setup](docs/private-beta-setup.txt)
+of 12–128 characters. Beta mode requires membership for the full workspace.
+New members verify their mailbox during open registration or by invitation. See [private beta setup](docs/private-beta-setup.txt)
 for operator controls and local mail testing. GitHub sign-in and verified-mailbox
 password recovery are implemented; their provider/mail settings must be configured
 for the deployment. Participants can create an account with a Crucible username
@@ -206,13 +133,9 @@ The launcher makes local files private to the current OS user.
 
 ## Try a complete challenge
 
-1. Choose a KEM from the catalogue to open its overview and graph grid.
-   View challenges opens its leaderboard at the next not-yet-recovered stage.
-   Click a nearby stage, drag the slider, or use Jump to for any supported
-   integer. Jump to starts empty; the rail and slider show the selected stage.
-   Leaving the field blank does nothing. A dot marks the next unsolved target; the return button takes you
-   there and hides while it is selected. Green marks recorded stages; lower-tier
-   inheritance is used only where that release explicitly declares it.
+1. Choose an open row in **Schemes** and select a level. Check the scheme,
+   release and level before continuing.
+
 2. Open Challenge and explicitly request the selected stage’s instance. Browsing
    other stages does not generate instances; each needs its own request.
    Reloading reuses an existing instance; a new hourly round requires a fresh request. The timer
@@ -226,18 +149,8 @@ The launcher makes local files private to the current OS user.
    on an explicit command. The server's receipt deadline remains authoritative.
 5. For a manual workflow, expand **Manual tools** in Challenge. Download or copy
    the JSON contract there, or open **Upload a result or enter a key** to upload a result
-   file or fill the form. The small examples also have public-input solvers:
+   file or fill the form.
 
-   ```sh
-   python3 scripts/solve_teaching_frontier.py /path/to/dh-challenge.json
-   python3 scripts/solve_rsa_frontier.py /path/to/rsa-challenge.json
-   ```
-
-   Use only the script matching the downloaded scheme. The DH solver bounds the
-   actual subgroup order to 36 bits; the RSA solver bounds the actual modulus
-   to 36 bits. These are physical parameter limits, not challenge-tier limits.
-   Larger inputs are available for participants' own methods. The examples print
-   a candidate key and do not submit it.
    Submit the full shared secret in the length declared by that challenge,
    method/pseudocode, and compute declaration. You can
    enter these manually or import a `crucible-recovery-v1` JSON result file of at
@@ -246,48 +159,20 @@ The launcher makes local files private to the current OS user.
    instance automatically. Import fills editable fields for review; it never
    submits an answer.
    A well-formed answer is final. Immutable methods can be reused in later rounds.
-6. A matching answer qualifies for its exact stage. DH, RSA and elliptic-curve DH
-   additionally inherit lower-tier standings within the explicitly registered
-   release; other current families do not infer lower-tier recovery. Each board keeps
-   the first ten distinct accounts by their earliest qualifying receipt. Inherited
-   credit is labelled "via stage N"; click it to read the actual recovery's method
-   and compute details. The server verifies the key and receipt deadline; method
-   and compute remain contributor-reported.
+6. Check the receipt for the exact release, level and submission time.
+   A record identifies a successful result at that level. Other levels
+   may have different or unmeasured difficulty.
 
-The catalogue's Recovered by column identifies the earliest successful account
-at the displayed largest recovered stage. Clicking the name opens the participant
-profile; individual receipt links show the method, pseudocode, reported compute,
-stage and original release.
-The catalogue orders schemes by participant count descending, alphabetically on
-ties. This is activity ordering, not a security ranking. Its Participants
-count is the number of distinct accounts with at least one recorded recovery
-attempt, correct or incorrect. It excludes challenge requests/downloads, draft
-imports and rejected requests. Accounts are counted once across profiles and
-rounds, using only the exact release and explicitly compatible source profiles
-from other releases. This is participation, not a count of verified independent
-people or successful attacks. Recorded recovery stages do not determine order;
-each scheme retains its own recovery leaderboards. Largest recovery shows Stage N.
-Its question-mark button explains the stage reference and its limits; it is no
-longer beside the challenge selector or below the Schemes title. The
-Participants explanation is available in its header tooltip, without an extra
-paragraph below the table.
-Within a profile, Time to submit measures instance issue to answer receipt,
-including delays; the participant's attack-time estimate is reported separately.
-Scheme specifics gives a compact construction/parameter summary. Protocol retains
-the full contract. Public inputs remain in the download; the page omits the raw
-input disclosure and opening pitch. The footer contains only the blue flame-and-key logo
-and Crucible name.
+The participant count includes distinct accounts with recorded attempts.
+Requesting an instance or beginning a draft alone does not count.
 
-My submissions labels entries with the scheme name and stage in parentheses,
-as “Stage N”, followed by the recorded method and receipt time; it omits the internal
-round number. Each entry opens its own submission details, including unsuccessful
-attempts. Correct results are publicly readable at `GET /api/submissions/{id}`;
-incorrect results are visible only to their owner. The endpoint excludes submitted
-keys and private verification data, and preserves the original frozen tier/version
-even when a compatible release or smaller stage inherits leaderboard credit.
+Time to submit measures elapsed time from instance issue to answer receipt,
+including any delays. Participants report their compute time separately.
 
-The About us navigation link opens an empty page template. Add project copy inside
-`#about-workspace` in `web/index.html`; its collaborator comment marks the space.
+**My submissions** retains the receipt and method for each recorded attempt.
+A participant can see their own unsuccessful submissions. The site withholds
+the submitted key and private verification data from other readers.
+
 Protocol math uses local KaTeX assets in `web/vendor/katex`, with their licenses.
 
 Rounds are global UTC hours. **They end on the hour, even when you join late.**
@@ -312,12 +197,9 @@ score, or inference that an expired challenge is a failed investigation.
 
 Catalogues are curated in code. Arbitrary uploaded code is never executed.
 
-Scoring is implemented under the explicitly provisional policy above. Recovery
-points are derived from verified receipts; scheme contribution points require
-separate independent admission. Proposal approval alone never awards points.
-Frozen configuration credits have different meanings across families, with equal
-500-point personal and 2,000-point first-record ceilings retained in policy v10. The
-formula rewards participation, not equivalent security or scientific merit.
+[Policy v16](docs/scoring-v16.txt) defines the recovery credit for each
+release. Proposal review and implementation alone do not award admission
+points. See [scheme admission](docs/scheme-admission-points-v2.txt).
 
 ## Propose and review a KEM
 
@@ -332,64 +214,55 @@ Download the annotated template or schema, or use an existing protocol's exact
 specification as an example. A reference implementation is optional for initial
 intake. Format validation checks the document's structure and label consistency;
 it does not verify correctness, security, executable conformance, or novelty.
-The author submits the checked document for publication and human scheme review
-together. Drafts stay private; participants can read submitted notes after their
-publication check passes. Scientific review remains a separate decision.
+Attach the specification to an authored note. In the browser, **Publish
+and submit proposal** requests publication and scheme review together.
+Reviewers can assess the proposal once publication succeeds. For a published
+note, choose **Submit proposal**. Ordinary publication alone only shares
+the note.
 
-Choose **Work with an agent** on the proposal page for a copyable handoff, or use
-the CLI directly:
+### Using the CLI
+
+Read the [proposal guide](docs/proposal-guide.txt). Start with `proposal init`
+and check the specification with `proposal validate`. Save the note with
+the validated specification in `extensions.kem_specification`. Review the
+publication notice and obtain consent before publishing. The following
+commands illustrate the two steps for an existing saved note.
 
 ```sh
-python3 scripts/crucible_cli.py proposal init --path my-proposal
-# Fill in my-proposal/specification.json with your agent.
-python3 scripts/crucible_cli.py proposal validate --path my-proposal --json
 python3 scripts/crucible_cli.py login --notebook --no-browser
 python3 scripts/crucible_cli.py notebook publication-policy --json
-# After explicit consent to that notice:
-python3 scripts/crucible_cli.py proposal submit --path my-proposal --screening-policy-id POLICY_ID --json
+# After consent, omit the policy flag if screening is disabled.
+python3 scripts/crucible_cli.py notebook publish NOTE_UUID --revision N --sha256 NOTE_SHA256 --screening-policy-id POLICY_ID --json
+# Wait for this exact revision to be published.
+python3 scripts/crucible_cli.py proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 --json
 python3 scripts/crucible_cli.py proposal show PROPOSAL_ID --json
-python3 scripts/crucible_cli.py proposal revise PROPOSAL_ID --path my-revision
 ```
 
-Public-mode drafting and format checks need no account; the private beta requires
-an admitted account for its server resources. Submission needs a browser-approved
-connection with proposal and notebook publication permissions (`login --notebook`). Agent proposal access is
-owner-only, even for reviewer accounts. The note editor has **Attach specification** and template/schema downloads.
-The [agent workflow](docs/agent-workflow.txt) explains feedback, revisions, private
-workspaces and safe retries. Neither path executes supplied code or admits a scheme.
+Use the note UUID, revision and hash from the same save. Keep the retry file
+after a lost response. The older specification-only submission path is for
+recovering existing retries. After a request for changes, edit the source
+note, save the revision, publish it and submit the new pin. Check the
+[agent workflow](docs/agent-workflow.txt) for permissions, feedback and retry rules.
 
-For an already-authored note with an attached specification, use
-`proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 --screening-policy-id POLICY_ID`.
-It submits the saved explanation intact through the browser's publication-and-review
-route. Keep its retry file after an interrupted response. See the
-[repository contribution workflow](docs/repository-contribution-workflow.txt)
-for the distinction between a research proposal, an implementation PR and a
-numerical submission.
+### Review and implementation
 
-- `GET /api/protocol/spec-schema` — JSON Schema.
-- `GET /api/protocol/spec-template` — annotated, intentionally incomplete template.
-- `GET /api/protocol/spec?scheme_id=...&version=...` — exact registered specification.
-- `GET /api/protocol/source?scheme_id=...&version=...` — the separately pinned source.
-- `POST /api/protocol/proposals/validate` — anonymous, same-origin format validation
-  of `{specification}`; returns canonical content, its hash, and the validation scope.
-- `POST /api/protocol/proposals` — authenticated intake with `{specification,
-  idempotency_key}`; `GET /api/me/protocol-proposals` lists the author's records.
-- `GET /api/protocol/proposals/{id}` — authorized detail and revision/review history.
-- `POST /api/protocol/proposals/{id}/revisions` — author revision, requiring the
-  current revision/hash and a retry identifier; earlier content remains intact.
-- `GET /api/protocol/review-queue` and
-  `POST /api/protocol/proposals/{id}/reviews` — configured reviewers only.
+New reviewer comments on an author's proposal can be shared anonymously
+with readers under the public feedback notice. Screening, detailed checks
+and previously private feedback stay restricted. See the
+[contribution workflow](docs/repository-contribution-workflow.txt) for the
+implementation handoff.
 
 Each immutable revision has a canonical SHA-256. Review decisions bind to its
 exact revision, content hash, and implementation artifact hash. Independent
 reviewers record checks for specification completeness, correctness,
 implementation conformance, input/resource safety, reproduction, stage design and
-parameter selection, with notes and concrete evidence. Approval requires all
-checks, a pinned implementation and a correctness claim meeting the 2^-128 goal
-(or perfect agreement). Statistical claims declare an exponent of at least 128;
-unknown or weaker claims remain drafts. These are
-manual assessments, not automated proofs. Authors normally cannot review their
-own proposals. A configured reviewer can test their own proposal locally by
+parameter selection, with notes and concrete evidence.
+The usual [honest agreement target](docs/correctness-policy-v1.txt) is perfect
+agreement or failure probability at most 2^-128 for each admitted setting.
+State the premises and the argument, including any conjectural steps.
+A different target requires a documented exception for that exact scope.
+
+Authors normally cannot review their own proposals. A configured reviewer can test their own proposal locally by
 starting development with `CRUCIBLE_ALLOW_SELF_REVIEW=true`; this defaults off
 and is rejected in production. Such decisions are visibly marked **Development
 self-review** and cannot satisfy independent admission or earn contribution
@@ -428,57 +301,36 @@ See [specification format](docs/protocol-specification.txt) and
 
 ## Challenge stages and the included KEMs
 
-The selector is an integer **challenge stage**, distinct from parameter bits and
-estimated security. Every stage names an exact registered setting on a versioned default route.
-Other configurations remain available by stable profile ID. Existing `instance_size`
-and `--tier` selectors retain their original configuration meaning; use `--stage`
-for the displayed progression, or `--profile-id` for any exact configuration. A roughly
-128-bit upper reference is an initial aim where supported; natural stage counts,
-unestimated small profiles and explicitly provisional endpoints remain valid.
+The catalogue contains 11 current releases with 490 settings. The table
+shows the packaged policy. An operator can temporarily restrict availability
+further. Use the current catalogue for the live state.
 
-| Catalogue family | Current release | Stages | Selection or representation change |
-| --- | --- | --- | --- |
-| Finite-field DH | `teaching-dh-kem` / `7` | 1–50 | Certified fields; explicit shorter exponent intervals include interval-search cost |
-| RSA | `rsa-kem` / `4` | 1–50 | Same balanced certified factors; three-byte exponent encoding removes padding |
-| Elliptic-curve DH | `dhkem-x25519` / `curve-compressed-v2` | 1–50 | Same certified curves and full scalars; compressed point encoding |
-| Module lattice | `ml-kem` / `compressed-research-v4` | 1–6 | Fixed ML-KEM-512 settings; degree 8..256, explicit correctness model; standard endpoint |
-| Frodo | `frodokem` / `anchor-research-v3` | 1–80 | Every dimension 8..640 by 8; preserves the published 640 anchor |
-| Streamlined NTRU Prime | `sntrup` / `3` | 1–25 (27 configurations) | Bounded byte-cost selection from 103 certified candidates using a hybrid-inclusive reference |
-| HQC | `hqc` / `modeled-research-v3` | 1–66 | Conditional correctness; restricted codec search through historical HQC-1 reference; current security unestimated |
-| Classic McEliece | `classic-mceliece` / `length-research-v1` | 1–50 | Existing shortened-code path retained; equal-security parameter efficiency unresolved |
+| Scheme | Release | Levels | Challenges |
+| --- | --- | ---: | --- |
+| MinRank | `mr39@mr39-ladder-v1` | 10 | Open |
+| CSIDH-KEM | `csidh-kem@csidh-action-v1` | 64 | Open |
+| QFESTA Split | `qfesta-kem@qfesta-split-v1` | 32 | Open |
+| Frodo | `frodokem@anchor-research-v3` | 80 | Paused |
+| HQC | `hqc@staged-v51-research-v4` | 67 | Paused |
+| Classic McEliece | `classic-mceliece@rate-research-v2` | 63 | Paused |
+| Finite-field DH | `teaching-dh-kem@7` | 50 | Retired |
+| RSA | `rsa-kem@5` | 50 | Retired |
+| Elliptic-curve DH | `dhkem-x25519@curve-compressed-v2` | 50 | Retired |
+| Module lattice | `ml-kem@compressed-research-v4` | 6 | Retired |
+| Streamlined NTRU Prime | `sntrup@4` | 18 | Retired |
 
-These 379 profiles are not a claim that all eight ladders are optimal. A bounded
-search needs a stated objective, preserved construction and correctness,
-candidate domain, attack coverage and evidence. Smaller wire objects can cost
-more decoding work. Unknown estimates cannot be treated as low security or used
-to prove dominance. A new proposal must explain these choices explicitly.
-See [the parameter review](docs/parameter-frontier-review.txt),
-[classical changes](docs/classical-parameter-frontier.txt),
-[lattice changes](docs/lattice-parameter-frontier.txt),
-[NTRU selection](docs/ntru-parameter-frontier.txt),
-[HQC's revised model and endpoint](docs/hqc-model-v3.txt), and
-[McEliece's current review](docs/mceliece-parameter-review-20261017.txt).
+A pause stops issuance and preserves previous records and points. Retirement
+also excludes the family from recovery credit. See the
+[participation policy](crucible/challenge_safety.py) and
+[beta release selection](docs/beta-release-policy.txt).
+Research versions have their own parameters and claims. Treat published
+implementations as separate references.
 
-The current implementations are local research constructions, not deployment
-libraries or inherited security guarantees from their named families. Published
-reference releases remain separate. Frodo keeps one common honest-failure bound
-of 2^-133 in its declared model. Module-v4 uses deterministic, conditional and
-modeled bounds within its common 2^-128 claim. HQC-v3 claims 2^-128 under its
-explicit independent-noise surrogate and conjectural conservative transfer to
-actual correlated errors; the remaining current ladders claim
-perfect mathematical honest agreement under their stated premises. Resource aborts and implementation faults are
-separate. Passing samples do not prove these correctness claims or confidentiality.
-
-Each overview has four graphs with Challenge stage on the horizontal axis.
-Public-key/ciphertext bytes come from canonical binary encodings, excluding
-JSON/hex wrappers and separately registered shared parameters. RSA now counts
-one modulus-width integer plus the three-byte exponent. Computation metrics use
-explicitly selected reference-implementation reports; unmeasured configurations
-remain gaps. The graph's Method and results disclosure identifies the machine,
-implementation, sample counts and provisional local-pilot status. These timings
-are not full TLS handshake latency or security estimates. Classical references display only supported values;
-unsupported/quantum estimates remain empty. The red marker shows the largest
-actual recovery, not a proof that every smaller profile or instance is solved.
+The [measurement guide](docs/resource-measurements.txt) explains how to
+read the graphs. Match the scheme, release, configuration, implementation,
+measurement profile and campaign before comparing reports. The sizes refer
+to the binary encodings. Operation times exclude the network and application
+overhead. A missing value is an evidence gap.
 
 Each scheme overview also links to a quiet **Assumptions** page. Its expandable
 statements distinguish hardness questions, model premises, derived correctness,
@@ -490,19 +342,10 @@ as the scheme catalogue. See [the sheet contract](docs/assumptions-sheets.txt).
 
 Exact challenge downloads retain version, profile ID, parameter values, encoding,
 source/artifact hashes, correctness scope and any frozen initial estimate.
-Automation selects a default stage with `crucible_cli.py init teaching-dh-kem --stage 21`,
-or any exact configuration with `--profile-id`. Direct API callers resolve the
-versioned default_progression mapping from `/api/schemes` and send its exact
-`profile_id`. Legacy `instance_size` and `--tier` retain their original configuration
-selectors, which can differ from the new stage numbers; send one selection form. Shared-secret length is a protocol fact, independent of
-the displayed stage. The server verifies the complete secret before the hourly
-deadline; elapsed time is not a compute budget.
-
-Previous releases keep their identifiers, artifacts and original receipts.
-Current policy does not transfer old results to the six replacements or silently
-reinterpret their stages. Earlier explicit DH compatibility remains an archive
-rule. Accounts, sessions and server secrets are preserved; database files,
-credentials and backups never belong in Git.
+Use the versioned progression from `/api/schemes` to map each displayed level
+to its exact profile. The CLI accepts `--stage` or `--profile-id` for a
+supported release. Old receipts retain their original meaning and identifiers.
+Database files, credentials and backups never belong in Git.
 
 ## Development and verification
 
@@ -550,7 +393,8 @@ trust, monitoring, backups, and independent admission/security review remain.
 - [Private beta and public hosting direction](docs/hosting-plan.txt)
 - [Current and remaining decisions](docs/implementation-v1.txt)
 - [Correctness policy](docs/correctness-policy-v1.txt)
-- [Reference timing method and publication](docs/reference-timings.txt)
+- [Website resource comparisons](docs/resource-publications.txt)
+- [Legacy timing method](docs/reference-timings.txt)
 - [Current correctness evidence and review gaps](docs/correctness-audit-reference.txt)
 - [Design principles and decisions](docs/design-record.txt)
 - [Running work list](docs/work-list.txt)

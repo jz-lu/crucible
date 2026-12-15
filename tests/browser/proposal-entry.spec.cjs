@@ -34,6 +34,10 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
   await expect(guide).toBeVisible();await expect(page).toHaveURL(/#notebook\?note=curated%3Aproposal-advice&from=propose$/);
   await expect(guide.locator('.nb-full-title')).toContainText('Proposal advice');
   await expect(guide).toContainText('Two review levels');
+  await expect(guide).toContainText('Publish and submit proposal');
+  await expect(guide).toContainText('Once the revision is published');
+  await expect(guide.getByRole('link',{name:'Crucible KEM repository'})).toHaveAttribute('href','https://github.com/countableclouds/crucible-kems');
+  await expect(guide).not.toContainText('human scheme review can begin while that check is pending');
   await expect(guide).toContainText('Purpose: propose a concrete change');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   expect(writes).toEqual([]);
@@ -44,7 +48,7 @@ for(const width of [1440,390]) test('the proposal introduction offers its guide 
   await expect(editor).toHaveAttribute('aria-label','New proposal note');await expect(page).toHaveURL(/#propose$/);
   await editor.getByRole('button',{name:'Cancel',exact:true}).click();await expect(editor).toBeHidden();
   await page.locator('#proposal-write-note').click();await expect(editor).toBeVisible();
-  const title='Saved proposal from its page '+width;
+  const title='Saved proposal from its page '+width+' '+testInfo.project.name+' '+testInfo.retry;
   await editor.locator('[name="title"]').fill(title);await editor.locator('[name="body"]').fill('Private browser test draft with no cryptographic claim.');
   await editor.getByRole('button',{name:'Save proposal draft',exact:true}).click();await expect(editor).toBeHidden();
   await expect(page).toHaveURL(/#propose$/);await expect(page.locator('#proposal-list')).toContainText(title);
