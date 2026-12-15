@@ -1421,9 +1421,13 @@
       const requests = requestRecords(revision);
       if (requests.some(record => proposalKinds.has(record.kind)) || proposal) {
         const proposals = (proposal ? requestRecords(proposal) : requests).filter(record => proposalKinds.has(record.kind));
-        const active = proposals.filter(record => !record.retracted);
-        const stages = [...new Set((active.length ? active : proposals).map(requestState))];
-        const badge = el('span', 'nb-visibility nb-request-label', 'Proposal' + (!note.author_withdrawal && stages.length ? ' — ' + stages.join(' · ') : ''));
+        // A nomination about someone else's work is not the author's proposal.
+        const own = proposals.filter(authoredProposal);
+        const shown = own.length ? own : proposals;
+        const active = shown.filter(record => !record.retracted);
+        const stages = [...new Set((active.length ? active : shown).map(requestState))];
+        const label = own.length ? 'Proposal' : 'Nomination';
+        const badge = el('span', 'nb-visibility nb-request-label', label + (!note.author_withdrawal && stages.length ? ' — ' + stages.join(' · ') : ''));
         if (proposal && proposal.revision !== revision.revision) badge.setAttribute('title', 'Proposal attached to revision ' + proposal.revision);
         group.append(badge);
       } else if (['proposal','scheme-proposal'].includes(noteType(revision.content))) group.append(el('span', 'nb-visibility nb-proposal-draft', 'Proposal'));
@@ -1601,12 +1605,14 @@
       if (stateLabels.children.length) labels.append(stateLabels);
       const authoredTags = Array.isArray(shown.content.tags) ? shown.content.tags : [];
       const tags = [...authorshipTags,'literature'].filter(value => authoredTags.includes(value));
+      const pair = el('span', 'nb-authored-tags');
       for (const value of tags) {
         const kind = authorshipTags.includes(value) ? ' nb-authorship nb-' + value : ' nb-literature';
         const label = el('span', 'nb-tag' + kind, tagLabel(value));
         if (authorshipTags.includes(value)) label.setAttribute('title', 'Self-reported by the author; not verified.');
-        labels.append(label);
+        pair.append(label);
       }
+      if (pair.children.length) labels.append(pair);
       return labels;
     }
     function readerLabels(note, revision) {
@@ -2194,12 +2200,24 @@
       }
       // Only a request on the revision being read can open a decision form.
       const exactRequests = requestRecords(revision).filter(row => proposalKinds.has(row.kind));
-      const reviewable = ordinaryReader && note.can_review && !ownsNote(note) && !note.author_withdrawal && revision.publication_status === 'approved'
+      // Publication approval can leave the reviewer on this same revision.
+      // Offer the exact proposal immediately, only once the note is published.
+      const canOpenReview = note.can_review && !ownsNote(note) && !note.author_withdrawal &&
+        revision.publication_status === 'approved';
+      const eligible = canOpenReview
         ? exactRequests.filter(row => row.status === 'submitted' && row.can_read_review !== false &&
-            !row.retracted && !row.superseded && row.review_available !== false &&
+            !row.retracted && !row.superseded && !row.needs_independent_reviewer && row.review_available !== false &&
             (row.kind !== 'scheme_admission' || revision.scheme_review?.is_current !== false)) : [];
+      const submissions = eligible.filter(authoredProposal);
+      const nominations = eligible.filter(row => row.is_third_party);
+      const reviewable = [...submissions, ...nominations];
+      const needsAnotherReviewer = canOpenReview && exactRequests.some(row => row.needs_independent_reviewer && !row.retracted && !row.superseded);
       const reviewLink = row => {
-        const link = el('a', 'nb-button nb-primary', reviewable.length > 1 ? 'Review ' + requestName(row.kind).toLowerCase() : 'Review proposal');
+        const label = row.is_third_party ? 'Review nomination'
+          : submissions.length > 1 ? 'Review ' + requestName(row.kind).toLowerCase() : 'Review proposal';
+        const index = row.is_third_party && nominations.length > 1 ? ' ' + (nominations.indexOf(row) + 1) : '';
+        const style = row.is_third_party && submissions.length ? 'nb-button' : 'nb-button nb-primary';
+        const link = el('a', style, label + index);
         link.href = requestRoute(note, revision, row, true);
         return link;
       };
@@ -2210,10 +2228,11 @@
         if (returning?.get(row.kind === 'scheme_admission' ? 'proposal' : 'research_request') === row.id) continue;
         noteActions.append(reviewLink(row));
       }
+      if (needsAnotherReviewer) noteActions.append(el('span', 'nb-hint', 'Another reviewer needed'));
       if (!reviewOnly && ownsNote(note) && note.can_edit) {
-        const earlier = proposalRevision(note);
+        const earlier = proposalRevision(note, true);
         const resubmitting = earlier && earlier.revision < revision.revision &&
-          requestRecords(earlier).some(row => row.kind === noteProposalKind(r) && !row.retracted && row.status === 'changes_requested');
+          requestRecords(earlier).some(row => authoredProposal(row) && row.kind === noteProposalKind(r) && !row.retracted && row.status === 'changes_requested');
         const submitLabel = resubmitting ? 'Submit revised note' : 'Submit proposal';
         const newest = Math.max(latestRevision(note).revision, note.history?.revisions?.[0]?.revision || 0);
         noteActions.append(button(revision.revision < newest ? 'Edit latest revision' : 'Edit', () => editNote(note), 'nb-button'));
@@ -2224,7 +2243,7 @@
         }
         if (ordinaryReader && !showReaderTools && canRequestSchemeReview(note, revision)) noteActions.append(button(submitLabel, () => schemeSubmissionDialog(note, revision), 'nb-button'));
         if (ordinaryReader && !showReaderTools && noteType(r) === 'proposal' && revision.publication_status === 'approved' && revision.revision === latestRevision(note).revision &&
-            !requestRecords(revision).some(record => record.kind === noteProposalKind(r) && !record.retracted && !retiredRequest(record))) {
+            !requestRecords(revision).some(record => authoredProposal(record) && record.kind === noteProposalKind(r) && !record.retracted && !retiredRequest(record))) {
           noteActions.append(button(submitLabel, () => researchRequestDialog(note, revision, noteProposalKind(r)), 'nb-button'));
         }
       }
@@ -2248,7 +2267,7 @@
         }
       } else { headingRow.append(heading, noteActions); full.append(headingRow, noteStatus); }
       const reviewHistory = (note.revisions || []).filter(item => item.revision <= revision.revision && item.publication).sort((a,b) => b.revision - a.revision);
-      const proposal = proposalRevision(note);
+      const proposal = proposalRevision(note, ownsNote(note));
       const canReadReviews = note.can_read_reviews === true || ownsNote(note) || note.can_review || note.can_moderate;
       const proposalNote = noteType(r) !== 'research-note' || Boolean(proposal);
       const publishedReviews = revision.publication_status === 'approved' && !note.author_withdrawal
@@ -2266,6 +2285,7 @@
         reviewPanel.id = 'nb-reviews-view'; reviewPanel.setAttribute('aria-label', 'Reviews'); reviewPanel.hidden = true;
         reviewPanel.append(el('h2', '', 'Proposal reviews'));
         for (const row of reviewable) reviewPanel.append(reviewLink(row));
+        if (needsAnotherReviewer) reviewPanel.append(el('p', 'nb-hint', 'Another reviewer must decide this request because you submitted it or wrote a supporting note.'));
         for (const row of publishedReviews) {
           const entry = el('article', 'nb-review-entry-history');
           const decision = ({approved:'Approved for integration',recommend:'Accepted',changes_requested:'Changes requested',decline:'Declined',declined:'Declined'})[row.status];
@@ -2300,10 +2320,10 @@
         }
       }
       if (ordinaryReader && ownsNote(note)) {
-        const submitted = requestRecords(revision).some(row => proposalKinds.has(row.kind)) ? revision : proposalRevision(note);
+        const submitted = requestRecords(revision).some(authoredProposal) ? revision : proposalRevision(note, true);
         if (submitted) {
           const links = el('div','nb-proposal-links'), present=pageGuard();
-          for (const record of requestRecords(submitted).filter(row => proposalKinds.has(row.kind) && row.can_read_review !== false)) {
+          for (const record of requestRecords(submitted).filter(row => authoredProposal(row) && row.can_read_review !== false)) {
             const row=el('div','nb-proposal-link-row'), link=el('a','nb-proposal-link',
               (submitted.revision === revision.revision ? 'Proposal — ' : 'Earlier proposal — ') + requestState(record));
             link.href=requestRoute(note,submitted,record,false);
@@ -2399,7 +2419,7 @@
           if (reviewsButton) {
             reviewsButton.setAttribute('aria-controls', reviewPanel.id);
             const needsAttention = ownsNote(note) && !note.author_withdrawal && !note.edit_lock && (['changes_requested','declined'].includes(reviewHistory[0]?.publication_status) || requestRecords(proposal || revision).some(record =>
-              proposalKinds.has(record.kind) && !record.retracted && !record.superseded && record.status === 'changes_requested'));
+              authoredProposal(record) && !record.retracted && !record.superseded && record.status === 'changes_requested'));
             if (needsAttention) {
               reviewsButton.title = 'Review feedback needs attention';
               const hint = el('span', '', 'Review feedback needs attention.'); hint.hidden = true; hint.id = 'nb-review-attention-hint';
@@ -2681,10 +2701,14 @@
       ? window.CrucibleImplementation.label(window.CrucibleImplementation.status(record))
       : record.withdrawn_source ? 'Source withdrawn by moderator' : record.retracted ? 'Retracted' : record.assessment ? outcomeNames[record.assessment.outcome] : retiredRequest(record) ? 'Retired request type' : 'Awaiting assessment';
     const requestRecords = revision => Array.isArray(revision.requests) ? revision.requests.filter(record => record && typeof record.id === 'string' && Object.hasOwn(requestNames, record.kind)) : [];
-    function proposalRevision(note) {
+    const defaultProposalQuestion = 'Please assess the proposal and supporting evidence in this exact note revision.';
+    const authoredProposal = record => proposalKinds.has(record.kind) && !record.is_third_party;
+    function proposalRevision(note, authoredOnly = false) {
+      const eligible = authoredOnly ? authoredProposal : row => proposalKinds.has(row.kind);
       const explicit = note.proposal_revision;
-      if (explicit && Number.isInteger(explicit.revision) && explicit.revision > 0 && typeof explicit.content_sha256 === 'string' && requestRecords(explicit).some(row => proposalKinds.has(row.kind))) return explicit;
-      return (note.revisions || []).filter(revision => requestRecords(revision).some(row => proposalKinds.has(row.kind))).reduce((latest, revision) => !latest || revision.revision > latest.revision ? revision : latest, null);
+      if (explicit && Number.isInteger(explicit.revision) && explicit.revision > 0 && typeof explicit.content_sha256 === 'string' && requestRecords(explicit).some(eligible)) return explicit;
+      return (note.revisions || []).filter(revision => requestRecords(revision).some(eligible))
+        .reduce((latest, revision) => !latest || revision.revision > latest.revision ? revision : latest, null);
     }
     function proposalUrl(note, revision) { return url(note.id, revision.revision) + '&sha256=' + encodeURIComponent(revision.content_sha256); }
     function openProposal(note, revision) { navigate(proposalUrl(note, revision)); }
@@ -2701,7 +2725,7 @@
     function requestState(record) {
       if (record.retracted) return 'Retracted by proposer';
       if (record.superseded) return 'Superseded';
-      if (proposalKinds.has(record.kind) && record.status === 'submitted' && record.review_available === false) return 'Awaiting publication';
+      if (proposalKinds.has(record.kind) && record.status === 'submitted' && record.review_available === false) return record.can_read_review === false ? 'Review paused' : 'Awaiting publication';
       if (retiredRequest(record) && record.status === 'submitted') return 'Retired request type';
       if (record.test_only_self_review) return 'Development test review' + (record.effective === false ? ' (inactive)' : '');
       if (proposalKinds.has(record.kind) && window.CrucibleImplementation) return window.CrucibleImplementation.label(
@@ -2797,7 +2821,7 @@
       const form = el('form','nb-form');
       const purpose = field(proposal ? 'Proposed change' : 'Requested decision','research-purpose',initialPurpose,{options:Object.entries(purposeNames).filter(([value])=>!proposal||proposalKinds.has(value)).map(([value,label])=>({value,label}))});
       const title = field(proposal ? 'Proposal title' : 'Request title','research-title',previous?.title || revision.content.title,{required:true,max:240});
-      const question = field(proposal ? 'What should change, and why?' : 'What should be assessed?','research-question',fromNote ? 'Please assess the proposal and supporting evidence in this exact note revision.' : previous?.question || '',{required:true,rows:5,max:10000,placeholder:'Explain the claim or decision, supporting evidence, objections and known gaps.'});
+      const question = field(proposal ? 'What should change, and why?' : 'What should be assessed?','research-question',fromNote ? defaultProposalQuestion : previous?.question || '',{required:true,rows:5,max:10000,placeholder:'Explain the claim or decision, supporting evidence, objections and known gaps.'});
       const priorSources=(previous?.sources || []).slice(1).filter(source=>source.note_id!==note.id || source.revision!==revision.revision).map(({note_id,revision,content_sha256})=>({note_id,revision,content_sha256}));
       const supporting = field('Additional exact note references (optional)','research-sources',priorSources.length?JSON.stringify(priorSources,null,2):'',{rows:3,help:'JSON array of {note_id, revision, content_sha256}. Use saved IDs and hashes; never guess them.'});
       const extra = el('details','nb-details'); extra.append(el('summary','','Supporting notes'),supporting.wrap);
@@ -2837,7 +2861,7 @@
       form.addEventListener('submit', async event => {
         event.preventDefault(); if (busy || !present()) return;
         pending ||= {purpose, title:revision.content.title,
-          question:'Please assess the proposal and supporting evidence in this exact note revision.',
+          question:defaultProposalQuestion,
           sources:[source], idempotency_key:crypto.randomUUID()};
         busy = true; submit.disabled = cancel.disabled = true; error.textContent = '';
         try {
@@ -2935,7 +2959,19 @@
         open.setAttribute('aria-label', declined ? 'View published note' : 'Open submitted note');
         full.append(open);
       }
-      if (record.purpose !== 'general_proposal' && record.question?.trim() && record.question !== 'Please assess the proposal and supporting evidence in this exact note revision.') full.append(section('Proposed change', record.question));
+      if (record.question?.trim() && record.question.trim() !== defaultProposalQuestion) {
+        full.append(section('Proposed change', record.question));
+      }
+      if (record.sources.length > 1) {
+        const supporting = el('section', 'nb-section nb-supporting-notes');
+        supporting.append(el('h3', '', 'Supporting notes'));
+        for (const ref of record.sources.slice(1)) {
+          const link = el('a', 'nb-link', ref.content.title + ' · Revision ' + ref.revision);
+          link.href = url(ref.note_id, ref.revision) + '&sha256=' + encodeURIComponent(ref.content_sha256);
+          supporting.append(link);
+        }
+        full.append(supporting);
+      }
       window.CrucibleImplementation?.mountStatus(full, {record, kind:'research', api, current:present,
         review:record.purpose === 'general_proposal' && record.assessment ? {...record.assessment,limitations:'',checks:null} : null});
       const actions = el('div', 'nb-proposal-actions');
@@ -2958,7 +2994,10 @@
         full.append(el('p','nb-hint','The author withdrew the proposal. No further review is needed.'));
         return;
       }
-      if (record.review_available === false) full.append(el('p','nb-hint','Review is paused until the source note is published.'));
+      if (record.review_available === false) full.append(el('p','nb-hint','Review is paused until all submitted note revisions are published.'));
+      else if (reviewOnly && record.self_review && !record.can_review && !record.retracted && !record.assessment && record.proposal_case?.is_current !== false) {
+        full.append(el('p','nb-hint','Another reviewer must decide this request because you submitted it or wrote one of the notes.'));
+      }
       if (record.can_review && !record.retracted && record.review_available !== false) {
         if (reviewOnly) assessmentForm(record, full, present);
         else full.append(button('Review proposal', () => navigate(reviewUrl('research', {research_request:record.id})), 'nb-button'));

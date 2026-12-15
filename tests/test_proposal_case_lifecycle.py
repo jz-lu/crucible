@@ -166,3 +166,35 @@ def test_bounded_identity_projection_preserves_flexible_legacy_extensions(system
                 .where(notebook.NotebookRevision.note_id == note['id'])).one()
             assert tuple(projected) == policy.identity({'extensions': ext})
             assert len(str(tuple(projected))) < 100
+
+
+def test_newer_nomination_keeps_author_feedback_and_resubmission_separate(system):
+    from published_note_fixtures import publish_fixture
+    _, author, reviewer, other, _ = system
+    first = create(author, proposal_content('general'))
+    original = submit(author, first)
+    publish(reviewer, first)
+    packet = read_request(reviewer, original)
+    result = reviewer.post('/api/notebook/research-requests/' + original + '/assessments',
+                           decision(packet, outcome='changes_requested', public_feedback=True))
+    assert result.status_code == 200, result.text
+    second = revise(author, first, {**proposal_content('general'), 'title':'Updated comparison'})
+    publish_fixture(author, second)
+    body = request_body(second, purpose='general_proposal', title='Updated comparison')
+    nomination = other.post('/api/notebook/research-requests', body)
+    assert nomination.status_code == 200, nomination.text
+    nominated = nomination.json()['request']['id']
+    path = '/api/notebook/notes/' + first['id'] + '?revision=2'
+    viewed = author.client.get(path).json()['note']
+    assert viewed['proposal_revision']['revision'] == 1
+    previous, = viewed['proposal_revision']['requests']
+    assert previous['id'] == original and previous['status'] == 'changes_requested'
+    current = next(row for row in viewed['revisions'] if row['revision'] == 2)
+    assert current['requests'][0]['is_third_party'] is True
+    submitted = author.post('/api/notebook/research-requests', {**body, 'idempotency_key':str(uuid4())})
+    assert submitted.status_code == 200, submitted.text
+    own = submitted.json()['request']['id']
+    assert own != nominated
+    rr = reviewer.client.get(path).json()['note']['proposal_revision']
+    assert rr['revision'] == 2
+    assert {row['id']: row.get('is_third_party', False) for row in rr['requests']} == {own:False, nominated:True}

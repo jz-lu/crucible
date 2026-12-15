@@ -1971,6 +1971,39 @@ let passed=0;const selectedTests=process.env.CRUCIBLE_NOTE_TEST_PATTERN?new RegE
   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes?')?{notes:[note({revisions:[r]})],next_after:null}:undefined});
   assert.equal(app.q('list').querySelectorAll('.nb-request-label').length,0);assert.doesNotMatch(app.q('list').textContent,/Source check requested/);
  });
+ await test('a nomination cannot block the author or supply the outcome of their own proposal',async()=>{
+  const primary=note({publication_status:'approved',content:{...content(),extensions:{note_type:'proposal'}}});
+  const nominations=[{id:'other',kind:'general_proposal',is_third_party:true,can_read_review:false,status:'decline'}];
+  primary.revisions[0].requests=nominations;
+  const show=async()=>{
+   const app=await boot({respond:url=>url.startsWith('/api/notebook/notes/note-one')?{note:primary}:undefined});
+   await app.show('note-one');return app.q('full');
+  };
+  const first=await show();
+  assert.ok(byText(first,'Submit proposal'));
+  assert.doesNotMatch(first.textContent,/Proposal — Declined/);
+  nominations.push({id:'own',kind:'general_proposal',status:'submitted'});
+  const second=await show();
+  assert.equal(byText(second,'Submit proposal'),undefined);
+  assert.match(second.textContent,/Proposal — Awaiting review/);
+  assert.doesNotMatch(second.textContent,/Proposal — Declined|Awaiting review · Declined/);
+ });
+ await test('a general review keeps the question and pins all supporting note links',async()=>{
+  const record={id:'multi',title:'Consider another approach',purpose:'general_proposal',
+   question:'What happens at the endpoint?',sources:['primary','supporting','second'].map((note_id,i)=>({
+    note_id,revision:i+1,content_sha256:String(i+1).repeat(64),content:{title:note_id+' title'}}))};
+  const app=await boot({respond:url=>url==='/api/notebook/research-requests/multi'?{request:record}:undefined});
+  await app.controller.show(new URLSearchParams('research_request=multi'));
+  const view=app.q('full');
+  assert.match(view.textContent,/What happens at the endpoint/);
+  const links=view.querySelector('.nb-supporting-notes').querySelectorAll('.nb-link');
+  assert.equal(links.length,2);
+  for(let i=0;i<2;i++){
+   const ref=record.sources[i+1];
+   assert.equal(links[i].href,'#notebook?note='+ref.note_id+'&revision='+ref.revision+'&sha256='+ref.content_sha256);
+   assert.ok(links[i].textContent.includes(ref.content.title));
+  }
+ });
  await test('retired technical reviews preserve recorded assessments and their evidence',async()=>{
   const record={id:'retired',title:'Assessed historical request',purpose:'technical_review',retired:true,question:'Prior question',sources:[],scope:'Historical request',can_review:true,assessment:{outcome:'changes_requested',reviewer:{handle:'alice'},findings:'The cited theorem has an extra hypothesis.',limitations:'Only the cited theorem was checked.',checks:{sources:'checked',mathematics:'gaps'}}};
   const app=await boot({respond:url=>url==='/api/notebook/research-requests/retired'?{request:record}:undefined});

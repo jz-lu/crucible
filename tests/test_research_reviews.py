@@ -524,7 +524,10 @@ def test_third_party_nominations_do_not_publish_feedback_on_the_source(system, p
         assessment.checks = {**assessment.checks, 'public_feedback':True}
     source = author.client.get('/api/notebook/notes/' + note['id'])
     assert source.status_code == 200 and feedback not in source.text
-    assert all('published_review' not in r for r in source.json()['note']['revisions'][0]['requests'])
+    status, = source.json()['note']['revisions'][0]['requests']
+    assert 'published_review' not in status and status['is_third_party'] is True
+    assert 'needs_independent_reviewer' not in status
+    assert not status['can_read_review']
 
 
 def test_no_public_feedback_for_source_checks_or_legacy_reviews(system):
@@ -540,3 +543,33 @@ def test_no_public_feedback_for_source_checks_or_legacy_reviews(system):
     public = member.client.get('/api/notebook/notes/' + legacy['id'])
     assert public.status_code == 200 and 'Legacy private assessment' not in public.text
     assert 'published_review' not in public.json()['note']['revisions'][0]['requests'][0]
+
+
+def test_note_decision_link_requires_an_independent_reviewer_for_all_sources(system):
+    from test_note_author_withdrawal import withdraw
+    _, proposer, reviewer, member, _ = system
+    primary = create(proposer, content(extensions={'note_type':'proposal', 'proposal_kind':'general_proposal'}))
+    support = create(reviewer, content(title='Supporting work by the assigned reviewer'))
+    publish_fixture(reviewer, support)
+    sources = [request_body(note)['sources'][0] for note in (primary, support)]
+    record = submit(proposer, primary, purpose='general_proposal', title=primary['revisions'][0]['content']['title'],
+                    sources=sources, question='What happens at the endpoint?')
+    request_path = '/api/notebook/research-requests/' + record['id']
+    original = reviewer.client.get(request_path).json()['request']
+    assert original['self_review'] and not original['can_review']
+    assert original['question'] == 'What happens at the endpoint?'
+    assert [source['note_id'] for source in original['sources']] == [primary['id'], support['id']]
+
+    def status(actor):
+        result = actor.client.get('/api/notebook/notes/' + primary['id'])
+        assert result.status_code == 200, result.text
+        assert support['id'] not in result.text and 'What happens at the endpoint?' not in result.text
+        item, = result.json()['note']['revisions'][0]['requests']
+        return item
+    assert status(reviewer)['needs_independent_reviewer'] is True
+    for actor in (proposer, member):
+        assert 'needs_independent_reviewer' not in status(actor)
+        assert 'is_third_party' not in status(actor)
+    assert withdraw(reviewer, support).status_code == 200
+    assert status(member)['review_available'] is False
+    assert 'needs_independent_reviewer' not in status(reviewer)

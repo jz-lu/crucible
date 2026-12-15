@@ -13,7 +13,7 @@
       "review_requirements": [
         "Assess the proposal's reasoning, evidence, feasibility and limitations within the scope of the requested change."
       ],
-      "outcome": "Records a recommendation and private feedback for the author. Implementation remains a separate step.",
+      "outcome": "For proposals submitted by their authors, readers can see the decision and feedback marked for sharing on that published revision. Earlier private feedback and feedback on third-party nominations stay private. Implementation is separate.",
       "limitations": [
         "Submission does not publish the note, apply the change or award points.",
         "Use scheme review for a proposed scheme and its specification. An implementation pull request is optional at submission."
@@ -67,7 +67,7 @@
         "Conditional, modeled and conjectural premises are allowed when explicit. Unknown or weaker correctness targets are draft-only; review does not certify that the premises are true.",
         "Review challenge and recovery-scoring readiness together. Bind the reviewed specification, implementation closure and configurations. An accepted parameter update uses a reviewed new version and explicit enrollment; it must not rewrite historical results or weights. Development self-review cannot satisfy independent admission."
       ],
-      "outcome": "Submits this exact published note revision for human scheme review. Publication is a separate prior step; integration and challenge enrollment remain explicit operations.",
+      "outcome": "Submits this published revision for scheme review. Readers can see the decision and feedback marked for sharing. Integration and challenge enrollment are separate decisions.",
       "limitations": [
         "Submitting or approving the proposal does not activate a challenge or award points.",
         "An update to an existing scheme does not imply a new-family contribution award."
