@@ -5863,10 +5863,6 @@ html[data-pending-page=chart] .access-workspace[aria-busy=true]>.access-heading{
   font:500 12px/1.5 var(--sans);
   margin:0 0 9px;
   overflow-wrap:anywhere;
-  overflow:hidden;
-  display:-webkit-box;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:2;
 }
 .review-pane .review-pane-context:empty { display:none }
 .review-pane .review-pane-fields :is(.proposal-review-form,.nb-publication-review,.bty-action-panel,.nb-proposal-review-form,.bty-form) {

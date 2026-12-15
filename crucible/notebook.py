@@ -735,6 +735,7 @@ def curated_request_summaries(session, settings, user, records):
         if expected.get((note_id, number)) != digest:
             continue
         item = {"id": identifier, "kind": purpose, "status": outcome or "submitted",
+                "is_third_party": True,
                 "_status_only": author_id != user.id and not protocol_proposals.is_reviewer(settings, user),
                 "url": f"/#notebook?research_request={identifier}", **proposal_retractions.compact(withdrawn_at)}
         if outcome:
@@ -755,6 +756,10 @@ def redact_public_request_statuses(result):
                 continue
             status = {key: record[key] for key in ("id", "kind", "status", "retracted", "test_only_self_review", "effective", "published_review") if key in record}
             status["can_read_review"] = False
+            if record.get("is_third_party"):
+                status["is_third_party"] = True
+            if record.get("review_available") is False:
+                status["review_available"] = False
             if record.get("implementation"):
                 status["implementation"] = {"status": record["implementation"]["status"]}
             record.clear()
@@ -887,8 +892,16 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False,
     request, assessment = research_reviews.ResearchRequest, research_reviews.ResearchAssessment
     primary = (request.sources[0]["note_id"].as_string(), request.sources[0]["revision"].as_integer(),
                request.sources[0]["content_sha256"].as_string())
+    # Project only scalar facts. A reviewer may have authored a supporting
+    # source without owning the primary note. Keep the packet and its author
+    # identities out of the note response, even when a decision is blocked.
+    check_conflict = (protocol_proposals.is_reviewer(settings, user)
+                      and not protocol_proposals.can_self_review(settings, user))
+    conflict = (or_(request.author_id == user.id, *(
+        request.sources[i]["author_id"].as_string() == user.id for i in range(8)))
+        if check_conflict else literal(False))
     query = (select(*primary, request.id, request.purpose, assessment.outcome, assessment.test_only_self_review,
-        withdrawal.created_at, request.author_id,
+        withdrawal.created_at, request.author_id, request.sources[0]["author_id"].as_string(), conflict,
         or_(request.purpose.not_in(research_reviews.PROPOSAL_PURPOSES), research_reviews.published_packet_clause(request.sources)),
         research_proposal_cases.current_clause(request),
         shared_text(assessment, assessment.findings, request.author_id,
@@ -903,12 +916,17 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False,
         query = query.where(or_(request.author_id == user.id, and_(request.purpose.in_(research_reviews.PROPOSAL_PURPOSES),
             research_reviews.published_source_clause(*primary))))
     for (note_id, number, digest, identifier, purpose, outcome, test_only, withdrawn_at,
-         author_id, available, current_case, feedback, reviewed_at) in session.execute(query):
+         author_id, source_author, self_review, available, current_case, feedback, reviewed_at) in session.execute(query):
         item = {"id": identifier, "kind": purpose, "status": outcome or "submitted",
                 "review_available": bool(available),
                 **({'superseded': True} if outcome is None and not current_case else {}),
                 "_status_only": author_id != user.id and not protocol_proposals.is_reviewer(settings, user),
                 "url": f"/#notebook?research_request={identifier}", **proposal_retractions.compact(withdrawn_at)}
+        if purpose in research_reviews.PROPOSAL_PURPOSES:
+            if source_author != author_id:
+                item["is_third_party"] = True
+            if self_review and not outcome and available and current_case and withdrawn_at is None:
+                item["needs_independent_reviewer"] = True
         if outcome:
             item.update(test_only_self_review=bool(test_only), effective=not test_only or
                         (not settings.production and settings.allow_self_review))
@@ -1085,7 +1103,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             readable = visible(session, user, note.id, review=True, include_deleted=deletion is not None)
             count = session.scalar(select(func.count()).select_from(readable.with_only_columns(NotebookRevision.id).subquery()))
             history = history_page(session, user, note.id, include_deleted=deletion is not None)
-            proposed = session.execute(readable.where(proposal_request_clause(settings, user, own_only=agent))
+            # A third party can nominate a newer revision while the author
+            # is revising an earlier proposal. Keep the author's case as the
+            # source for feedback and resubmission, even across history pages.
+            proposed = session.execute(readable.where(proposal_request_clause(
+                settings, user, own_only=agent or user.id == owner.id))
                 .with_only_columns(NotebookRevision.revision, NotebookRevision.content_sha256)
                 .order_by(NotebookRevision.revision.desc()).limit(1)).first()
             if proposed:

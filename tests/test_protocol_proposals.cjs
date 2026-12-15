@@ -341,6 +341,7 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
       if(url.pathname.endsWith('/proposal-one'))return{proposal:current,author:user,revisions:[first,updated].filter(r=>r.revision<=current.revision)};
     }});
     const pinned=app.location.hash;
+    assert.match(app.$('#proposal-detail').textContent,/Proposal revision 1 · Note revision 17/);
     assert.equal(pinned,legacy+'&proposal_revision=1&source_note=source-note&source_revision=17&source_sha256='+'a'.repeat(64));
     assert.equal(app.$('#proposal-review-form').hidden,false);
     fillReview(app);

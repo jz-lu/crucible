@@ -2143,7 +2143,7 @@ function rememberReviewSource(event) {
   const href = window.location.hash, screen = reviewSurface();
   const solution = screen === 'bounties' && link.closest('.bty-submission-heading');
   if (!href.startsWith('#reviews?') || !(solution || (screen === 'bounties' && link.matches('.bty-note-ref')) ||
-      screen === 'scheme-detail' || (screen === 'change-detail' && link.matches('.nb-proposal-open')))) return;
+      screen === 'scheme-detail' || (screen === 'change-detail' && link.matches('.nb-proposal-open, .nb-supporting-notes a')))) return;
   const pin = new URLSearchParams(link.hash.split('?')[1]);
   if (!pin.get('note') || !pin.get('revision') || !pin.get('sha256')) return;
   state.noteOrigin = {noteId:pin.get('note'), revision:pin.get('revision'), digest:pin.get('sha256'),
@@ -10301,7 +10301,10 @@ async function loadProposalDetail(id) {
       source.href = '#notebook?' + new URLSearchParams({note:record.source_note.id, revision:String(record.source_note.revision),sha256:record.source_note.content_sha256});
       target.prepend(source);
     }
-    target.prepend(node('p', 'Revision ' + record.revision + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + ' · ' + utcDate(result.revisions?.find(row => row.revision === record.revision)?.created_at ?? record.created_at), 'proposal-status'));
+    const revisionLabel = record.source_note?.revision && record.source_note.revision !== record.revision
+      ? 'Proposal revision ' + record.revision + ' · Note revision ' + record.source_note.revision
+      : 'Revision ' + record.revision;
+    target.prepend(node('p', revisionLabel + ' · ' + (record.retracted ? 'Retracted' : proposalStatusLabel(record.status)) + ' · ' + utcDate(result.revisions?.find(row => row.revision === record.revision)?.created_at ?? record.created_at), 'proposal-status'));
     const implementation = node('div'); target.prepend(implementation);
     const currentReview = (result.reviews || []).find(review => review.revision === record.revision && review.content_sha256 === record.content_sha256);
     if (!sourceDeleted) window.CrucibleImplementation.mountStatus(implementation, {record:{...record,test_only_self_review:currentReview?.checks?.test_only_self_review}, review:currentReview,
@@ -10322,7 +10325,7 @@ async function loadProposalDetail(id) {
     if (proposals.reviewMode && record.review_available !== false && !record.retracted && !sourceDeleted && (!own || state.canSelfReviewProposals) && result.author?.id && state.canReviewProposals && (record.status === 'submitted' || proposals.reviewPending?.id === record.id)) {
       showProposalReview(record, true);
       mountReviewPane($('#proposal-detail'), $('#proposal-review-form'), 'Review proposal',
-        record.specification.name + ' · Revision ' + record.revision);
+        record.specification.name + ' · ' + revisionLabel);
     }
   } catch (error) {
     if (!current()) return;

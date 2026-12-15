@@ -210,6 +210,9 @@ def test_request_guidance_is_served_as_read_only_json(system):
     actions = {item['id']: item for item in guidance['actions']}
     assert actions['visualization_nomination']['api']['purpose'] == 'visualization_nomination'
     assert 'contribution_nomination' not in actions
+    for kind in ('general_proposal', 'scheme_admission'):
+        assert 'feedback marked for sharing' in actions[kind]['outcome']
+    assert 'third-party nominations stay private' in actions['general_proposal']['outcome']
 
 
 def test_proposals_filter_uses_visible_history_and_privacy_before_pagination(system):
