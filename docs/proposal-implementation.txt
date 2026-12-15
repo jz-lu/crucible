@@ -88,8 +88,12 @@ revision, Not accepted and Retracted. Withdrawn sources and test-only
 decisions take precedence over apparent approval. These are presentations of
 existing server records, not new decisions or authorization.
 
-Proposal labels in note lists and readers include the current state. Feedback
-remains private to authors and configured reviewers. Implemented proposals
+Proposal labels in note lists and readers include the current state. For an
+author-submitted published proposal, the decision and comments a reviewer
+submits with the public notice are visible on that revision. Readers see no
+reviewer identity, screening history, detailed evidence or earlier private
+feedback. Nominating another author's note does not add public feedback to it.
+Implemented proposals
 leave the active review queue and omit Revise note and Retract proposal from
 their detail controls; the source note and existing history remain accessible.
 Open note follows normal same-tab navigation, preserving browser Back and the

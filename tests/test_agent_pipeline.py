@@ -383,3 +383,9 @@ def test_proposal_advice_and_agent_guides_use_the_current_contribution_workflow(
     assert "submit the same revision" in sections["working-with-an-agent"]
     assert "specification-only submission instead creates" not in json.dumps(content["sections"])
     assert "proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256" in content["body"]
+    pipeline = json.loads((ROOT / "web/agent/pipeline.json").read_text())
+    rule = next(row["instruction"] for row in pipeline["rules"] if row["id"] == "review.two-levels")
+    assert "only after the exact submitted note revision is published" in rule
+    assert rule.index("notebook request-publication") < rule.index("proposal submit-note")
+    assert "Implementation in progress" in sections["becoming-a-challenge"]
+    assert "Awaiting implementation" not in sections["becoming-a-challenge"]

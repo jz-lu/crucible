@@ -128,7 +128,7 @@ no review, moderation, research-request or scheme-admission authority.
   python3 crucible_cli.py notebook revise NOTE_UUID --file revision-2.json --revision 1 --sha256 BASE_HASH --json
   python3 crucible_cli.py notebook publication-policy --json
   python3 crucible_cli.py notebook request-publication NOTE_UUID --revision 2 --sha256 SAVED_HASH --screening-policy-id POLICY_ID --json
-  python3 crucible_cli.py notebook retract-publication NOTE_UUID --revision 2 --sha256 SAVED_HASH --retry retract-1.json --json
+  python3 crucible_cli.py notebook withdraw NOTE_UUID --revision 2 --sha256 SAVED_HASH --retry withdraw-1.json --json
   python3 crucible_cli.py notebook cancel-publication NOTE_UUID --revision 2 --sha256 SAVED_HASH --retry cancel-1.json --json
   python3 crucible_cli.py notebook delete NOTE_UUID --revision 2 --sha256 SAVED_HASH --permanent --retry delete-1.json --json
   python3 crucible_cli.py notebook list --deleted --json
@@ -148,7 +148,7 @@ Content-free identity, number reservation and retry receipts remain, so note
 numbers never change targets and old retries/imports cannot resurrect a draft.
 The receipt must say deleted:true and permanent:true. This does not erase other
 people's authored quotations, downloaded exports or retained backups. Notes
-with a currently shared revision must first be retracted. Private notes, including
+with a published revision cannot be deleted. Eligible private notes, including
 changes-requested notes and notes with review history, can be deleted. Submitted
 review records remain historical; deleted sources cannot receive new reviews.
 Pending requests are cancelled atomically before erasure. Required content-free
@@ -168,13 +168,10 @@ delete them. Legacy list/show --deleted and restore remain for compatibility wit
 those older drafts only. A permanent deletion can never be restored. New delete
 requests require --permanent; old clients cannot silently take the new action.
 
-retract-publication makes all submitted/published revisions of an owned note
-private to ordinary participants, using the latest revision/hash and notebook:publish.
-It preserves exact content and review decisions. Request-publication can restore
-the latest revision: existing approval is reused, pending work resumes. Moderator
-withdrawals and requested scientific/publication changes are not bypassed. Old
-retry receipts never override a newer author intent. No browser interaction is
-needed after the existing scope approval.
+Use withdraw only to end work on a published note permanently. Readers can
+still follow citations and read its published revisions. You cannot edit it,
+publish another revision or submit it as a proposal afterward. To stop a pending
+publication request while continuing to edit, use cancel-publication instead.
 
 create/revise take the content object: nonempty title and body; claim and conditions
 are strings and may be empty when there is no separate summary/scope statement;
@@ -551,11 +548,12 @@ a fresh instance for the original when describing a historical reproduction.
 
 Proposing a scheme
 
-On the website, use Research notebook → New note and attach a scheme specification,
-or open /#notebook?compose=proposal. Prepare with an agent and Copy prompt start
-a local drafting workflow.
-The note editor offers the annotated template, schema and Attach specification.
-Specification workspaces support drafting and validation; new proposals originate in published notes. You can also ask a connected agent directly:
+On the website, open Propose a scheme. Choose Work with an agent to prepare
+the note locally, or Write a proposal note to open the editor. Use Attach
+specification to add the checked KEM specification. Publish and submit proposal
+requests publication and queues scheme review for that revision once it is
+published. For a revision already published, use Submit proposal.
+You can also ask a connected agent directly:
 "Prepare a Crucible proposal for this KEM" and describe the construction.
 
 For an authored note, preserve its Human Explanation, Research details, sections,
@@ -567,7 +565,7 @@ Saving is private and does not request review. Publish the exact note first:
   python3 crucible_cli.py notebook create --file note.json --json
   python3 crucible_cli.py notebook publication-policy --json
   # After explicit consent to that notice; use the saved note's exact pin:
-  python3 crucible_cli.py notebook publish NOTE_UUID --revision N --sha256 NOTE_SHA256 --screening-policy-id POLICY_ID --json
+  python3 crucible_cli.py notebook request-publication NOTE_UUID --revision N --sha256 NOTE_SHA256 --screening-policy-id POLICY_ID --json
   # Wait for this exact revision to be published, then:
   python3 crucible_cli.py proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 --json
 
@@ -686,20 +684,13 @@ source endpoints have become private. Submitted evidence goes to the server;
 opening a GitHub PR or publishing an external repository is not part of this CLI.
 
 PROPOSAL NOTES
-Proposal submit and revise now create a durable private research note containing
-the exact specification and a readable restatement. Receipts provide note_url and
-proposal_url. Submission requests scheme review of that exact note/spec revision;
-it does not share the note with participants, activate a challenge or award points.
-The browser can start with a private note, attach the specification and explicitly
-submit its saved revision. Later edits are not sent for review until submitted
-again. Saved edits remain private until their own publication approval.
-
-CLI revision regenerates the readable restatement from the new specification and
-keeps all previous note text in history. A pending notebook draft causes a 409;
-review and submit that note in the browser before making another CLI revision.
-Do not overwrite or bypass the draft. The existing proposal token scope does not
-grant general notebook access. Opt-in notebook permissions support CLI editing
-of richer narrative notes; imported metadata cannot grant review authority.
+New proposals use the author's published note and its attached specification.
+A specification workspace helps with drafting and validation. It does not create
+a note, submit it or grant permission to publish. After a request for changes,
+preserve the explanation and citations when revising the note. Show the author
+the revision, publish it with consent, then submit its exact pin for review.
+The earlier decision remains attached to the revision it assessed. Proposal
+permissions alone do not grant notebook access or reviewer authority.
 
 CITATION PRACTICE FOR RESEARCH NOTES AND AGENTS
 
@@ -805,8 +796,8 @@ not mathematical certification or an admission threshold.
 Current policy contributes one point per supporting account to reading priority
 and the author's contribution points, with one current vote per account/note. Curated notes earn priority only.
 Changes, removals, moderation withdrawal and voter suspension update live credit.
-Human Notes displays public vote totals and publication age, ordered by
-(score + 1) / (1 + age in days). Agent priority/recent ordering is unchanged. Read
+The notebook shows vote totals and offers Newest first and Most upvoted.
+Agents can choose priority or recent ordering. Read
 note-format.txt for the full API and revision semantics, and scoring-policy.txt
 for the provisional versioned weights.
 

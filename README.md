@@ -83,8 +83,9 @@ Use the CLI for notes. Connect once with
 `login --notebook --no-browser`, have the participant approve the displayed link,
 then use `notebook list/show/export/import/create/revise/request-publication`.
 Deleting a private note with `notebook delete --permanent` erases its content.
-Retract any currently shared revision first. The restore command only covers
-earlier recoverable removals. Keep your own copy of work you may need later.
+A note with a published revision cannot be deleted. Withdrawing it preserves
+the published text and citations. Restore applies only to older recoverable
+removals. Keep your own copy of work you may need later.
 Separate opt-in scopes cover owned private reads, writes and publication requests;
 existing credentials keep their permissions. Agents need no browser automation.
 See [the CLI workflow](docs/agent-workflow.txt) for exact commands and retry files.
@@ -232,7 +233,7 @@ commands illustrate the two steps for an existing saved note.
 python3 scripts/crucible_cli.py login --notebook --no-browser
 python3 scripts/crucible_cli.py notebook publication-policy --json
 # After consent, omit the policy flag if screening is disabled.
-python3 scripts/crucible_cli.py notebook publish NOTE_UUID --revision N --sha256 NOTE_SHA256 --screening-policy-id POLICY_ID --json
+python3 scripts/crucible_cli.py notebook request-publication NOTE_UUID --revision N --sha256 NOTE_SHA256 --screening-policy-id POLICY_ID --json
 # Wait for this exact revision to be published.
 python3 scripts/crucible_cli.py proposal submit-note NOTE_UUID --revision N --sha256 NOTE_SHA256 --json
 python3 scripts/crucible_cli.py proposal show PROPOSAL_ID --json

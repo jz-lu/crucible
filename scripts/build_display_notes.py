@@ -328,6 +328,9 @@ def check_release_pins(workspace, bindings, presentations):
         revision = resolve(item["note"])
         if "display_evidence" in revision.get("extensions", {}):
             raise ValueError("An archived compilation cannot replace a scheme note")
+        if revision.get("extensions", {}).get("scheme_context") != {
+                "scheme_id": key[0], "version": key[1]}:
+            raise ValueError("Scheme note belongs to a different release")
         if (registry.CURRENT.get(key[0]) == key[1] and
                 key[0] not in revision.get("extensions", {}).get("research_note", {}).get("scheme_ids", [])):
             raise ValueError("Current scheme note belongs to another scheme")

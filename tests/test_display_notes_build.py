@@ -121,6 +121,42 @@ def test_no_historical_note_or_local_build_can_stand_in_for_a_current_scheme():
         builder.check_release_pins(workspace, bindings, presentations)
 
 
+def test_previous_edition_of_same_scheme_cannot_fill_current_release():
+    workspace = json.loads((ROOT / "web/map/notes.json").read_text())
+    bindings = json.loads((ROOT / "crucible/data/display_note_bindings.json").read_text())
+    presentations = json.loads((ROOT / "crucible/data/scheme_note_bindings.json").read_text())
+    editions = {row["version"]: row for row in presentations["releases"] if row["scheme_id"] == "hqc"}
+    editions[registry.CURRENT["hqc"]]["note"] = editions["modeled-research-v3"]["note"]
+    with pytest.raises(ValueError, match="different release"):
+        builder.check_release_pins(workspace, bindings, presentations)
+
+
+def test_contributor_examples_parse_with_the_shipped_cli():
+    import re
+    import shlex
+    from scripts import crucible_cli
+
+    parser = crucible_cli.parser()
+    for path in ("README.md", "docs/agent-workflow.txt", "docs/bounties.txt",
+                 "docs/attack-source-options.txt", "docs/proposal-guide.txt"):
+        examples = []
+        for line in (ROOT / path).read_text().replace("\\\n", " ").splitlines():
+            command = re.match(r"^\s*python3? \S*crucible_cli\.py (.+)$", line)
+            if command:
+                examples.append(command[1])
+            elif path == "docs/proposal-guide.txt" and line.startswith(("  notebook ", "  proposal ")):
+                examples.append(line.strip())
+        assert examples, path
+        for example in examples:
+            # Only parse the examples. Do not connect, save files or run commands.
+            args = shlex.split(example)
+            parser.parse_args(["1" if token in {"N", "V"} else token for token in args])
+        if path in {"README.md", "docs/agent-workflow.txt", "docs/proposal-guide.txt"}:
+            publish = next(i for i, line in enumerate(examples) if line.startswith("notebook request-publication "))
+            submit = next(i for i, line in enumerate(examples) if line.startswith("proposal submit-note "))
+            assert publish < submit, path
+
+
 def test_guide_refresh_preserves_release_evidence_history_and_editorial_selection():
     workspace = json.loads((ROOT / "web/map/notes.json").read_text())
     bindings = json.loads((ROOT / "crucible/data/display_note_bindings.json").read_text())

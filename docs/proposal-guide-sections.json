@@ -27,7 +27,7 @@
   {
     "id": "becoming-a-challenge",
     "title": "From a proposal to a live challenge",
-    "body": "A map entry and a playable challenge need different evidence. A playable challenge also needs a reviewed implementation, suitable configurations, correctness coverage, and reproducible resource measurements on an identified machine. Choose natural parameter settings; do not weaken the construction just to fill out stages.\n\nAfter approval, the proposal shows Awaiting implementation, In progress or Completed as a reviewer records the work and its evidence. You can follow these updates from the proposal. Maintainers integrate the code, check it and release the approved change. Completed records that work; it does not itself make a challenge live.\n\nMeasurements describe the tested implementation and machine. They do not establish security, and an unrecovered challenge is not proof that the construction is secure."
+    "body": "A map entry and a playable challenge need different evidence. A playable challenge also needs a reviewed implementation, suitable configurations, correctness coverage, and reproducible resource measurements on an identified machine. Choose natural parameter settings; do not weaken the construction just to fill out stages.\n\nWhen a reviewer accepts the proposal, its status changes to Implementation in progress. Once the work is complete, a reviewer can mark it Implemented. Maintainers still need to check and release the code before anyone can play the challenge.\n\nMeasurements describe the tested implementation and machine. They do not establish security, and an unrecovered challenge is not proof that the construction is secure."
   },
   {
     "id": "detailed-requirements",
