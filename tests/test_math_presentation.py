@@ -51,14 +51,22 @@ def test_mapping_math_keeps_archive_ranges_and_current_certificates_separate():
 
 
 def test_correctness_display_uses_the_actual_scheme_argument_in_all_releases():
-    catalogue = registry.catalogue()
-    dh = catalogue[0]
+    catalogue = {item["id"]: item for item in registry.catalogue()}
+    dh = catalogue["teaching-dh-kem"]
     for release in [dh, *dh["previous_releases"]]:
         argument = release["protocol"]["correctness_argument_math"]
         assert r"(g^x)^r \equiv g^{xr} \equiv (g^r)^x \pmod p" in argument
         assert "subgroup and nonidentity checks" in argument
         assert "nonunits" not in argument
-    argument = catalogue[1]["protocol"]["correctness_argument_math"]
-    assert r"ed \equiv 1 \pmod{(p-1)(q-1)}" in argument
-    assert r"(z^e)^d \equiv z \pmod N" in argument
-    assert "including nonunits" in argument and "Chinese remainder theorem" in argument
+    rsa_release = catalogue["rsa-kem"]
+    assert rsa_release["version"] == "5"
+    argument = rsa_release["protocol"]["correctness_argument_math"]
+    assert r"ed\equiv1\pmod{\operatorname{lcm}(p-1,q-1)}" in argument
+    assert r"(z^e)^d\equiv z\pmod N" in argument
+    assert "CRT" in argument and r"every \(z\)" in argument and "KDF3" in argument
+    assert {old["version"] for old in rsa_release["previous_releases"]} == {"1", "2", "3", "4"}
+    for old in rsa_release["previous_releases"]:
+        argument = old["protocol"]["correctness_argument_math"]
+        assert r"ed \equiv 1 \pmod{(p-1)(q-1)}" in argument
+        assert r"(z^e)^d \equiv z \pmod N" in argument
+        assert "including nonunits" in argument and "Chinese remainder theorem" in argument

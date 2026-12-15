@@ -56,12 +56,22 @@ def test_real_tiers_issue_verify_and_preserve_exact_evidence(beta, monkeypatch, 
             assert scheme["next_profile_id"] == profiles[0]["id"]
             assert scheme["recovered_profile_ids"] == [profile["id"]]
     person = actor.client.get("/api/people/research_tester").json()["person"]
-    assert person["points"] == 100, "Policy v11 awards one flat genuine frontier advance per family"
-    assert all(record["tier"] is not None and record["scoring_eligible"] for record in person["records"])
-    assert sum(record["score"] is not None for record in person["records"]) == 1
-    assert len(person["records"]) == 1
-    assert len(person["first_records"]) == 1
-    assert person["first_records"][0]["tier"] == len(profiles)
+    record, = person["records"]
+    assert record["tier"] == len(profiles)
+    assert record["scheme_version"] == adapter.SCHEME_VERSION
+    if scheme_id == "sntrup":
+        # Natural NTRU v4 was never enrolled for awards. The historical
+        # v3 scores are independently covered by test_scoring_all_schemes.
+        assert adapter.SCHEME_VERSION == "4"
+        assert person["points"] == 0
+        assert record["scoring_eligible"] is False and record["score"] is None
+        assert person["first_records"] == []
+    else:
+        assert person["points"] == 100
+        assert record["scoring_eligible"] and record["score"]["total"] == 100
+        first, = person["first_records"]
+        assert first["tier"] == len(profiles)
+        assert first["submission_id"] == record["submission_id"]
     with app.state.db.transaction() as session:
         attempts = session.scalars(select(generation.GenerationAttempt)).all()
         assert len(attempts) == 3 and all(a.outcome == "agreement" and a.disposition == "issued" for a in attempts)
