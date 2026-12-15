@@ -306,8 +306,10 @@ def test_all_eight_generated_notes_bind_canonical_roles_graphs_and_exact_premise
             "note": {key: note[key] for key in ("id", "revision", "content_sha256")},
             "sections": {"security": "security", "correctness": "correctness"},
             "arguments": row["argument_bindings"], "graph_models": row["graph_models"]}]}))
-        response = reader.client.get(binding_url(scheme_id))
+        response = reader.client.get(binding_url(scheme_id, version=version))
         assert response.status_code == 200, (release, response.text)
+        if registry.CURRENT[scheme_id] != version:
+            assert reader.client.get(binding_url(scheme_id)).status_code == 404, release
         packet = response.json()
         assert packet["scientific_adoption"] is False
         assert packet["attack_comparison"]["analysis_sha256"] == row["ram_analysis_sha256"]

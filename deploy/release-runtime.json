@@ -1579,14 +1579,18 @@
       "test_ntru_natural_platform.py"
     ],
     "note-presentations": [
-      "test_packaged_note_presentations.py"
+      "test_packaged_note_presentations.py",
+      "test_display_notes.py",
+      "test_scheme_note_conversion.py",
+      "test_scheme_statement_fit.py"
     ],
     "notebook-numbers": [
       "test_notebook_numbers.py"
     ],
     "projections-math": [
       "test_scheme_projections.py",
-      "test_math_assets.py"
+      "test_math_assets.py",
+      "test_math_presentation.py"
     ],
     "publication-adoption": [
       "test_publication_screening_adoption.py",
@@ -1625,7 +1629,8 @@
     "research-release-2": [
       "test_progressions.py",
       "test_research_release_package.py",
-      "test_research_release_api.py"
+      "test_research_release_api.py",
+      "test_research_challenges.py"
     ],
     "research-release-3": [
       "test_reference_resources.py",
