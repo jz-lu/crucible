@@ -1,3 +1,21 @@
+Historical work queue through 3 December 2026
+=============================================
+
+The preview links, PR status, review visibility and measurement procedures
+below describe earlier builds. For current work in this checkout, start with
+README.md at the repository root and follow the relevant guide.
+
+* docs/proposal-guide.txt covers proposal submission and review visibility.
+* docs/resource-publications.txt covers the reference VM and report selection.
+* docs/beta-release-policy.txt and crucible/challenge_safety.py
+  distinguish approved releases from paused or retired challenges.
+* docs/releasing-beta.txt covers release checks and deployment.
+
+Use the release receipt to identify the deployed revision.
+
+Historical entries follow.
+--------------------------
+
 Crucible — current local work queue
 Updated 3 December 2026
 

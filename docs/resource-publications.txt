@@ -1,113 +1,135 @@
-RESOURCE PUBLICATIONS — daily checks, existing schema 0027
+RESOURCE COMPARISONS FOR THE WEBSITE
+=====================================
 
-The measurement repository is countableclouds/crucible-kems. Its reviewed
-publication/registry.json selects one main implementation per scheme release
-and maps exact configurations to the website's existing profile IDs. Each mapping
-covers parameters, distributions, algorithms, encodings and KDF. Selecting a new
-measurement implementation does not change the site's challenge implementation,
-security claim, correctness admission or side-channel assessment.
+For a site-wide comparison, use the operator-run Linux reference VM. Only
+a separately reviewed website release can change the packaged defaults.
+Hosted CI remains useful for diagnostics, including rebuilding a single
+implementation. Its timings cannot enter a reference comparison. The production
+application rejects legacy publisher writes even if a stale environment
+variable is present. Previously published reports keep their original IDs,
+dates, machine identities, methods and evidence downloads.
 
-The producer checks approved main daily at 03:17 UTC when its repository variable
-CRUCIBLE_RESOURCE_DAILY_ENABLED is true. It announces the full desired catalogue
-and measures only new or unattempted bindings. The response contains bounded
-inventories of completed report IDs and terminal-attempt IDs/outcomes, without
-loading curves or archives. An incomplete, failed, cancelled or timed-out attempt
-is retained without automatically repeating unchanged inputs until they succeed.
-Unchanged evidence keeps its original date/profile/source; a check is not a new
-measurement. Manual publish dispatches use the same check, with an explicit force
-option for deliberate remeasurement. A new activation is eligible again. Bounded
-transport retries of the same immutable archive are distinct from remeasurement.
-Collection-only dispatches do not update this website.
-Results live in the site's database and immutable ZIPs, not generated Git commits.
-The clean publisher has short-lived GitHub OIDC authority; measurement jobs do not. Producer
-instructions and authentication reference:
-https://github.com/countableclouds/crucible-kems/blob/main/docs/PUBLICATION.md
-https://docs.github.com/en/actions/reference/security/oidc
+Which results can be compared
 
-Identity and current state
+Each website release has an explicit ordered mapping between its profiles
+and the measured implementation. Check the advertised protocol, parameters,
+encodings, implementation and measurement method together. Compare timings
+within one reference comparison only. A common CPU label alone is insufficient.
+The dated 4 December measurements are provisional. Old hosted results are
+diagnostic. Neither can substitute for a missing level in a new comparison.
+Byte lengths for the same encodings are independent of the timing machine.
+The timings describe honest operations. They grant no new evidence for or
+against the difficulty of recovering a key.
 
-Source commit/run/attempt are provenance, not measurement compatibility. Each
-binding's semantic fingerprint includes its resolved protocol/implementation
-mapping and the producer-input digest (including comparison profiles). An
-authenticated full desired snapshot is ordered by run ID then attempt. The
-producer checks current remote main before announcing it. Identical retries are
-idempotent; conflicting declarations or unseen older snapshots are rejected.
-Unchanged semantic bindings retain their activation across documentation-only
-commits. Changes, removal followed by re-addition, and rollback through a different
-binding create a new activation. A rollback must be measured again.
+Operator procedure
 
-A current graph requires a complete report matching the active activation,
-fingerprint, producer identity and exact profile mapping. Newer unrelated commits
-do not invalidate it. A newer failed recomputation of the same activated binding
-leaves the last complete report current and displays its separate failure state.
-A changed binding without measurements has no current curve. Older or late
-reports remain explicitly historical; they cannot revive an inactive activation.
+1. Start with the current catalogue. The reviewed inputs in
+   docs/evidence/reference-inputs-20261215.json record the producer revision,
+   plan, machine profile, compiler and dependency recipe identities and
+   each website binding for 11 releases and 490 levels. A release or stage
+   change requires a new reviewed plan. Leave previous evidence unchanged.
+   Review the catalogue and profile on both sides before collecting.
+2. Follow the producer procedure at the exact revision in the reviewed inputs.
+   For this comparison use
+   https://github.com/countableclouds/crucible-kems/blob/2266aaaed466eacd32ea068cda6a48335ec74974/docs/PUBLICATION.md
+   Confirm the machine, evidence disk, host lock and pinned CPU. Finish the
+   build before starting the first qualification session. Keep the VM free of
+   other workloads for at least 30 minutes before each of the three sessions,
+   including after a reboot. Record the uptime and the load observations.
+   Use at least two boots for qualification. Keep the entire collection in
+   one boot without concurrent build or maintenance work. Preserve failed
+   and interrupted attempts. Document the change that justifies any new run.
 
-Queued, failed, cancelled and timed-out states require authenticated events or
-retained terminal measurement-job evidence. Missing data never implies queued or
-running. There is deliberately no inferred running state. Late terminal events
-cannot undo a complete report from the same execution. Failure/incomplete ZIPs
-retain source, exact run/attempt/job conclusion and partial-file inventory, but
-never contribute graph values. Unavailable/over-capacity partial evidence is
-explicitly marked rather than silently discarded or treated as complete.
+   Version 4 measures integer work and sweeps 4, 8, 16 and 64 MiB in each
+   phase. Divide the range of each control's phase medians by their median
+   across all 28 phases. Keep the integer, 4 MiB and 8 MiB checks within
+   5%. Only the 64 MiB stress test allows 10% variation. These limits
+   also apply within each window and across the qualification sessions.
+   For each control in each phase, require the sum of the seven CPU
+   times to be within 5% of the sum of the seven elapsed times.
+   Report the 16 MiB spread and its warnings. Compare them with worker
+   distributions, memory peaks and earlier results. Every control must
+   pass scheduling, checksum and completeness checks. Start a fresh run
+   for this policy. Never substitute a session, replay an earlier scheme
+   or revise a failed run.
 
-Authentication and formats
+   Keep the VM isolated for the five additional timing rounds. Each round
+   runs one fresh worker per setting, in order, on the exact executables
+   from the complete collection. The original graph values are retained.
+   Include evidence/repeat/1.json through 5.json in the copy for review.
+3. Retain the machine evidence and copy it to a separate reader. Rebuild the
+   candidate from raw receipts with the exact reviewed source. Check the copy
+   and all reconstructed reports. Use the SHA-256 inside the independent audit
+   receipt. The original VM status and individual ZIP files alone do not qualify.
+4. Use a clean website checkout with the reviewed native workers for the
+   reader's platform. In particular, sntrup@4 loads its protocol manifests
+   only after verifying .native/ntru-natural/crucible-ntru-natural-worker.
+   The adapter checks its macOS arm64 or Linux x86_64 pin. Keep the worker
+   out of Git. See docs/releasing-beta.txt for Linux release inputs.
+   A checkout without workers can replay published evidence against the
+   binding hashes in the reviewed plan. Staging and the release image also
+   verify all 490 profiles against the actual adapters.
 
-The site pins public repository ID 1481562442, owner ID 24554788, main ref,
-manual/schedule event and exact publishing workflow,
-source commit, run/attempt and destination-specific audience. Signatures use the
-fixed GitHub issuer keys. PR/fork and other-workflow tokens are rejected. Old and
-immutable GitHub subject formats are explicitly supported. Authentication proves
-workflow provenance, not independent scientific reproduction; numeric receipt
-audit remains the clean producer's responsibility.
+   Stage the audited candidate offline.
 
-GitHub can include job_workflow_ref and job_workflow_sha even for the direct
-approved job. When either is present, both must match the exact approved workflow
-and signed source commit. A different reusable workflow is not delegated this
-capability. The 2026-10-28 direct-job compatibility change is an independently
-reviewed, exact source-hash overlay; the identity module remains immutable for
-ordinary releases. Signature, audience, repository/owner, branch, source, expiry
-and environment checks are unchanged. No migration or provider setting is needed.
+       python3 scripts/package_reference_cohort.py \
+         --candidate "$CANDIDATE" --evidence "$RESTORED/evidence" \
+         --candidate-sha256 "$READER_DIGEST" --output "$NEW_DIRECTORY"
 
-The exact POST /api/resource-publications accepts workflow OIDC, never browser
-cookies/origin or participant tokens. JSON control messages are bounded to 2 MiB;
-ZIP reports to 128 MiB compressed / 192 MiB expanded, with safe paths, exact
-inventory, identity and complete-sampling checks. Uploaded data is never executed
-or rendered as HTML. The route authenticates before buffering, has a bounded
-deadline and one in-process upload slot. PostgreSQL transaction advisory locking
-serializes state transitions across processes; unique constraints back idempotency.
+   The script has no network client. It validates the fixed-work sessions,
+   window order, attempt dates, released protocols, encoding lengths, raw
+   timing samples, agreement, adapter checks, process RSS, setup baselines
+   and native stack watermarks. It rebuilds each
+   median and the worker stability check. A failure stops the entire comparison.
+   Investigate anomalies with the original evidence before a new attempt.
 
-Control JSON:
-- crucible-resource-desired-v1: source plus the FULL bindings array, including
-  unchanged bindings; omitted entries are removed. Empty intentionally removes all.
-  Each entry contains binding, fingerprint and producer_sha256. Response returns
-  snapshot_id/current plus the exact activation for each entry. The additive
-  measurements array gives each activation and its latest complete publication_id
-  or null. This is a current inventory, separate from the immutable snapshot;
-  it changes when a report completes. Missing inventory must not be interpreted
-  as permission to skip all work. The separate terminal_attempts array contains
-  scheme_id/version/activation_id, evidence_id and outcome for each binding.
-  Both evidence_id/outcome are null if no terminal evidence exists. Otherwise
-  evidence_id names the latest immutable publication or terminal lifecycle event;
-  outcome is complete/incomplete/failed/cancelled/timed_out. Publication detail
-  wins over an event from the same run/attempt. Queued alone is not terminal.
-  This inventory suppresses automatic retries, not failure notices or graph
-  eligibility. Missing or inconsistent inventories block the automatic planner.
-  No curves, archives or private notes are included.
-- crucible-resource-event-v1: source, scheme_id, version, expected activation/
-  fingerprint/producer_sha256, phase and bounded reason. Exact retries are safe.
+   Compare each original timing with the median of its 100 repeat calls.
+   A factor above 1.25 in either direction across two or more operations
+   at one setting blocks the comparison. In the staging directory, inspect
+   repeat_flags for every release in timing-review.json. Each flag names
+   the profile, operation, both medians, ratio and direction, even without
+   a prior report. Match each request to repeat.review in candidate.json.
+   Record an assessment for each flag with the release review. Inspect the
+   original and repeat distributions. Check for different amounts of work
+   in randomized key generation before drawing conclusions about a slowdown.
 
-Live ZIPs require crucible-website-publication-v2 with source, binding, expected
-activation and outcome. Complete reports retain v1's complete evaluation bundle
-and its strict route/sampling checks. Other outcomes retain failure.json and a
-bounded partial inventory. The publisher queries the exact run/attempt's Jobs API;
-artifact names include attempt. Rerun all jobs or dispatch afresh when new-attempt
-measurement evidence is needed; never relabel an older attempt. Same run/attempt/
-release has one immutable archive. Conflicting bytes need a new attempt.
+   All five workers can experience the same short slowdown. The worksheet
+   also lists every warm median. For each operation inspect both local
+   extrema and changes from the previous packaged default. A local maximum
+   uses the larger adjacent value as its denominator. A local minimum uses
+   the smaller. Endpoints have no two-sided comparison.
 
-Old v1 reports already in the database remain readable historical evidence, but
-live v1 uploads are rejected: they cannot prove which desired activation they
-measured. Dry producer collection can still package v1 without uploading.
+   The prior series must have identical release, implementation, ordered
+   configurations and sampling method. When available, the file gives the
+   ratio of new to prior time at each level divided by the median of those
+   ratios across that operation and release. Inspect unusually large and
+   small ratios together with worker medians, raw distributions and control
+   windows. Check the two machine profiles before interpreting a difference.
+   Changes of environment and algorithm boundaries can both change the shape.
+   These ratios are diagnostic only. They never adjust graph values, replace
+   measurements, or establish historical comparability. Keep this worksheet
+   separate from the website data. When there is no matching prior series,
+   the prior fields remain empty.
+
+5. Review the proposed files and index together. Add the new documents and
+   archives under crucible/data/reference_resources. Include the audited
+   candidate, preparation, qualification receipts and five repeat rounds
+   in the same dated evidence directory. Keep the old files and
+   their exact history. Update INDEX_SHA256 in crucible/reference_resources.py,
+   the release contract and the exact catalogue tests in the same change.
+   Bind the comparison ID to the reviewed measurement note revision and
+   content hash in web/resource-metrics.js. Keep the older guide links.
+   Validate every operation and size point in the browser and verify that
+   projecting a chart does not change its values. Use the normal independent
+   review, CI, native image and promotion procedures in releasing-beta.txt.
+   No measurement job has deployment authority.
+
+A release can supersede only a source-reviewed legacy binding and publication
+identity, or populate a clean deployment. Unrecognized reports, retired
+releases and changed activations cannot inherit a comparison. A requested
+historical ID always refers to the original report. The older single-report
+and 4 December packaging scripts produce separate replay directories only.
+For the historical wire format, see the source revision of that publication.
 
 Schema and data lifetime
 
@@ -120,114 +142,49 @@ actual migration owner's table/default grants. Normal graph reads omit ZIP bytes
 All three tables must be included in backups; preserve the permanent note-number
 sequence as well. Evidence is not pruned yet: monitor storage/backup growth.
 
-Historical initial deployment sequence (schema 0027, October 2026)
-
-1. Pass source and PostgreSQL gates and the exact native image gate with Promote
-   disabled. Retain immutable image/source receipts. Update native source pins
-   for resource modules and migrations without changing protocol/native pins.
-   Resource/release workflows do not silently migrate the hosted database.
-2. Use the existing operator backup/restore process for the actual current schema.
-   Restore-test an encrypted current backup and verify actual runtime/backup roles.
-   Never replace secrets, reinitialize accounts or import a development database.
-3. Apply the reviewed Alembic chain to 0027 with the migration role, verifying exact
-   head, all retained rows, sequence state and visibility to the backup role. The
-   application requires exact migration head; coordinate a prepared compatible
-   image/maintenance bridge, not an assumed old-image restart.
-4. Deploy the exact tested image. CRUCIBLE_RESOURCE_PUBLISHING=true enables the
-   existing application endpoint (false is the default). Measurement repository
-   variable CRUCIBLE_RESOURCE_ORIGIN holds the canonical HTTPS origin without a
-   trailing slash. This is public configuration. The OIDC audience is that origin
-   plus /api/resource-publications. No new hosting/database is needed.
-5. Announce the full approved desired snapshot and dispatch one reviewed binding
-   with publication enabled. Verify authenticated state, plotted measurements,
-   incomplete/history handling and exact evidence download. Check anonymous reads
-   and other writes remain denied. Initialize other approved bindings through an
-   explicit all-bindings dispatch. That initial deployment used manual measurements.
-   The current public-producer transition below replaces that scheduling policy.
-
-Rollback preserves evidence. Select an earlier implementation in a new reviewed
-measurement-repo commit; the new activation requires remeasurement. Website
-rollback needs a schema-0027-compatible image or a reviewed preservation plan.
-Populated resource tables refuse downgrade. Never erase evidence to satisfy an
-older image's startup check.
-
-Public producer transition — 3 December 2026
-
-This is an ordinary schema-unchanged source release. Only the exact OIDC identity
-and the additive planner response change; runtime dependencies, challenges,
-accounts and scientific admissions do not. Update the reviewed source hashes
-for these two modules after validation; retain the native image gate.
-
-Deploy this receiver before enabling the public producer. Existing reports from
-private repository 1435154180 remain readable with their original attribution;
-tokens from that repository no longer authorize new uploads. The daily planner
-uses the complete catalogue and exact activations, and still refuses stale main.
-A current compatible report can be retained; changed measurement inputs trigger
-remeasurement. A failed run cannot erase a compatible completed curve.
-
-Drain old private-repository publication jobs first. Use an initial all-binding
-public refresh: shared producer inputs changed, so a one-binding live pilot would
-leave the other changed activations without current evidence. Enable the daily
-switch only after verifying published outcomes (including retained failures) and
-a repeat all-binding no-op check. Zero work does not mean all measurements passed.
-Its CRUCIBLE_RESOURCE_ORIGIN is the canonical public HTTPS
-origin; CRUCIBLE_RESOURCE_DAILY_ENABLED=true controls the daily schedule. Both are
-GitHub repository variables, not new application secrets or DigitalOcean edits.
-The schedule is a best-effort GitHub timer; use manual dispatch for urgent work.
-Keep public producer main protected, preserve the archive as private, and do not
-merge archive history into the public repository. Source changes do not admit a
-new scheme or change the challenge implementation by themselves.
-
-At publisher cutover the server checks the new run order against the maximum
-retained event and publication order from prior repositories, not just the latest
-desired snapshot. The first new desired record retains publisher_cutover evidence.
-A higher old order refuses the transition before any activation change; it requires
-an explicit ordering migration. This is an observed cutover invariant, not a
-claim that GitHub guarantees cross-repository run ordering. Retire old publication
-authority and requalify this condition for any future publisher/restore transition.
-
-Current runners are standard GitHub-hosted Ubuntu 24.04, not a controlled physical
-reference machine. Actual instrument profiles remain attached to each report.
-No hosted-runner result may be relabeled as the local M5 reference-worker profile.
-
 Read API and interface
 
 GET /api/protocol/resources?scheme_id=...&version=... returns schema_revision=2,
 explicit state, expected binding, lifecycle, current publication/resources or
-null, and up to 20 historical report summaries. publication_id selects an exact
-historical report for that same release, including an incomplete report with no
-eligible graph configurations. It is marked selected_historical. Full source,
-measurement method and immutable ZIP remain available; old data is never silently
-presented as current. GET /api/resource-publications/{sha256}/download returns
-that exact ZIP. Both follow normal private member-read policy and agent scopes.
+null, and a history drawn from the 20 most recent workflow reports plus
+packaged reports for that release. The selected report is excluded from
+that list. Use publication_id to select any retained report by its exact ID,
+including one with no eligible graph configurations. Check selected_historical
+before interpreting the selection, even if the release has a current report.
 
-Four cards remain. The public-key card selects Public key or Fresh exchange
-(setup delivery plus one public key and one ciphertext). The ciphertext card
-shows the serialized ciphertext with no redundant Measure selector. Computation
-shows Operation time, with an operation selector for key generation,
-encapsulation or decapsulation and no redundant Measure selector. Security
-remains on its separate existing evidence model.
+For the selected publication, measurement_status distinguishes same-machine
+results, provisional reports and diagnostic workflow data. Compare only
+same-machine results with the same provenance.comparison_sha256 in the full
+reports. The first archived RSA pilot predates this field. Treat unclassified
+data as historical. An older report keeps its own source, measurement method and
+evidence. GET /api/resource-publications/{sha256}/download returns that
+exact ZIP. Both routes follow the member-read policy and agent scopes.
 
-Operation time plots the median warm-operation duration without error bars.
-The middle 50% of samples remains in the numerical table and point descriptions.
-That spread describes within-run variation, not a confidence interval or a
-correction for different hardware. The graph axis fits the displayed medians.
-Process RAM is omitted from the prominent graph choices: process RSS is often
-dominated by runtime and dependency overhead, so it is not a clean comparison of
-scheme memory requirements. All raw memory measurements, baselines, method scope,
-downloads and historical reports remain unchanged. In particular, historical
-Linux v1/v2 RSS includes pre-exec launcher memory; baselines are not subtracted.
+The scheme page shows serialized public-key and ciphertext lengths and
+a choice of key generation, encapsulation or decapsulation time. The timing
+caption identifies the machine. Follow How these are measured to the method
+note for the selected comparison. The December 4 pilot opens its own edition.
+If the client cannot match a collection to a note, it links to that report's
+ZIP. Security estimates have separate sources.
+Operation time plots the median warm duration. Inspect the full report for
+sample counts and the middle 50% of samples. That spread describes variation
+within the run. It cannot correct for hardware differences or establish a
+confidence interval. The graph axis fits the displayed medians.
+
+Process RSS often includes substantial runtime and dependency overhead.
+It gives little guidance on minimum memory requirements, so the scheme
+page omits it from the main graph choices. The raw memory measurements,
+baselines, method scope and historical downloads remain available.
+Historical Linux v1/v2 RSS includes pre-exec launcher memory.
 Observed peaks are not RAM-fit guarantees, and a missing value is never zero.
 
-Values, method & source contains the numerical table, report history, compatible
-measurement-profile selection when needed, method/source details, refresh and
-the exact evidence download. One compatible comparison profile is selected at a
-time; incompatible instruments/implementations stay gaps. The simpler controls
-do not remove collected evidence: first-call timing, private-key storage, stack,
-Massif and the other recorded quantities remain in the downloadable report.
+The detailed renderer also offers Fresh exchange (setup delivery, one public
+key and one ciphertext). Its Values, method & source panel includes the
+numerical table, history, profile selection, source and exact evidence download.
+The compact scheme view displays only the current report. Use the API to look
+up an older result by its publication ID. An incompatible profile or missing
+measurement leaves a gap. No view substitutes an earlier report to fill it.
 
-Resource caching is scoped to exact release and account/session; protected cache
-clearing and stale-request retirement follow the application lifecycle. Explicit
-refresh is available. Missing current measurements show Resources not calculated;
-historical reports require explicit selection. There is no Earlier site references
-option or fallback to the removed legacy graph renderer.
+Resource caching is scoped to the exact release and account session. Switching
+accounts clears protected data and retires outstanding requests. Refreshing a
+chart reads existing evidence and never starts a measurement.

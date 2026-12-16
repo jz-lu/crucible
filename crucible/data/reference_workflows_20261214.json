@@ -1,0 +1,182 @@
+{
+  "format": "crucible-frozen-workflows-v1",
+  "source": {
+    "commit": "0307e4cf0e6d8f50da0172604fda347c3c0ae4a0",
+    "repository": "countableclouds/crucible-kems",
+    "repository_id": "1481562442",
+    "run_attempt": "1",
+    "run_id": "49229032818"
+  },
+  "entries": [
+    {
+      "scheme_id": "classic-mceliece",
+      "version": "20221023-oqs016-v1",
+      "publication_id": "53e11434f888486afc0e425ae217fd87d749eeaee44f7cca95eef947f9afa5b5",
+      "binding_sha256": "ed525541cb6ec9592200156aefd58a3c982cd659009780cf014a8d5002812f5b",
+      "activation_id": "679018303370bf9e5c8f564939335385cf9152d1d3af23e2c1a70d98be9176f5",
+      "fingerprint": "67aae0b35d6834b228bd53048bdfb1eb6d05484d2c06c79a6236fdf4382373f6",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "aee1a8ce18f6745372cab85f5fad3c80c6c82b2ecc0e675b6d3d103586fbae82"
+    },
+    {
+      "scheme_id": "classic-mceliece",
+      "version": "length-research-v1",
+      "publication_id": "156e8dc6c957c208d77a46eb508953ffe007f51254e6726fffeeff24bc8f9e11",
+      "binding_sha256": "95db32f61351d3c87cddfdf86637b3dededf967c53e398bb27518b4d464d97bf",
+      "activation_id": "c58620c5b8f61aff10a698abc0bfd03e32b7c137b957304f6abd74cf07bd5c36",
+      "fingerprint": "ed30886302480188d5f8b961144edd82a7dd99bdd4df9d405bc6a984eb8c032b",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": null
+    },
+    {
+      "scheme_id": "csidh-kem",
+      "version": "csidh-action-v1",
+      "publication_id": "fbf1771dc4cfeb443b1ee642100ccfb59a985807ae41887a8d7f4bd884432e49",
+      "binding_sha256": "4d0ef331798e901bbf6740eebe0c914d749bc55231cadf40005f3ef524f973c9",
+      "activation_id": "4a9c52d61f452cb2be9e5f4f176c281b79b12d32e8b68aec3bae7a8d6dea6ea6",
+      "fingerprint": "99a6b29a906d999d589d25eb74bb71707a597b91acdeeb5a148ffb943f4b028e",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": null
+    },
+    {
+      "scheme_id": "dhkem-x25519",
+      "version": "1",
+      "publication_id": "e2d554e94668329c3e954792df4af6fb456dd9e8f75b81916ed81453a1428615",
+      "binding_sha256": "b4930cc50e36986fbc51c5fe946ffcaa1da9c919d003548608d6e33669597de8",
+      "activation_id": "d1e781bb006fc1281a1aa27dee4632356bf0c1f304bc22d0f14b59576b6279ac",
+      "fingerprint": "422b2335bf334c6cbe477590c5a96e7202f4234f37af6ec8f47248b107efc21d",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "ac28d02ab863f4f339da7cf7479e37ebdd9f2a6e5614b7a331ba8bbf39238f28"
+    },
+    {
+      "scheme_id": "dhkem-x25519",
+      "version": "curve-compressed-v2",
+      "publication_id": "c4df2d09558e664e67962c9bce4e14e9b4c9285092dafd3e9ca818bced177488",
+      "binding_sha256": "752d2df093b6118c28c6004f97d0040d7d8def77ae844fd0e650173bcc2cbe15",
+      "activation_id": "9e18524e74c698f7e48744a25e9987889814ebc9ef4a68cdc7a005ddd04007ce",
+      "fingerprint": "7db08c36961d37155183113b114e0368d80babf52a2f9fce55e57a00a0c11283",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "e87b4f78bbf2da7b63a48942b8bb031093cb47e9d931db3ee86035d0ba218a5a"
+    },
+    {
+      "scheme_id": "frodokem",
+      "version": "anchor-research-v3",
+      "publication_id": "11398d5cd541e7c09ec48873efd0aa590ccc1d81333775b6f9108fa1eda433fc",
+      "binding_sha256": "8a25f16b50425dae19403adb57374b32134b10727a015cf0abd2de4d583935b4",
+      "activation_id": "1132ec73c0a6b842d4f97a986ffbe092346e4efeface37c5b7aa9e3e27e4fc0c",
+      "fingerprint": "411841f68910d2da944e14599ba7ea2a650c14ac5c3a99fb84bdb9f449dfc621",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "f1c254269a11c184a5481f54a270c7b63d6875bb6ae076562e9b9a2b094e64c3"
+    },
+    {
+      "scheme_id": "frodokem",
+      "version": "salted-oqs016-v1",
+      "publication_id": "4b61b168a612ee6e44bf0c17430511d22af33105d643d71682d24d987b03449e",
+      "binding_sha256": "8f4c5c1b358790d49d9b2e2ace1bcce7b427b9e566266d94677b85bde98ea55b",
+      "activation_id": "679346b5f70cde69fead3316d392aa312008e019ef7a6157b0255f3c6a3f62fe",
+      "fingerprint": "8c16ce0caaa7aba26464460b4bf563fa44891dc7ffff2b0e683809fd67de1ff8",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "34c1e1a8667b18e8633f059a1d076f874e83ebb1ff7bd7fdd745c7559003d3ff"
+    },
+    {
+      "scheme_id": "hqc",
+      "version": "20250822-oqs016-v1",
+      "publication_id": "328286febebdc8ce5a53db0e3ce17972ae1f97d32821d6f618b6afbb87ec0239",
+      "binding_sha256": "cbddb0a337278c8925195e7f9876dd777f95e3b5a2f632c944a62d3513d4a4e8",
+      "activation_id": "bfe58217971993925df1e869af999ec44c17046b266bcea51bac67a0eb3ea12d",
+      "fingerprint": "155cb3175ae7101835aed32a0b7e739e932bdb93470044ba31141ae4efae0f95",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "b7b2b6f21b5c97c803dd1a92422664d0f39dd7c33de8847591fc3c3d45e846c4"
+    },
+    {
+      "scheme_id": "hqc",
+      "version": "modeled-research-v3",
+      "publication_id": "bcee2af8497d5678be589f4c8f0f31c6cbe92b68fd16dbe4be7403cdfa92d909",
+      "binding_sha256": "6b4039283005fc38a9429a6387be2ade624edfb028bd7403f8cf4e5ac8899cc1",
+      "activation_id": "8bdf71d7958137b965b0223cb31eb4eeb2b57fe901085fbebf2397cffaeb7b56",
+      "fingerprint": "ff0be3c3d10497dd9402c315dace9c2811fd4b59e9d8c4362b1c2061aeb3e239",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": null
+    },
+    {
+      "scheme_id": "ml-kem",
+      "version": "compressed-research-v4",
+      "publication_id": "afbdcef7140da9982ec44907197b2d6d9d13e8dc4fd0472d6e0ce61a47e719f8",
+      "binding_sha256": "f086a8476ddeb7d6f30d37cdbbb7df51d361e003123b65b584e45fec923eeb8e",
+      "activation_id": "d5b935d7720f51024f957aa4416f149b93481580006e24ecf6589ec805f7ca4c",
+      "fingerprint": "20b408bfbaa7337c99debb0ff75814a1c9d9742f3a957934800ae43206c47f67",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "52d33c462724d30e0cc26bf7cabe24854651c10b92d0da3568017c2432cef180"
+    },
+    {
+      "scheme_id": "ml-kem",
+      "version": "fips203-oqs016-v1",
+      "publication_id": "12ee6fc1eb1e27d44cc17a696cba94fc6384f1978c1fdf36ca8df0f41b466367",
+      "binding_sha256": "68d5827758558419040016ca96baf40e5b8c8463019b6b632c19a7bb60c4cb79",
+      "activation_id": "972895a5f5380f699bf05c593bdf324312c2715b65d572489693ca850e6671a9",
+      "fingerprint": "5e803093116eb450e16050494f17114801ca9d69f24ab8c147982ad4450d2fb3",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "7585b1b4acb5afe9b1b8acd2ac1151118aee4030a2aae8b6a236d7a64753daf6"
+    },
+    {
+      "scheme_id": "mr39",
+      "version": "mr39-ladder-v1",
+      "publication_id": "20a0155b095073f0aad67ab605bf91385555aad9c4fd89fb9e4bd8e157105338",
+      "binding_sha256": "2126f1e4009d2bdedd48300167a6aacb0137bf65c0246a964d83d5e195f20d6f",
+      "activation_id": "9c04c5ffae4aa2b9bc6ed1fa23e2708873f1063d0cc50279ed2301cec2261e1e",
+      "fingerprint": "f3296fec30bcb38a488e61a7cfb640e60a286c727ed1846372b2401720e9304e",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": null
+    },
+    {
+      "scheme_id": "qfesta-kem",
+      "version": "qfesta-split-v1",
+      "publication_id": "c8bc7ec5c4805a46ca248d58a93e7354daeb478ab498a0fe8ea4f109c799a434",
+      "binding_sha256": "4b4a2f5b40d69bc1eaa8e39d049cc38a935e952806f49b78304e923d4c67a302",
+      "activation_id": "db41996535ff9f9c8c154d5732f65eef60c40fe0076df271ba22bb8106f4ebd4",
+      "fingerprint": "6e441c76069006172c706aa9a8279a1e313e9d2f55f272ba45eb95d073902103",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": null
+    },
+    {
+      "scheme_id": "rsa-kem",
+      "version": "4",
+      "publication_id": "17c127076226cbe98b485c6e9d89b6fbcacb24c571d2f1c487412b1fdf74f326",
+      "binding_sha256": "07a3b9a25f7ca714d69aa1d1f346c341ef632a2f00069ce014ff10f630645b26",
+      "activation_id": "c8248d10110bcd8ce19fbacf505b6a397493cf46b55b1262d9336eaae01734af",
+      "fingerprint": "65a8f63bba82417b3b57e523f3be8211ce109b9f476069feb6d258030f88ba55",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": null
+    },
+    {
+      "scheme_id": "sntrup",
+      "version": "1",
+      "publication_id": "9eba9a778d6c9c0f86e5040adc89dae158fbadfa4b55923656d4fd4d634d3b68",
+      "binding_sha256": "fb93ae7888c355425abb1bac63e68b3bf58c26e15ead83cff1e956d7d478cf84",
+      "activation_id": "33ffc307051e694c79d8bba3aaff44651c4590d06354991438a031bcc8c37e0b",
+      "fingerprint": "53cfd9efbc5a29a028354b77f22340f0507f6e26f4ae91f6f5481a7f2ee770e7",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "c1059eac3927677aa3783fba7ee1b1667a1404b157c4940eb7905912bf6c2667"
+    },
+    {
+      "scheme_id": "sntrup",
+      "version": "3",
+      "publication_id": "f2dce037f8d8944ae1252e5c1881287377e31b2561edf58eb79f48879420c3ce",
+      "binding_sha256": "5c747df5b7ccc64912826ad49f28b328b8e008328c6eb3cf6b34abd357c55c76",
+      "activation_id": "2705349920d3c5782d6e8da007a64327e0b19c7d26c921caaa2921b1e7aeba05",
+      "fingerprint": "695d0e0de3f0d6e666a7e7ff4d97a893e504cb26f8c582df101841bfaece45e8",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": null
+    },
+    {
+      "scheme_id": "teaching-dh-kem",
+      "version": "7",
+      "publication_id": "72afc63d4fb0e3011c8a8d4c70db092dff395cd7b947e2db60582c7e87386b0c",
+      "binding_sha256": "535008a83fa969e7bc2b2884266d7ca515820ccaa09b08213f47390c63e4b570",
+      "activation_id": "39d5b82d3d086181cedd2d613e664e24ccffea6e0cccbb4ac94f089f6249ebd6",
+      "fingerprint": "8d5315b5135ed3314d0c4a6b12ba90bf956d2a44b5cd2f140f0c227a23d22fcf",
+      "producer_sha256": "c269be920e63ee37bd6c84ef207bf25a153f2486b5189af12d2ce7aedcb7e55a",
+      "reference_id": "b4ff8637b9354fb0f3916a3632d066609c90945a05211c398f665b2a03f299cb"
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Package the reviewed operator reports; never collect, upload or activate data."""
+"""Verify exact profile mappings and reproduce only the archived 4 December package.
+
+Use package_reference_cohort.py for new website measurements.
+"""
 from copy import deepcopy
 import hashlib
 import json
@@ -55,6 +58,8 @@ def verify_rows(binding, resources, batch):
     adapter=registry.adapter_for(binding['scheme_id'],binding['version'])
     profiles={m['profile_id']:m for m in registry.presentation_manifests(adapter)}
     mapped={p['configuration']:p['profile_id'] for p in binding['profiles']}
+    if list(mapped.values()) != list(profiles):
+        raise ValueError('Website profile order differs from the measurement binding')
     rows=resources['configurations']
     if len(rows)!=len(mapped) or set(mapped)!={r['configuration'] for r in rows}:
         raise ValueError('Incomplete or duplicated configuration route')
@@ -67,7 +72,17 @@ def verify_rows(binding, resources, batch):
         manifest=profiles[mapped[row['configuration']]]
         parameters=deepcopy(manifest['parameters'])
         release=(binding['scheme_id'],binding['version'])
-        if release==('rsa-kem','5'):
+        # Each research ladder expands one independent parameter into a
+        # full protocol. validate_binding checks every expanded value and the
+        # release pin where one exists. Recompute the producer ID independently.
+        input_names = {('mr39', 'mr39-ladder-v1'): 'm', ('csidh-kem', 'csidh-action-v1'): 'n',
+                       ('qfesta-kem', 'qfesta-split-v1'): 'scale'}
+        if release in input_names:
+            name = input_names[release]
+            if 'configuration_id' in parameters and parameters['configuration_id'] != row['configuration']:
+                raise ValueError('Expanded configuration differs from website profile')
+            parameters = {name: parameters[name]}
+        elif release==('rsa-kem','5'):
             parameters={'modulus_bits':manifest['parameter_bits'],'public_exponent':int(parameters['e'],16)}
         elif release in {('teaching-dh-kem','7'),('dhkem-x25519','curve-compressed-v2')}:
             parameters['transcript_profile']=manifest['profile_id']
@@ -82,8 +97,11 @@ def verify_rows(binding, resources, batch):
         declaration=declared[row['configuration']]
         if canonical(row['parameters'])!=canonical(_portable_integers(declaration['parameters'])) or canonical(row['sizes_bytes'])!=canonical(_portable_integers(declaration['sizes'])):
             raise ValueError('Measured parameters or sizes differ from the frozen batch')
-        if row['sizes_bytes']['public_key']!=manifest['encoding']['public_key_bytes'] or row['sizes_bytes']['ciphertext']!=manifest['encoding']['ciphertext_bytes']:
-            raise ValueError('Communication size differs from the actual website profile')
+        for field in ('public_key', 'ciphertext', 'shared_secret', 'private_key'):
+            if field == 'private_key' and 'private_key_bytes' not in manifest['encoding']:
+                continue
+            if row['sizes_bytes'][field] != manifest['encoding'][field + '_bytes']:
+                raise ValueError('Encoding size differs from the actual website profile')
         if len(row['native_evidence'])!=1 or row['native_evidence'][0]['implementation']!=binding['implementation']:
             raise ValueError('Native evidence implementation differs')
         for op in ('keygen','encapsulate','decapsulate'):
@@ -127,7 +145,7 @@ def build_candidate(folder, handoff):
     return data, folder/'audited-report.zip', batch
 
 
-def package(operator):
+def package(operator, output):
     index_raw=checked(operator/'release-resource-handoff-20261204.json',HANDOFF_SHA)
     handoff=json.loads(index_raw); entries=[]; copies=[]
     for group in handoff['groups']:
@@ -154,15 +172,18 @@ def package(operator):
             copies.append((data,archive,True))
     if len(copies)!=15 or sum(len(d['resources']['configurations']) for d,_,_ in copies)!=450:
         raise ValueError('Expected complete frozen 15-report / 450-configuration handoff')
-    # Validate all inputs before touching the shipped package.
+    # Historical replay may only populate a new, separate output directory.
+    output.mkdir(exist_ok=False)
+    for filename in ('rsa-v5.json', LEGACY + '.zip'):
+        shutil.copyfile(DESTINATION / filename, output / filename)
     for data,archive,default in copies:
         publication=data['publication']; identity=publication['id']
         publication['release_review']={'kind':'source-packaged-operator-reference','handoff_sha256':HANDOFF_SHA,
             'binding_validation':'passed against actual website profiles','admission_granted':False,
             'scope':'Provisional typical-cost and feasibility evidence; no qualification, precise ranking or operation error bound.'}
         raw=canonical(data)+b'\n'
-        (DESTINATION/(identity+'.json')).write_bytes(raw)
-        if archive.resolve()!=(DESTINATION/(identity+'.zip')).resolve(): shutil.copyfile(archive,DESTINATION/(identity+'.zip'))
+        (output/(identity+'.json')).write_bytes(raw)
+        if archive.resolve()!=(output/(identity+'.zip')).resolve(): shutil.copyfile(archive,output/(identity+'.zip'))
         entries.append({'id':identity,'scheme_id':data['scheme_id'],'version':data['version'],
             'implementation':publication['binding']['implementation'],'default':default,
             'document':identity+'.json','document_sha256':sha(raw),'document_bytes':len(raw),
@@ -170,10 +191,10 @@ def package(operator):
             'metadata':{k:deepcopy(publication[k]) for k in ('id','source','completeness','outcome','measurement_status')}
                        | {'binding':{k:deepcopy(publication['binding'][k]) for k in ('scheme_id','version','implementation')},
                           'evidence_url':publication['evidence_url']}})
-    legacy=(DESTINATION/'rsa-v5.json').read_bytes(); old=json.loads(legacy)
+    legacy=(output/'rsa-v5.json').read_bytes(); old=json.loads(legacy)
     entries.append({'id':LEGACY,'scheme_id':'rsa-kem','version':'5','implementation':old['publication']['binding']['implementation'],
         'default':False,'document':'rsa-v5.json','document_sha256':sha(legacy),'document_bytes':len(legacy),
-        'archive':LEGACY+'.zip','archive_bytes':(DESTINATION/(LEGACY+'.zip')).stat().st_size,
+        'archive':LEGACY+'.zip','archive_bytes':(output/(LEGACY+'.zip')).stat().st_size,
         'metadata':{k:deepcopy(old['publication'][k]) for k in ('id','source','outcome')}
                    | {'completeness':'complete','binding':{k:deepcopy(old['publication']['binding'][k]) for k in ('scheme_id','version','implementation')},
                       'evidence_url':old['publication']['evidence_url']}})
@@ -181,10 +202,10 @@ def package(operator):
         'e6d393512a3c37468f0166a5b82cae92268f95dbfa9d142d75b3539bc24f2f8b')
     result={'format':'crucible-packaged-references-v1','source_handoff_sha256':HANDOFF_SHA,'entries':entries,
             'superseded_workflows':json.loads(supersession)['entries']}
-    (DESTINATION/'index.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+    (output/'index.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
     print(json.dumps({'reports':15,'configurations':450,'history_preserved':LEGACY,'operator_reports_unchanged':True}))
 
 
 if __name__=='__main__':
-    if len(sys.argv)!=2: raise SystemExit('Pass the retained operator handoff directory')
-    package(Path(sys.argv[1]).resolve())
+    if len(sys.argv)!=3: raise SystemExit('Pass the 4 December handoff and a NEW replay directory')
+    package(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())

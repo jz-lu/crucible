@@ -1,31 +1,26 @@
-Releasing the private beta
-==========================
+Releasing the Crucible beta
+===========================
 
-Current operations entry point: docs/operations.txt.
-Cost/usage changes: update docs/operating-budget.txt in the same PR.
+Start with docs/operations.txt. Record cost or usage changes in
+docs/operating-budget.txt in the same PR.
 
-Normal development uses a branch and pull request. The stable branch-protection
-check is "CI passed" in the CI workflow. The active protect-main rule requires
-that check and one independent PR approval, with stale approvals dismissed.
-Write access alone cannot change that rule. This check
-means portable Python tests, migrations, the explicit critical research/account
-workflow gate, frontend regressions, disposable Chromium
-browser checks, actual SQLite/PostgreSQL 17 metadata-query parity, and the reviewed
-runtime source contract passed. The exact portable workflow selection lives in
-tests/run_critical_workflows.py and fails on skipped checks.
-Standalone frontend regressions have one required pinned-Node job alongside the
-Python matrix. The same test-file glob is preserved; failed, cancelled or skipped
-frontend checks fail the aggregate and prevent the release image job from starting.
-Every frontend suite runs even after a failure, with a per-suite duration in the
-log. Independent participant and points jobs report alongside the four browser
-shards, so a failure in shard one cannot hide the end-to-end journey results.
-The frontend job reports every suite failure and its duration in one run rather
-than stopping at the first failure. Independent participant and points browser
-jobs expose their failures alongside the four ordinary shards.
-See
-docs/browser-checks.txt for the browser fixture and its scope. It does not mean native workers were rebuilt or
-every backend/platform test ran. Optional PostgreSQL fixtures are explicitly
-skipped without their dedicated synthetic database configuration.
+Use a branch and a pull request. The protect-main rule requires the
+“CI passed” check and an independent approval. Updating the proposed
+code dismisses stale approvals.
+
+The CI workflow in .github/workflows/tests.yml selects portable Python
+tests, migrations, critical research and account workflows, frontend
+regressions, browser journeys, SQLite and PostgreSQL 17 metadata checks
+and the runtime source contract. The portable selection in
+tests/run_critical_workflows.py fails on skipped checks. Optional local
+PostgreSQL fixtures need their own synthetic database.
+
+The pinned Node job reports every frontend suite and its duration, even
+after a failure. The browser shards and the participant, points and
+participation journeys report separately. Registration, account deletion
+and preview checks run in both Chromium and WebKit. See
+docs/browser-checks.txt for the scope of those checks. Release beta
+verifies the native image separately.
 
 Release beta is a separate manual GitHub Actions workflow. Choose main, then Run
 workflow. Publish and Promote both default to enabled: it builds, verifies and
@@ -168,33 +163,44 @@ The initial layer updates only certifi, opentelemetry-api and pytest. It does
 not alter native library files, the Python interpreter or scheme identities.
 No self-hosted permanent build server is required by this workflow.
 
-The first-six integration also has a separately reviewed native_addition for
-sntrup version 4. It selects one exact qualification archive and two files: the
-Linux AMD64 worker and its build manifest. The normal workflow downloads only
-that fixed GitHub artifact, with Actions read permission and bounded time/file
-growth. stage-native verifies the complete archive and selected member hashes
-before writing the two files; it never extracts archive paths or executes code.
-The image build refuses to replace an existing native worker directory. Its
-final runtime check verifies the installed inventory, hashes, modes and root
-ownership, followed by the complete registry and native regression gates.
+Native inputs and retention
+---------------------------
 
-The qualification artifact is retained by GitHub for 30 days. This is an explicit
-bootstrap input, not permanent artifact storage. Before depending on it for
-later releases, retain the exact verified image in the registry and review a
-base transition to that immutable image/configuration, preserving all old native
-file hashes and adding only these two. Retire native_addition when that reviewed
-base already contains the worker; its no-replacement guard deliberately refuses
-to overwrite it. Promotion alone does not change the reviewed base. An expired
-artifact must fail closed; never substitute a fresh build or relax a digest.
-The exact retained ZIP can also be staged offline using:
+Use deploy/release-runtime.json at the commit being tested. For each
+selected layer, the release workflow fetches the exact GitHub Actions
+archives named in the contract. Each archive and its selected members
+have pinned sizes and SHA-256 digests. The staging commands verify the
+bytes without running the downloaded programs. The final image check
+also verifies the installed inventory, permissions and ownership.
 
-  python3 -B deploy/release.py stage-native --output /absolute/prepared-release \
-    --native-archive /absolute/retained-qualification.zip
+For an offline check after preparing a fresh release directory, use the
+corresponding staging commands for the selected inputs. In this example
+OUT is the prepared directory and INPUTS contains the retained ZIPs.
 
-This performs no registry write, implementation admission, challenge activation,
-measurement or production change. The original 33 release manifests and native
-files remain unchanged; the additional worker's admission and conformance
-evidence are recorded in docs/ntru-natural-implementation-20261204.txt.
+  python3 -B deploy/release.py stage-native --output "$OUT" \
+    --native-archive "$INPUTS/sntrup.zip"
+  python3 -B deploy/release.py stage-csidh-native --output "$OUT" \
+    --native-archive "$INPUTS/csidh.zip"
+  python3 -B deploy/release.py stage-qfesta-native --output "$OUT" \
+    --native-archive "$INPUTS/qfesta.zip"
+  python3 -B deploy/release.py stage-code-native --output "$OUT" \
+    --native-archives "$INPUTS/code"
+
+The first three paths name individual archives. In the code directory
+use the artifact ID followed by .zip for every entry in
+code_native_addition.archives. These checks cover the native workers.
+The resource graphs have a separate source and independent verification
+procedure in docs/resource-publications.txt.
+
+Check each archive’s expiry in GitHub Actions before planning a release.
+Preserve the original ZIPs and the matching contract for offline checks.
+The hosted workflow still needs the pinned GitHub artifacts. Before they
+expire, plan a reviewed transition to a retained image and configuration
+that contain the approved workers. Verify the old file identities and
+retire the corresponding staging steps together. Existing destinations
+cannot be overwritten. Moving the beta tag leaves the base unchanged.
+If any input expires, stop and review the replacement. Never substitute
+a fresh build for an approved digest.
 
 What is checked
 ---------------
@@ -219,14 +225,17 @@ This contract is a guard against accidental drift, not a substitute for reviewin
 application changes or a security boundary against someone authorized to rewrite
 the workflow and its contract.
 
-The resulting image must validate the whole registry and match the exact raw
-manifest hashes for all 34 releases and 1,534 profiles, including archived ones.
-It runs the named access/UI, catalogue, projection, math-asset, milestone, scoring
-and generation-concurrency regression
-batches from the selected commit. These are bounded tests with synthetic local
-state, not a claim of exhaustive cryptographic correctness, production capacity
-or a full backend suite. The portable source checks run first. Published images
-are the exact tested images, not a second rebuild.
+The resulting image must validate every release in the registry and
+match the manifest hashes in the contract, including archived releases.
+Read the totals from the selected commit. From the repository root run
+
+    python3 -c 'import json; r=json.load(open("deploy/release-runtime.json"))["releases"]; print(len(r), "releases,", sum(x["profiles"] for x in r), "profiles")'
+
+The resource comparison covers the current releases only. Historical
+versions still need to reproduce their original manifests. The contract
+lists the native test batches under native_test_batches. These tests use
+synthetic data and cover selected workflows. The portable checks run
+first. Publication uses the exact image that passed verification.
 
 Each named native batch starts in a separate read-only container with its own
 128 MiB temporary filesystem. Release checks set pytest's

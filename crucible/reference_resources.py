@@ -2,7 +2,8 @@
 
 The index pins reviewed operator evidence, never creates database activations,
 and supersedes only explicitly retained workflow identities. A new activation
-or publication invalidates that choice. Upload policy is not changed here.
+or publication invalidates that choice. The last hosted diagnostic run is
+frozen separately so new runner measurements cannot acquire default status.
 """
 from copy import deepcopy
 from functools import lru_cache
@@ -14,7 +15,8 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 DIRECTORY = ROOT / 'crucible/data/reference_resources'
 PUBLICATION_ID = '35675cc05d0af204305a4b634e13772edd1f118eb796bb94e68a9189cdeac94e'
-INDEX_SHA256 = '2e9e59a744ac723f29ec7e70e91fba39c4a32b1db4d786e53643df5bf710e1b9'
+WORKFLOW_INDEX_SHA256 = '2e329d79d61d28f7e83a3d7d412812224fd9fde863864c66cf38b08a307e9a78'
+INDEX_SHA256 = '2da339be14a51e32fb952122c770209a034fb29ef9b61513a36209d98a108e0c'
 METHODOLOGY_SOURCE_SHA256 = '1e36adc135897c3923779b899956027d63ad44b099cd374b0f60415f436597fc'
 SHA = re.compile(r'[0-9a-f]{64}\Z')
 
@@ -43,7 +45,32 @@ def _index():
         if row['default']:
             if key in defaults: raise ValueError('Ambiguous packaged default')
             defaults.add(key)
+    if 'comparison' in data:
+        _verify_comparison(data)
     return data
+
+
+def _verify_comparison(index):
+    # The reviewed index is a single cutover. An old machine label, a
+    # diagnostic report or an unreviewed individual file cannot opt in.
+    comparison = index['comparison']
+    reports = comparison['report_ids']
+    by_id = {item['id']: item for item in index['entries']}
+    if (len(reports) != 11 or len(set(reports)) != len(reports)
+            or not all(SHA.fullmatch(comparison[key]) for key in ('sha256', 'plan_sha256', 'profile_sha256'))
+            or not re.fullmatch(r'[a-f0-9]{40}', comparison['source_commit'])):
+        raise ValueError('Incomplete reference comparison')
+    for identity in reports:
+        item = by_id.get(identity)
+        if not item or not item['default'] or not SHA.fullmatch(item['binding_sha256']):
+            raise ValueError('Missing reference comparison report')
+        metadata = item['metadata']
+        source = metadata['source']
+        if (metadata['id'] != identity or metadata['measurement_status'] != 'same-machine'
+                or source['kind'] != 'packaged-reference' or source['commit'] != comparison['source_commit']
+                or source['machine_profile_sha256'] != comparison['profile_sha256']
+                or source['collection_plan_sha256'] != comparison['plan_sha256']):
+            raise ValueError('Mixed reference comparison')
 
 
 def _entry(identity):
@@ -59,11 +86,47 @@ def metadata(scheme,version):
     return [deepcopy(r['metadata']) for r in _index()['entries'] if (r['scheme_id'],r['version'])==(scheme,version)]
 
 
+@lru_cache(maxsize=1)
+def _frozen_workflows():
+    # Exactly the last reviewed diagnostic run. Changing the machine label
+    # does not create a new entry here, even for an otherwise valid workflow.
+    raw = _checked(DIRECTORY.parent / 'reference_workflows_20261214.json',
+                   WORKFLOW_INDEX_SHA256, 128 * 1024)
+    info = json.loads(raw)
+    if info['format'] != 'crucible-frozen-workflows-v1':
+        raise ValueError('Unsupported workflow snapshot')
+    records = {}
+    for row in info['entries']:
+        key = row['scheme_id'], row['version']
+        if key in records or not all(SHA.fullmatch(row[k]) for k in (
+                'binding_sha256', 'activation_id', 'publication_id', 'fingerprint', 'producer_sha256')):
+            raise ValueError('Ambiguous or invalid frozen workflow')
+        records[key] = row
+    return records
+
+
+def frozen_workflow(scheme, version, activation, current_id):
+    if not activation or not current_id:
+        return None
+    row = _frozen_workflows().get((scheme, version))
+    if (row and row['publication_id'] == current_id and
+            all(row[k] == activation[k] for k in ('activation_id', 'fingerprint', 'producer_sha256'))):
+        return row
+    return None
+
+
 def prefer_default(scheme,version,*,activation,current_id,has_history,retired):
     if default_id(scheme,version) is None or retired:
         return False
     if activation is None:
         return not has_history and current_id is None
+    frozen = frozen_workflow(scheme, version, activation, current_id)
+    if frozen:
+        identity = default_id(scheme, version)
+        if frozen['reference_id'] == identity:
+            return True
+        if identity in _index().get('comparison', {}).get('report_ids', []):
+            return _entry(identity)['binding_sha256'] == frozen['binding_sha256']
     actual={'scheme_id':scheme,'version':version,'publication_id':current_id,
             **{k:activation[k] for k in ('activation_id','fingerprint','producer_sha256')}}
     return any(all(actual[k]==row[k] for k in actual) for row in _index()['superseded_workflows'])
@@ -86,6 +149,15 @@ def _read(identity):
     if (data['scheme_id'],data['version'],publication['id'],publication['source']['kind'])!=(row['scheme_id'],row['version'],identity,'packaged-reference'):
         raise ValueError('Packaged report identity differs')
     validate_binding(publication['binding'])
+    comparison = _index().get('comparison', {})
+    if identity in comparison.get('report_ids', []):
+        from .resource_publications import digest
+        if (digest(publication['binding']) != row['binding_sha256']
+                or publication['provenance']['comparison_sha256'] != comparison['sha256']
+                or publication['measurement_status'] != 'same-machine'
+                or publication['source'] != row['metadata']['source']
+                or publication['measurement']['profile_sha256'] != comparison['profile_sha256']):
+            raise ValueError('Packaged comparison identity differs')
     if identity==PUBLICATION_ID:
         files=publication['provenance']['files']
         if set(files)!={'crucible/rsa_v5.py','crucible/rsa_v5_spec.py'} or any(hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=value for name,value in files.items()):

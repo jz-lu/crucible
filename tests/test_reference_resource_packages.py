@@ -13,10 +13,10 @@ URL='/api/protocol/resources?scheme_id=dhkem-x25519&version=1'
 
 def test_exact_defaults_and_frozen_workflow_identity_invalidation():
     index=ref._index()
-    assert len(index['entries'])==16
-    assert sum(bool(r['default']) for r in index['entries'])==14
+    assert len(index['entries'])==27
+    assert sum(bool(r['default']) for r in index['entries'])==17
     dh=[r for r in index['entries'] if (r['scheme_id'],r['version'])==('teaching-dh-kem','7')]
-    assert len(dh)==2
+    assert len(dh)==3
     assert next(r for r in dh if r['default'])['implementation']['id']=='reference-v1'
     for old in index['superseded_workflows']:
         args={'scheme':old['scheme_id'],'version':old['version'],'activation':{k:old[k] for k in ('activation_id','fingerprint','producer_sha256')},
@@ -79,3 +79,87 @@ def test_packaged_default_keeps_workflow_history_and_yields_to_later_report(syst
     assert result['state']=='retired' and result['publication'] is None
     assert package in [r['id'] for r in result['historical']]
     assert client.get(URL+'&publication_id='+package).json()['selected_historical']
+
+
+def test_archived_runner_evidence_only_yields_to_identical_vm_bindings():
+    rows = ref._frozen_workflows()
+    assert len(rows) == 17
+    paired = [value for value in rows.values() if value['reference_id']]
+    assert len(paired) == 10
+    comparison = ref._index()['comparison']
+    overlaps = 0
+    for (scheme, version), evidence in rows.items():
+        selected = dict(scheme=scheme, version=version, activation=evidence,
+                        current_id=evidence['publication_id'], has_history=True, retired=False)
+        preferred = ref.default_id(scheme, version)
+        fresh = preferred in comparison['report_ids']
+        if fresh:
+            overlaps += 1
+            assert ref._entry(preferred)['binding_sha256'] == evidence['binding_sha256']
+        assert ref.prefer_default(**selected) == bool(fresh or evidence['reference_id'])
+        assert not ref.prefer_default(**(selected | {'retired': True}))
+        for key in ('activation_id', 'fingerprint', 'producer_sha256'):
+            assert not ref.prefer_default(**(selected | {'activation': {**evidence, key: '0' * 64}}))
+        assert not ref.prefer_default(**(selected | {'current_id': 'f' * 64}))
+        if evidence['reference_id']:
+            entry = ref._entry(evidence['reference_id'])
+            report = json.loads((ref.DIRECTORY / entry['document']).read_bytes())['publication']
+            assert rp.digest(report['binding']) == evidence['binding_sha256']
+            assert report['id'] == evidence['reference_id']
+            if not fresh:
+                assert report['id'] == preferred
+            assert report['measurement_status'] == 'provisional'
+            assert report['source']['machine_profile_sha256'] == '83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8'
+    assert overlaps == 7
+
+
+def test_changed_measurement_binding_cannot_take_over_a_frozen_workflow(monkeypatch):
+    frozen = deepcopy(ref._frozen_workflows())
+    key = ('csidh-kem', 'csidh-action-v1')
+    evidence = frozen[key]
+    monkeypatch.setattr(ref, '_frozen_workflows', lambda: frozen)
+    kwargs = dict(activation=evidence, current_id=evidence['publication_id'], has_history=True, retired=False)
+    assert ref.prefer_default(*key, **kwargs)
+    evidence['binding_sha256'] = 'f' * 64
+    assert not ref.prefer_default(*key, **kwargs)
+
+
+def test_production_environment_cannot_enable_legacy_writes(monkeypatch):
+    from types import SimpleNamespace
+    import asyncio
+    monkeypatch.setenv("CRUCIBLE_RESOURCE_PUBLISHING", "true")
+    gate = rp.ResourceIngestBoundary(None, None, SimpleNamespace(production=True), None)
+    assert not gate.enabled
+    calls = []
+    async def send(event):
+        calls.append(event)
+    async def unexpected():
+        raise AssertionError("Read a legacy publication body in production")
+    for kind in (b"application/json", b"application/zip"):
+        calls.clear()
+        asyncio.run(gate({'type': 'http', 'method': 'POST', 'path': rp.resource_identity.UPLOAD_PATH,
+                          'headers': [(b'content-type', kind)]}, unexpected, send))
+        assert calls[0]["status"] == 404
+
+
+def test_unreviewed_arrival_is_history_only_in_production(system, monkeypatch):
+    from types import SimpleNamespace
+    app, client = system
+    saved = rp.ingest(app.state.db, archive(*fixture_files()), IDENTITY, NOW)
+    approved = client.get(URL).json()
+    identity = saved['publication_id']
+    assert approved['publication']['measurement_status'] == "diagnostic"
+    # Simulate the reader after production cutover with the legacy DB intact.
+    monkeypatch.setattr(app.state, "settings", SimpleNamespace(**{**vars(app.state.settings), "production": True}))
+    hidden = client.get(URL).json()
+    assert hidden['state'] == 'outdated' and hidden['publication'] is None and hidden['resources'] is None
+    assert identity in [row['id'] for row in hidden['historical']]
+    explicit = client.get(URL + '&projection=charts&publication_id=' + identity).json()
+    assert explicit['selected_historical'] and explicit['publication']['id'] == identity
+    assert explicit['publication']['measurement_status'] == 'diagnostic'
+    frozen = {**approved['expected'], "publication_id": identity, "reference_id": None,
+              "binding_sha256": rp.digest(approved['publication']['binding'])}
+    monkeypatch.setattr(ref, "_frozen_workflows", lambda: {("dhkem-x25519", "1"): frozen})
+    assert client.get(URL).json()['publication']['id'] == identity
+    frozen['binding_sha256'] = '0' * 64
+    assert client.get(URL).json()['publication'] is None

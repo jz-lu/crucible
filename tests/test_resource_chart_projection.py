@@ -58,7 +58,8 @@ def test_chart_values_and_method_context_equal_full_read_without_mutation(system
     for key in ("schema_revision", "state", "scheme_id", "version", "expected", "lifecycle",
                 "historical", "selected_historical"):
         assert compact[key] == full[key]
-    assert set(compact["publication"]) == {"id", "completeness", "outcome", "received_at", "binding", "source"}
+    assert set(compact["publication"]) == {"id", "completeness", "outcome", "received_at", "binding", "source", "measurement_status"}
+    assert compact["publication"]["measurement_status"] == "diagnostic"
     assert compact["publication"] == {key: full["publication"][key] for key in compact["publication"]}
     assert compact["publication"]["id"] == receipt["publication_id"]
     before, after = full["resources"]["configurations"][0], compact["resources"]["configurations"][0]

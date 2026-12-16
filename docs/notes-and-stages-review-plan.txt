@@ -1,5 +1,6 @@
-Current task ordering and completion status: docs/current-work-queue.txt.
-The detailed history below includes superseded candidates.
+Historical plan. See README.md for the current catalogue and
+docs/resource-publications.txt for the measurement procedure.
+The related work log in docs/current-work-queue.txt is also historical.
 
 Notes and challenge stages — local development checkpoint, 27 November 2026
 

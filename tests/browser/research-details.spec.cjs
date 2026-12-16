@@ -3,7 +3,9 @@ const corpus=require('../../web/map/notes.json');
 const {releases}=require('../../crucible/data/scheme_note_bindings.json');
 
 async function readSource(page,link,title,original){
-  await page.goto(link);
+  // A second navigation to the exact same fragment reloads the document in
+  // WebKit and can abort the reader's outstanding requests.
+  if (new URL(page.url()).hash !== new URL(link,page.url()).hash) await page.goto(link);
   const reader=page.locator('#notebook-workspace [data-nb=full]:visible');
   await expect(reader.locator('.nb-full-title')).toHaveText(title);
   await expect(reader.locator('#nb-readable-view .nb-readable-section').first()).toBeVisible();
@@ -105,5 +107,28 @@ test('source lines and headings give precise citations only after publication',a
     await page.goto(href);
     await expect(panel.locator('.nb-passage-selected')).toHaveAttribute('data-nb-location','L3');
     await expect(panel.locator('.nb-passage-selected .nb-source-line')).toHaveText('**A result** with a precise condition.');
+  }
+});
+
+test('method note cites the current comparison and exposes its exact numbered source',async({page})=>{
+  await signIn(page,'alice');
+  const report=require('../../crucible/data/reference_resources/index.json').comparison;
+  const latest=corpus.notes.find(n=>n.id==='research-resource-measurement').revisions.at(-1);
+  const base='/#notebook?note=curated%3Aresearch-resource-measurement';
+  const href=base+'&revision=3&sha256=e92e5b8be75e5fe6abb0dd03a76efd7ceb129fa89a267afc438be57483bf914b';
+  const pilot=corpus.notes.find(n=>n.id==='research-resource-measurement').revisions[1];
+  const previous=base+'&revision=2&sha256=2315de2598df4c4f52f3a31610955821048b92191e71b34b95b08000974c92c2';
+  const reader=page.locator('#notebook-workspace [data-nb=full]:visible');
+  for(const width of [1440,390,320]){
+    await page.setViewportSize({width,height:870});
+    await page.goto(href);
+    await expect(reader.locator('.nb-full-title')).toHaveText(latest.title);
+    await expect(reader.locator('#nb-readable-view')).toContainText('What crosses the wire?');
+    await expect(reader.locator('#nb-readable-view')).toContainText('same reference machine');
+    const targets=await reader.locator('.nb-citations .nb-research-sources a').evaluateAll(
+      links=>links.map(a=>new URL(a.href).pathname).sort());
+    expect(targets).toEqual(report.report_ids.map(id=>'/api/resource-publications/'+id+'/download').sort());
+    await readSource(page,href,latest.title,latest.body);
+    await readSource(page,previous,pilot.title,pilot.body);
   }
 });

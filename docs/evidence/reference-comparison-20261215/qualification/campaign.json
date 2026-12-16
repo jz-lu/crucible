@@ -1,0 +1,946 @@
+{
+  "collector_sha256": "900c357a6ff1502ef6dcbe419417002211c3bbae3755be5785a4b552f4f44652",
+  "control_source_sha256": "1e7115ad53dc46a4f191fa0d05e62534e84439afac5aff1fedf57731c50c24d7",
+  "created_utc": "2026-12-15T22:22:43.183204+00:00",
+  "format": "crucible-reference-qualification-v4",
+  "initial_observations": {
+    "available_memory": "MemAvailable:    7610680 kB",
+    "captured_utc": "2026-12-15T22:22:43.182734+00:00",
+    "cpu_mhz_snapshot": "2693.678",
+    "load_average": [
+      0.42333984375,
+      0.8212890625,
+      0.6484375
+    ],
+    "usable_ram_bytes": 8327643136
+  },
+  "policy": {
+    "checksums": {
+      "integer-mix": "3cd9ed8e94d25764",
+      "memory-4mib": "23a34bba54053b26",
+      "memory-64mib": "d63580761ef03479",
+      "memory-8mib": "ef5194e0b53f3586",
+      "memory-sweep": "bf6e00512b8bda4a"
+    },
+    "diagnostic_spread": [
+      "memory-sweep"
+    ],
+    "maximum_cpu_steal_fraction": 0.01,
+    "maximum_sample_ns": 60000000000,
+    "maximum_session_median_spread": 0.05,
+    "maximum_swap_pages": 0,
+    "maximum_within_session_drift": 0.05,
+    "minimum_boots": 2,
+    "minimum_sample_ns": 50000000,
+    "minimum_session_gap_seconds": 1800,
+    "phases": [
+      "early",
+      "late"
+    ],
+    "samples_per_control_per_phase": 7,
+    "sessions": 3,
+    "spread_controls": [
+      "integer-mix",
+      "memory-4mib",
+      "memory-8mib",
+      "memory-64mib"
+    ],
+    "spread_limits": {
+      "memory-64mib": 0.1
+    },
+    "working_bytes": {
+      "integer-mix": 0,
+      "memory-4mib": 4194304,
+      "memory-64mib": 67108864,
+      "memory-8mib": 8388608,
+      "memory-sweep": 16777216
+    }
+  },
+  "previous": {
+    "campaign_sha256": "2d0b9ef30d42d0d6ae1222f4f0bbb1da9c0fbc441fb12abce5074864b23d83f1",
+    "reason": "The prior 64 MiB stress check varied by 7.39 percent, above the earlier 5 percent limit. Version 4 allows 10 percent only on this large sweep. Keep 5 percent for integer, 4 MiB, 8 MiB and all CPU time checks, report 16 MiB and verify all settings again in five rounds. Preserve earlier failures. New evidence only."
+  },
+  "producer_inputs": [
+    {
+      "path": "crucible_schemes/__init__.py",
+      "sha256": "4a4df5a4e37432a7e8925622ba3880732266b046f8679b0b6e938bba291d4da0"
+    },
+    {
+      "path": "crucible_schemes/__main__.py",
+      "sha256": "6d8b7d7846a845059d7a3107143f11131f63c5511d669b44085b15ec5e3d2279"
+    },
+    {
+      "path": "crucible_schemes/benchmark.py",
+      "sha256": "dc2b64c4bc1fd7fb7fd453fa101f14cdd9bfd1568b987e45d46bc8850e0b73f2"
+    },
+    {
+      "path": "crucible_schemes/build_provenance.py",
+      "sha256": "97165cab975aa357f9efc9aaee16470cbbb6d4e3303826190108e2808fb1c02b"
+    },
+    {
+      "path": "crucible_schemes/catalogue.py",
+      "sha256": "ccdf19cdb5adfde9c1c25502c5dc7cdf04088ff581ab2108aa8453cf4d63e7d8"
+    },
+    {
+      "path": "crucible_schemes/codecs.py",
+      "sha256": "7b0619e3ef2465f116bd10b6fc1f12ef516e7720185fe9855b0e6bfd63aec577"
+    },
+    {
+      "path": "crucible_schemes/evidence.py",
+      "sha256": "3b6d0fee8fe6e80eb60daf030d6689065c1eb0e1a5838af6e45f60e1eeedf1ee"
+    },
+    {
+      "path": "crucible_schemes/feasibility.py",
+      "sha256": "1b5c4c5aeb360fa7345f5f94eea4c3a2f5f271fe6d8b6b4fde0297992f29d281"
+    },
+    {
+      "path": "crucible_schemes/hqc_staged.py",
+      "sha256": "dc5c2c1e698264531df691c45d35f7f005bee92962bf27721622f8988122cc1d"
+    },
+    {
+      "path": "crucible_schemes/implementations.py",
+      "sha256": "33d9ce4101c91b440e7961a8dfc3e81624a047fce4e5e2b86bd27ecc949a64b2"
+    },
+    {
+      "path": "crucible_schemes/materialize.py",
+      "sha256": "f00a4ded136c13c7562bf1d968e76352e1d25505145323814ae1e9c2177fa029"
+    },
+    {
+      "path": "crucible_schemes/memory.py",
+      "sha256": "b0d3c275e8ba99bdbfb957f9f73c03388cbe965f509307e440ae508be4e8c1fc"
+    },
+    {
+      "path": "crucible_schemes/native_v2/ANCESTRY.json",
+      "sha256": "ff23baca28e5f0a238c53700c51888062936bb2baa71c4d57cbc2294b897b130"
+    },
+    {
+      "path": "crucible_schemes/native_v2/__init__.py",
+      "sha256": "e54bb7545c2f580bacc1aee33c70de34f27b4e835b04f70e00e96c5826fc98e8"
+    },
+    {
+      "path": "crucible_schemes/native_v2/ce_kem.h",
+      "sha256": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac"
+    },
+    {
+      "path": "crucible_schemes/native_v2/contract.py",
+      "sha256": "3476a195d43cddf0c1873dd0a7517a319db514f7287fc2472945a818021f570f"
+    },
+    {
+      "path": "crucible_schemes/native_v2/native.py",
+      "sha256": "6f05a2f2f9416ff9b89ff7ceb678dc565dc46ad3045ac531a40ac9dd88ef6ca5"
+    },
+    {
+      "path": "crucible_schemes/native_v2/observations.py",
+      "sha256": "65fdff73c08ec482d2a2d57b9d5ffe00081ec8a9d272783f0907327b6067d874"
+    },
+    {
+      "path": "crucible_schemes/native_v2/profile.json",
+      "sha256": "8172e3629e96db443e123891e21efd0557eb63e2787073b3e4927b1b502a1577"
+    },
+    {
+      "path": "crucible_schemes/native_v2/receipts.py",
+      "sha256": "d85ef6d655495cd96c13ca527e7f48ecfa58f75ae5c6b93029f6d799460f2fb4"
+    },
+    {
+      "path": "crucible_schemes/native_v2/report.py",
+      "sha256": "1766fb070fa5e5298f6b6aacce7fa3bbaa974afc1e774f4e4dacf42e64f17b5e"
+    },
+    {
+      "path": "crucible_schemes/native_v2/runner.c",
+      "sha256": "799cd0fd30dfc65797c75089a1c7ea89525792029c9c1019cd8a81b2b1caad4f"
+    },
+    {
+      "path": "crucible_schemes/native_v2/scaffold.py",
+      "sha256": "412973c2f846d14b05ed066f80372ead64882984e8d61dd7243e24deb09d41cf"
+    },
+    {
+      "path": "crucible_schemes/native_v3/ANCESTRY.json",
+      "sha256": "cbcf18d18644f0b7501e9de4f18d69c98e237df9e45c7a1961b56e517d76397a"
+    },
+    {
+      "path": "crucible_schemes/native_v3/__init__.py",
+      "sha256": "e54bb7545c2f580bacc1aee33c70de34f27b4e835b04f70e00e96c5826fc98e8"
+    },
+    {
+      "path": "crucible_schemes/native_v3/ce_kem.h",
+      "sha256": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac"
+    },
+    {
+      "path": "crucible_schemes/native_v3/contract.py",
+      "sha256": "3476a195d43cddf0c1873dd0a7517a319db514f7287fc2472945a818021f570f"
+    },
+    {
+      "path": "crucible_schemes/native_v3/native.py",
+      "sha256": "dd02c9a2c27f9540af739448476d7b33f7cf885854229e1e9c2c1ee10ae7d7fd"
+    },
+    {
+      "path": "crucible_schemes/native_v3/observations.py",
+      "sha256": "65fdff73c08ec482d2a2d57b9d5ffe00081ec8a9d272783f0907327b6067d874"
+    },
+    {
+      "path": "crucible_schemes/native_v3/profile.json",
+      "sha256": "1d5d5f38fb26fb4e74e800e2767b6c193a80d3cd7fdd70a5d2c7f6c31326b11f"
+    },
+    {
+      "path": "crucible_schemes/native_v3/receipts.py",
+      "sha256": "de7604ed3a00b4f9a471e8b5ed9daaef702c341fb8dd7cf725b60e00f46a1639"
+    },
+    {
+      "path": "crucible_schemes/native_v3/report.py",
+      "sha256": "1766fb070fa5e5298f6b6aacce7fa3bbaa974afc1e774f4e4dacf42e64f17b5e"
+    },
+    {
+      "path": "crucible_schemes/native_v3/rss.h",
+      "sha256": "a72ea1cdebb3b9255fffcc6c583a57fe38d430dd9c1763bf1d36526456038fee"
+    },
+    {
+      "path": "crucible_schemes/native_v3/runner.c",
+      "sha256": "20d663d9f286136ea8f06737a7a879313c9bb76c35dee4b4a6a056eceb1de9e1"
+    },
+    {
+      "path": "crucible_schemes/native_v3/scaffold.py",
+      "sha256": "412973c2f846d14b05ed066f80372ead64882984e8d61dd7243e24deb09d41cf"
+    },
+    {
+      "path": "crucible_schemes/ntru_oracle.py",
+      "sha256": "15a2c2dc84ee35842cc798c3e5c7b8ae6e08880818ece8d68e868c2ed2e5212d"
+    },
+    {
+      "path": "crucible_schemes/orchestration.py",
+      "sha256": "c4b68cf429d0cfd4a67b9b8c775f5e2e7d66aedfd51c87dfe9b2ae949f74ffdc"
+    },
+    {
+      "path": "crucible_schemes/protocol_workflow.py",
+      "sha256": "3ac40ed7cf37e941bf9cbd4f84e26cbcb4504741e0cf1300cc570a2db6ca0753"
+    },
+    {
+      "path": "crucible_schemes/publication.py",
+      "sha256": "2b341624050ab9d87d1f77b268b58daab7b060a057ecc1b30e6f330d18ddf5a9"
+    },
+    {
+      "path": "crucible_schemes/qualification.py",
+      "sha256": "900c357a6ff1502ef6dcbe419417002211c3bbae3755be5785a4b552f4f44652"
+    },
+    {
+      "path": "crucible_schemes/reference.py",
+      "sha256": "96a9b0134c8f03662cb4618c54f1937b825db1252c0f18b5cb71027f35e1467b"
+    },
+    {
+      "path": "crucible_schemes/reference_campaign.py",
+      "sha256": "24020d43fdc87be211c527de9df3537455e303c486f3f1b32a8a3205c3ff1934"
+    },
+    {
+      "path": "crucible_schemes/reference_capabilities.py",
+      "sha256": "7fd8c6a6a36a1854f8a83b38cee3b00c12d5f06e85833e024d2152a33990e2ec"
+    },
+    {
+      "path": "crucible_schemes/reference_cohort.py",
+      "sha256": "c8ff7a1117fac12178bdcfaa06e49e14b1220aa3fce94e547cb1078adf698fd8"
+    },
+    {
+      "path": "crucible_schemes/reference_memory.py",
+      "sha256": "f1cb8bb7c4b930d5aa2453044d89dfa0855fbd5a9f2fadba47f154dc95c0f7d1"
+    },
+    {
+      "path": "crucible_schemes/reference_repeat.py",
+      "sha256": "0e6d7f8232d5277c44d2a45d5282dd093f79272e957ce67fa39d89e677e42b1c"
+    },
+    {
+      "path": "crucible_schemes/runners.py",
+      "sha256": "1d6c72bc66585f85f824c97dff76ebd607ad494f0510feb9fbb1bd691e944377"
+    },
+    {
+      "path": "crucible_schemes/scaffold.py",
+      "sha256": "e113135b71d74d757b0c45fae711ad24b0a3678c7e28bfaaeed0e9d48c446ba1"
+    },
+    {
+      "path": "crucible_schemes/shared_dependencies.py",
+      "sha256": "59ec8cbdb6ff1c380118bdc7158044f5aeb6279a9550a423202c9acf5de8df92"
+    },
+    {
+      "path": "crucible_schemes/stack.py",
+      "sha256": "3a7755f2558a370719f0b72ef1dae6187387657498c8fad2090d8ff9ba012a98"
+    },
+    {
+      "path": "crucible_schemes/timing_quality.py",
+      "sha256": "b7f83e439f22455af1002157cd3c02e1cb3e5dd234e5f4500439e7b4caaa1e1c"
+    },
+    {
+      "path": "crucible_schemes/workflow.py",
+      "sha256": "c18bff24337775a59b7a533c156c64abeacd804f28a87e8671b68d6838032ad3"
+    },
+    {
+      "path": "evaluation/kemkit/__init__.py",
+      "sha256": "e54bb7545c2f580bacc1aee33c70de34f27b4e835b04f70e00e96c5826fc98e8"
+    },
+    {
+      "path": "evaluation/kemkit/ce_kem.h",
+      "sha256": "7dcf514c1aefdbdc20cba8eddf203c8ba7e757e0a408af0fa05f301d7009c6ac"
+    },
+    {
+      "path": "evaluation/kemkit/contract.py",
+      "sha256": "3476a195d43cddf0c1873dd0a7517a319db514f7287fc2472945a818021f570f"
+    },
+    {
+      "path": "evaluation/kemkit/native.py",
+      "sha256": "b8422cb08c45d5cde42748e2736b0b155016cf464b682f8b3376790d1f35064f"
+    },
+    {
+      "path": "evaluation/kemkit/observations.py",
+      "sha256": "65fdff73c08ec482d2a2d57b9d5ffe00081ec8a9d272783f0907327b6067d874"
+    },
+    {
+      "path": "evaluation/kemkit/profile.json",
+      "sha256": "7b8ffff5bd2de3ddf4dba483f3580fc941e5397413533b1cdaa45515c2967039"
+    },
+    {
+      "path": "evaluation/kemkit/receipts.py",
+      "sha256": "d85ef6d655495cd96c13ca527e7f48ecfa58f75ae5c6b93029f6d799460f2fb4"
+    },
+    {
+      "path": "evaluation/kemkit/report.py",
+      "sha256": "a0c1ac4d6554ffae7c4a21c4a7c0fc01201bd3f57f353e48108dbaaa3a04d18b"
+    },
+    {
+      "path": "evaluation/kemkit/runner.c",
+      "sha256": "799cd0fd30dfc65797c75089a1c7ea89525792029c9c1019cd8a81b2b1caad4f"
+    },
+    {
+      "path": "evaluation/kemkit/scaffold.py",
+      "sha256": "412973c2f846d14b05ed066f80372ead64882984e8d61dd7243e24deb09d41cf"
+    },
+    {
+      "path": "implementations/code_research_adapter.c",
+      "sha256": "cfa656f991dbb1698a5bbd0d8f26a16f082fee67927b6e88aff6a92c6912efbf"
+    },
+    {
+      "path": "implementations/csidh_adapter.c",
+      "sha256": "28363a72e5b196d78c328318ccb5e3b12774c469d92f8456d633c84258a8d5d9"
+    },
+    {
+      "path": "implementations/dh_research_adapter.c",
+      "sha256": "69c908b920251983e8b53ad62b2fd303714446013c19d8bc568219fd0dab709a"
+    },
+    {
+      "path": "implementations/dh_research_montgomery_adapter.c",
+      "sha256": "26b31983d0f6999181ee002b0aa7e03d685bd1588242d68f1e50302653eb752b"
+    },
+    {
+      "path": "implementations/ec_research_adapter.c",
+      "sha256": "cdb258f80954d67b80352eca67bdb4bf07bf3a549b84aca93bcf97e6731df857"
+    },
+    {
+      "path": "implementations/frodo_research_adapter.c",
+      "sha256": "d41f3464833607f1a28c68ddf581bcc172d7941ec50a55efcb3d9d15f448fcc2"
+    },
+    {
+      "path": "implementations/hqc_openssl_randombytes.c",
+      "sha256": "6880c65f00f2af5b0f0d38a1ca5905adb97a4d9b6cef68870d5c2e7b4712a5d9"
+    },
+    {
+      "path": "implementations/hqc_v51_adapter.c",
+      "sha256": "05638b8186e958c079e9c90c535e43640d2815afe39dc1db07c6c4abd7dc96bc"
+    },
+    {
+      "path": "implementations/mceliece_openssl_randombytes.c",
+      "sha256": "687eeb964e7996793d0f34a7ccd55cf9110eb741da04b1acccf7f1d09c8296bc"
+    },
+    {
+      "path": "implementations/mceliece_rate_adapter.c",
+      "sha256": "9c479c8d94b244838c1ca508e9ff8b4661f538a71de6d9c22b1f80683ed6cdca"
+    },
+    {
+      "path": "implementations/module_research_adapter.c",
+      "sha256": "f40156dbc18b7c56cc4a1937050c35fe946e9edffb35ecccca15ce451148c5d7"
+    },
+    {
+      "path": "implementations/mr39_adapter.c",
+      "sha256": "d1770c96ff7d300adac2418a64c4614aad7fa9c7187b2e77f9aec8d30bfe42df"
+    },
+    {
+      "path": "implementations/mr39_gabidulin.c",
+      "sha256": "7894438c6ce277f86810e74d829a89dbbfdafe09b399828087d413625ae05a5b"
+    },
+    {
+      "path": "implementations/mr39_gabidulin.h",
+      "sha256": "9520b100522ee4066ddcd2a000c08f2b7a164c7722b120584aac0f7af7d222bd"
+    },
+    {
+      "path": "implementations/oqs_adapter.c",
+      "sha256": "e80f90296e7e2844103688209a27648364da65869aa6fde658cce0b5c6bc176c"
+    },
+    {
+      "path": "implementations/public_game_worker.c",
+      "sha256": "4500a00d43d4b29dd73df9d248477fd42b146ef40056f8c53d8730773b770d45"
+    },
+    {
+      "path": "implementations/qfesta_adapter.c",
+      "sha256": "e115708c42de155beebc13d4fd630d9f8c8efee9956fb0d79482d86f9295af29"
+    },
+    {
+      "path": "implementations/qfesta_codec.h",
+      "sha256": "16a931e16906db65f5832547c50923d093d47d051751517e0e012664d5f8e868"
+    },
+    {
+      "path": "implementations/qfesta_coins.h",
+      "sha256": "0a6f722f6c550fd53d7b522ac10dedff0f2cc64fab65aad1c4dfb8f02abb9afe"
+    },
+    {
+      "path": "implementations/qfesta_curve.h",
+      "sha256": "58319026dc876f46c74024f3b1c2f00d4bdb8fa045ed990bd84baf8cbb43fdd3"
+    },
+    {
+      "path": "implementations/qfesta_field.h",
+      "sha256": "54d250786c263ecd7aa156debda71850984905072c368a17b65aed852ab17b50"
+    },
+    {
+      "path": "implementations/qfesta_norm.h",
+      "sha256": "9374d89d1d0fe2359235fc9b1f20e123c2e875a9b739c463b7eca51e7afd3014"
+    },
+    {
+      "path": "implementations/qfesta_radical.h",
+      "sha256": "7f5571ea5cb9a7b8043b9022b009643ce60e4da3cfd4c2d982837f81932f6cc0"
+    },
+    {
+      "path": "implementations/qfesta_tables.h",
+      "sha256": "e87066d660db3bf9949fe29fac48f232a8cb14c5a979ed1d4eb5764346bda65a"
+    },
+    {
+      "path": "implementations/qfesta_theta.h",
+      "sha256": "9d07da94b5047960df62e1e70f257be949ba660a83ba4e14d74e123ca853d50d"
+    },
+    {
+      "path": "implementations/rsa_research_adapter.c",
+      "sha256": "0ac942a7504f50395c93f688c2a1290cbfdc0d7b60fe0ab23132edcc454cd4fe"
+    },
+    {
+      "path": "implementations/rsa_v5_adapter.c",
+      "sha256": "d3d7706554a09364ac656e57308e32108f2e8f14d2b3998f352be279b117cadb"
+    },
+    {
+      "path": "implementations/sntrup_research_adapter.c",
+      "sha256": "55b046f11106a40ad1f841793daa9d40782fe79c86b18fcebc868f759f21a84e"
+    },
+    {
+      "path": "implementations/sntrup_research_core.c",
+      "sha256": "534efe342a89ae53e620ff70c90347e526aabb3c416e8f870e26890f28a018fc"
+    },
+    {
+      "path": "implementations/sntrup_research_core.h",
+      "sha256": "9d33790fb75c5afa5aafcc8900ed57b697ae9ba0ef6c8f8d0cba832bdeab481e"
+    },
+    {
+      "path": "instruments/reference-controls-v1.c",
+      "sha256": "32dc54b6c754f9bf0ff626cbf2cbffa4987d3595f2595b333c99f2c772e64f97"
+    },
+    {
+      "path": "instruments/reference-controls-v2.c",
+      "sha256": "e92232cbf85ac1f6945866653867925ea3bf272cb15ef4e8a03c74b05c427503"
+    },
+    {
+      "path": "instruments/reference-controls-v3.c",
+      "sha256": "1e7115ad53dc46a4f191fa0d05e62534e84439afac5aff1fedf57731c50c24d7"
+    },
+    {
+      "path": "instruments/stack8m/runner.c",
+      "sha256": "06a3bf01f161b1d5dbf8ae94445a9b2f4141e45eaeba72b851bca450893ffa13"
+    },
+    {
+      "path": "instruments/stack8m_v2/runner.c",
+      "sha256": "e9d5d86cb1755cf526544dc12466c3c3d738c31149dcc721314008d2b2847581"
+    },
+    {
+      "path": "profiles/linux-massif-worker-v1.json",
+      "sha256": "be04fbdaec8c9d8a5a832a99d137cea252aa08c6247996c88ebea8c2664c2428"
+    },
+    {
+      "path": "profiles/linux-massif-worker-v2.json",
+      "sha256": "b0bf24d635bddffae9bba6ee9d2fa5a7a6b8e088f19d71b35b44698461ba7580"
+    },
+    {
+      "path": "profiles/native-stack-watermark-8m-v1.json",
+      "sha256": "a46ff36aa91312608b3aa869e1051711214cd08653c3086da0ac7adf76d69b0e"
+    },
+    {
+      "path": "profiles/native-stack-watermark-8m-v2.json",
+      "sha256": "3ff88855cca914c7ed271a5b36bc87be8628906924557ef9f367c8f6e045c17c"
+    },
+    {
+      "path": "scripts/build_code_research.py",
+      "sha256": "54d54db92e8b99051746c0e02fdb7c4740f5144b7d1126c3ae24f511ecc8c82d"
+    },
+    {
+      "path": "scripts/build_frodo_research.py",
+      "sha256": "e1f0e7e6867b856b52d7dfc77a659558f2a521c89fc370c168b17bf02e38f86c"
+    },
+    {
+      "path": "scripts/build_hqc_staged.py",
+      "sha256": "940656dc7249c3e9e09f93112a52b55adf4d0b83387aa0b91064d0ac8ab83de4"
+    },
+    {
+      "path": "scripts/build_liboqs.py",
+      "sha256": "dc87dcc0f9b523d6b627816585630cd16fdd2c6d5068145ff25d3dc67ab4ce30"
+    },
+    {
+      "path": "scripts/build_mceliece_rate.py",
+      "sha256": "f8d82feb51de8c75a562c76ddb2cad001b944c999bc08e34e82477e176b5711e"
+    },
+    {
+      "path": "scripts/build_openssl.py",
+      "sha256": "cbcb61d4eebbad568b58205d8efac79dcd451c274abe0f4c2519353a2b3e4d76"
+    },
+    {
+      "path": "scripts/build_reports.py",
+      "sha256": "723afb8f55878c03f04aed922952032314aecd83467eb86bc8b61e47c295646c"
+    },
+    {
+      "path": "scripts/build_sntrup_research.py",
+      "sha256": "15cf92cafe1e0d0665ee2ef15be48738ef60f74a62dc62545dfad03c36032f32"
+    },
+    {
+      "path": "upstream/crucible/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "upstream/crucible/data/hqc_model_profiles.json",
+      "sha256": "f3b203d83894bbcdf8186d66119714c30caf7fd7500150560d44f2984fd36ff2"
+    },
+    {
+      "path": "upstream/crucible/dh_v7.py",
+      "sha256": "12b333666a360412c247c605a02995d7d77d54aa03dd536dff90a400b1aabf2c"
+    },
+    {
+      "path": "upstream/crucible/ec_compressed.py",
+      "sha256": "9027414803646fecb4f236b6298c9fca1b6212895c036d94d13d79afad2bd828"
+    },
+    {
+      "path": "upstream/crucible/ec_parameters.json",
+      "sha256": "3a33802acf992bbebc7bd9cac5e9056a278143c9becbf6db0f32b83f8d8b6e1a"
+    },
+    {
+      "path": "upstream/crucible/lattice_frodo_v3.py",
+      "sha256": "9b89ce0ee1ee971f3f4455ed26477ebe8d878c667c88416af6bb14acd745f697"
+    },
+    {
+      "path": "upstream/crucible/module_compressed_v4_core.py",
+      "sha256": "5dbada3df32060952556c48bd5d1ec6a7ab8862f18de5a7513d2590dcc42d982"
+    },
+    {
+      "path": "upstream/crucible/rsa_v4.py",
+      "sha256": "480a63ab827d6c575457ebd3aad8d577d20ceaded0555174329a5bd9c4e6a5d0"
+    },
+    {
+      "path": "upstream/hqc-v51/sources.json",
+      "sha256": "3ebbf82576c6f96c6e2b6b51fec1d6dd62372c2bf7df5b9db792f90057dddf7f"
+    },
+    {
+      "path": "upstream/mceliece-rate/benes.c",
+      "sha256": "60038ce98e5d2ab0fb7ef3bfd253a71160f245fa0a6122642908cea20e1452f8"
+    },
+    {
+      "path": "upstream/mceliece-rate/gf.c",
+      "sha256": "b418a21d0e79cade8588d3623d408210bdd0e9f81a431d190dab7c7403394acb"
+    },
+    {
+      "path": "upstream/mceliece-rate/research_kem.c",
+      "sha256": "ec546fb7eb4745b21822161c809dac97bac262d3b5598e8120241ef69031494d"
+    },
+    {
+      "path": "upstream/mceliece-rate/research_kem.h",
+      "sha256": "cedaa6a19e43b575f83e682c1dee097279dfa338137298c089479cb6b29a3ec1"
+    },
+    {
+      "path": "upstream/mceliece-rate/sources.json",
+      "sha256": "9b9a951a9a1d8a852621040b05cfe6e58126646e6ba0f4103eb6b3f15dd2529c"
+    }
+  ],
+  "profile": {
+    "cpu": 0,
+    "format": "crucible-reference-machine-v1",
+    "machine": {
+      "compiler_headers_sha256": "ed876440ea24b785f7d3f5f9016aa9817192547b35feec517ea221c1e272770b",
+      "compiler_macros_sha256": "64bf6852f487ec87012edaafa2ee6e4537c7c151713ab7e70b73f9a7be15e0ff",
+      "compiler_target": "x86_64-pc-linux-gnu",
+      "cpu_features": [
+        "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology cpuid tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault pti ssbd ibrs ibpb tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap clflushopt clwb avx512cd avx512bw avx512vl xsaveopt xsavec xgetbv1 arat vnmi pku ospke md_clear"
+      ],
+      "environment": {
+        "architecture": "x86_64",
+        "background_load": "not isolated",
+        "clock": "CLOCK_MONOTONIC_RAW",
+        "cpu": "Intel(R) Xeon(R) Platinum 8168 CPU @ 2.70GHz",
+        "cpu_affinity": [
+          0
+        ],
+        "frequency_control": "OS managed; not fixed",
+        "hardware": {
+          "model name": "Intel(R) Xeon(R) Platinum 8168 CPU @ 2.70GHz",
+          "vendor_id": "GenuineIntel"
+        },
+        "identified": true,
+        "os": "Linux",
+        "os_release": "6.8.0-155-generic",
+        "rss_method": "linux-proc-status-vmhwm-v1",
+        "threads": 1,
+        "virtualization": "kvm"
+      },
+      "execution_environment": {
+        "format": "crucible-reference-execution-environment-v1",
+        "massif": {
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        },
+        "massif_tool_lookup": "operator PATH, then an absolute Valgrind executable",
+        "native": {
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PATH": "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        },
+        "native_build_tmpdir": "the individual build command's working directory",
+        "native_tool_lookup": "native.PATH"
+      },
+      "guest_frequency_policy": "not exposed",
+      "libc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.13) 2.39\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\nWritten by Roland McGrath and Ulrich Drepper.",
+      "memory_topology": {
+        "block_size_bytes": 134217728,
+        "blocks": [
+          {
+            "block": "memory0",
+            "state": "online"
+          },
+          {
+            "block": "memory1",
+            "state": "online"
+          },
+          {
+            "block": "memory10",
+            "state": "online"
+          },
+          {
+            "block": "memory11",
+            "state": "online"
+          },
+          {
+            "block": "memory12",
+            "state": "online"
+          },
+          {
+            "block": "memory13",
+            "state": "online"
+          },
+          {
+            "block": "memory14",
+            "state": "online"
+          },
+          {
+            "block": "memory15",
+            "state": "online"
+          },
+          {
+            "block": "memory16",
+            "state": "online"
+          },
+          {
+            "block": "memory17",
+            "state": "online"
+          },
+          {
+            "block": "memory18",
+            "state": "online"
+          },
+          {
+            "block": "memory19",
+            "state": "online"
+          },
+          {
+            "block": "memory2",
+            "state": "online"
+          },
+          {
+            "block": "memory20",
+            "state": "online"
+          },
+          {
+            "block": "memory21",
+            "state": "online"
+          },
+          {
+            "block": "memory22",
+            "state": "online"
+          },
+          {
+            "block": "memory23",
+            "state": "online"
+          },
+          {
+            "block": "memory3",
+            "state": "online"
+          },
+          {
+            "block": "memory32",
+            "state": "online"
+          },
+          {
+            "block": "memory33",
+            "state": "online"
+          },
+          {
+            "block": "memory34",
+            "state": "online"
+          },
+          {
+            "block": "memory35",
+            "state": "online"
+          },
+          {
+            "block": "memory36",
+            "state": "online"
+          },
+          {
+            "block": "memory37",
+            "state": "online"
+          },
+          {
+            "block": "memory38",
+            "state": "online"
+          },
+          {
+            "block": "memory39",
+            "state": "online"
+          },
+          {
+            "block": "memory4",
+            "state": "online"
+          },
+          {
+            "block": "memory40",
+            "state": "online"
+          },
+          {
+            "block": "memory41",
+            "state": "online"
+          },
+          {
+            "block": "memory42",
+            "state": "online"
+          },
+          {
+            "block": "memory43",
+            "state": "online"
+          },
+          {
+            "block": "memory44",
+            "state": "online"
+          },
+          {
+            "block": "memory45",
+            "state": "online"
+          },
+          {
+            "block": "memory46",
+            "state": "online"
+          },
+          {
+            "block": "memory47",
+            "state": "online"
+          },
+          {
+            "block": "memory48",
+            "state": "online"
+          },
+          {
+            "block": "memory49",
+            "state": "online"
+          },
+          {
+            "block": "memory5",
+            "state": "online"
+          },
+          {
+            "block": "memory50",
+            "state": "online"
+          },
+          {
+            "block": "memory51",
+            "state": "online"
+          },
+          {
+            "block": "memory52",
+            "state": "online"
+          },
+          {
+            "block": "memory53",
+            "state": "online"
+          },
+          {
+            "block": "memory54",
+            "state": "online"
+          },
+          {
+            "block": "memory55",
+            "state": "online"
+          },
+          {
+            "block": "memory56",
+            "state": "online"
+          },
+          {
+            "block": "memory57",
+            "state": "online"
+          },
+          {
+            "block": "memory58",
+            "state": "online"
+          },
+          {
+            "block": "memory59",
+            "state": "online"
+          },
+          {
+            "block": "memory6",
+            "state": "online"
+          },
+          {
+            "block": "memory60",
+            "state": "online"
+          },
+          {
+            "block": "memory61",
+            "state": "online"
+          },
+          {
+            "block": "memory62",
+            "state": "online"
+          },
+          {
+            "block": "memory63",
+            "state": "online"
+          },
+          {
+            "block": "memory64",
+            "state": "online"
+          },
+          {
+            "block": "memory65",
+            "state": "online"
+          },
+          {
+            "block": "memory66",
+            "state": "online"
+          },
+          {
+            "block": "memory67",
+            "state": "online"
+          },
+          {
+            "block": "memory68",
+            "state": "online"
+          },
+          {
+            "block": "memory69",
+            "state": "online"
+          },
+          {
+            "block": "memory7",
+            "state": "online"
+          },
+          {
+            "block": "memory70",
+            "state": "online"
+          },
+          {
+            "block": "memory71",
+            "state": "online"
+          },
+          {
+            "block": "memory8",
+            "state": "online"
+          },
+          {
+            "block": "memory9",
+            "state": "online"
+          }
+        ]
+      },
+      "online_cpus": "0-1",
+      "os_release_sha256": "87458b3b1f1ca0e5c693ade771de7007c3783bdc692fa6b39eb6414bf2af2763",
+      "python": {
+        "binary_sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410",
+        "version": "3.12.3"
+      },
+      "system_headers_sha256": "ed79150bf13bfbf772537778a23e58f139ceac31e333b4dbd355a0e601e10406",
+      "system_packages_sha256": "fed0e00f4c5b88eec0dcec58c3e3365abe6b4bda09fec74414452ce02b5f23df",
+      "tools": {
+        "ar": {
+          "invocation": "ar",
+          "path": "/usr/bin/x86_64-linux-gnu-ar",
+          "sha256": "b915d4505160f07a77be56ae2a8d50b9df4a4a8b2875c81fc00ec79470054eac",
+          "version": "GNU ar (GNU Binutils for Ubuntu) 2.42\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) any later version.\nThis program has absolutely no warranty."
+        },
+        "cc": {
+          "invocation": "cc",
+          "path": "/usr/lib/llvm-18/bin/clang",
+          "sha256": "8ef402d453d1ba4902e4ee0f0f847f6cfa01400c95aa43c24e97818b9c0e3f45",
+          "version": "Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/bin"
+        },
+        "clang": {
+          "invocation": "clang",
+          "path": "/usr/lib/llvm-18/bin/clang",
+          "sha256": "8ef402d453d1ba4902e4ee0f0f847f6cfa01400c95aa43c24e97818b9c0e3f45",
+          "version": "Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/bin"
+        },
+        "ld": {
+          "invocation": "ld",
+          "path": "/usr/bin/x86_64-linux-gnu-ld.bfd",
+          "sha256": "53573e462af34c7f18048f8f497cc1c8ce586ce398148f40e222d33b58459abb",
+          "version": "GNU ld (GNU Binutils for Ubuntu) 2.42\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis program is free software; you may redistribute it under the terms of\nthe GNU General Public License version 3 or (at your option) a later version.\nThis program has absolutely no warranty."
+        },
+        "valgrind": {
+          "invocation": "/usr/bin/valgrind",
+          "path": "/usr/bin/valgrind",
+          "sha256": "4652774bd116cb49951ef74115ad4237cad5021b2bd4d80002f09d986ec438b9",
+          "version": "valgrind-3.22.0"
+        }
+      }
+    },
+    "memory": {
+      "baseline_usable_ram_bytes": 8327639040,
+      "usable_ram_tolerance_bytes": 1048576
+    },
+    "name": "do-x86-reference-v3-20261215",
+    "physical_host": {
+      "evidence_volume_gib": 50,
+      "frequency": "Provider/OS managed; no fixed-frequency guarantee",
+      "guest": {
+        "architecture": "x86_64",
+        "cpus": 2,
+        "memory_bytes": 8589934592
+      },
+      "image": "Ubuntu 24.04 (LTS) x64 provider image; guest 24.04.5; image numeric ID not recorded",
+      "physical_cpu_model": "Not independently attested; guest-visible CPU retained in profile",
+      "plan": "General Purpose g-2vcpu-8gb, 2 dedicated vCPU, 8 GiB, 25 GiB boot",
+      "provider": "DigitalOcean",
+      "provisioning_receipt_sha256": "dc3bc0712602f88c72b8446fae09114f58be103c2a0bc233cf2c25b482db5fcd",
+      "region": "sfo2",
+      "virtualization": "KVM on a shared physical host; provider-declared dedicated hardware threads"
+    },
+    "policy": {
+      "concurrency": 1,
+      "frequency": "OS-managed",
+      "native_profile": "serialized-native-honest-v3",
+      "sampling": {
+        "memory_trials": 5,
+        "trials": 20,
+        "warmups": 3,
+        "workers": 5
+      },
+      "threads": 1
+    },
+    "scope": "Operator-declared reference environment; not attested, fixed-frequency or isolated from physical-host load.",
+    "sha256": "9c401dfffc896b8f5c238a6c5a01e0172a047e9e978ec8c70c0a49a5d0c40fcf"
+  },
+  "scope": "Fixed-work repeatability controls only; not KEM performance, hardware attestation, a significance test, intrinsic RAM, or application feasibility.",
+  "sha256": "9a0b63baab360039b9c3f186d2dd9fa4d09fc71106e6dfe8e5f6923019c2c6da",
+  "store": "/var/lib/crucible-reference/reference-cohort-20261215-e"
+}

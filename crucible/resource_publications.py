@@ -340,7 +340,10 @@ class ResourceIngestBoundary:
         flag = os.getenv("CRUCIBLE_RESOURCE_PUBLISHING", "false")
         if flag not in {"true", "false"}:
             raise RuntimeError("CRUCIBLE_RESOURCE_PUBLISHING must be true or false")
-        self.enabled = flag == "true"
+        # Hosted results are diagnostic only. An old workflow or a stale
+        # environment setting must not even replace our expected bindings.
+        # Local simulation still exercises the full legacy archive contract.
+        self.enabled = flag == "true" and not settings.production
         self.upload_slot = asyncio.Semaphore(1)
 
     async def __call__(self, scope, receive, send):
@@ -455,6 +458,14 @@ def register_routes(app, db):
             prefer_reference = reference_resources.prefer_default(scheme_id, version,
                 activation=resource_state.expected_document(activation) if activation else None,
                 current_id=current.id if current else None, has_history=bool(history), retired=retired)
+            # A rollout may land after an older publisher has already queued
+            # new runner data. Retain the data under its own ID, never as an
+            # implicit substitute for a reviewed machine or workflow snapshot.
+            if app.state.settings.production and current and not prefer_reference:
+                frozen = reference_resources.frozen_workflow(
+                    scheme_id, version, resource_state.expected_document(activation) if activation else None, current.id)
+                if not frozen or digest(current.publication["binding"]) != frozen["binding_sha256"]:
+                    current, state = None, "outdated"
             packaged_history = reference_resources.metadata(scheme_id, version)
             # A package may replace only the exact source-reviewed workflow
             # identities. New activations/publications and retirement take the
@@ -485,6 +496,10 @@ def register_routes(app, db):
             if publication and projection == "charts":
                 publication = {key: publication[key] for key in
                                ("id", "completeness", "outcome", "received_at", "binding", "source")}
+            if publication:
+                # These data came from the legacy receiver. This classification
+                # is independent of CPU strings or platform claims in the data.
+                publication["measurement_status"] = "diagnostic"
             document = {"schema_revision": 2, "state": "outdated" if prefer_reference and selected else state, "publication": publication,
                 "resources": resource_document, "scheme_id": scheme_id, "version": version,
                 "expected": expected,

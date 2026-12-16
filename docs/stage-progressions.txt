@@ -1,4 +1,11 @@
-CURRENT ROUTE SNAPSHOT — 29 October 2026
+HISTORICAL ROUTE REVIEWS
+
+Use README.md for the current catalogue and challenge status. The release
+selection in crucible/registry.py and ordered settings in crucible/progressions.py
+are checked together in tests/test_progressions.py. Counts below refer to the
+dated snapshots, including earlier RSA, NTRU, HQC and McEliece releases.
+
+ROUTE SNAPSHOT — 29 October 2026
 
 Family              Release                       Stages  Configurations
 Finite-field DH     7                                  50              50

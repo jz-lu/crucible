@@ -1,12 +1,14 @@
-REFERENCE IMPLEMENTATION TIMINGS — METHOD v1
+REFERENCE IMPLEMENTATION TIMINGS — HISTORICAL METHOD v1
+
+Read this record alongside the original pilot reports only. The current
+graph procedure is in resource-measurements.txt and resource-publications.txt.
 
 Purpose
 
 Show the cost of implementing a proposal, separately from the challenge's attack
-cost and security claims. The authoritative website policy is METHOD in
-crucible/reference_policy.py, served at /api/protocol/reference-method. The
-computation graph's Method and results disclosure presents this policy and the
-provenance of any published local pilot. No web request runs a benchmark.
+cost and security claims. The policy for this pilot is METHOD in
+crucible/reference_policy.py, served at /api/protocol/reference-method.
+No web request runs a benchmark.
 Run and reproduction instructions are in reference-benchmarks.txt.
 
 Reference choice

@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from crucible import notebook
 from scripts.package_scheme_dossiers import preserve_history
+from scripts import reference_readings as readings
 
 IDENTIFIER = 'research-resource-measurement'
 GENERATOR = 'crucible-reference-measurement-note-v1'
@@ -32,7 +33,7 @@ def reading_prose(text):
     return '\n\n'.join(blocks)
 
 
-def authored(root=ROOT):
+def provisional(root=ROOT):
     manifest = json.loads((root/'docs/evidence/resource-methodology-source-20261204.json').read_text())
     raw = (root/'docs/resource-methodology-20261204/REFERENCE-MEASUREMENT-NOTE.md').read_bytes()
     if hashlib.sha256(raw).hexdigest() != SOURCE_SHA256 or manifest['note_sha256'] != SOURCE_SHA256:
@@ -84,17 +85,60 @@ def authored(root=ROOT):
     return content
 
 
+READING_SOURCE = 'faa3abcf183d077f0373d74cf4f8c04a97009da9682f998de971db6b562adf52'
+PRIOR_CONTENT = '2315de2598df4c4f52f3a31610955821048b92191e71b34b95b08000974c92c2'
+
+
+def authored(root=ROOT):
+    """Make the cited reports follow the reviewed plots, without a special viewer."""
+    manifest, reports = readings.comparison()
+    raw = (root / 'docs/examples/reference-comparison-reading.md').read_bytes()
+    if hashlib.sha256(raw).hexdigest() != READING_SOURCE:
+        raise ValueError('Changed comparison note source')
+    human, details = raw.decode().split('\n## Research details\n')
+    chunks = re.split(r'^## (.+)\n', human, flags=re.M)
+    sections = [{'id': slug, 'title': chunks[2 * i + 1], 'body': chunks[2 * i + 2].strip()}
+                for i, slug in enumerate(('traffic', 'operations', 'variation', 'limits'))]
+    if len(chunks) != 9:
+        raise ValueError('Expected four sections in the comparison note')
+    body = (details.strip() + '\n\n### Collection identities\n\n'
+            f"- Comparison: {manifest['sha256']}\n"
+            f"- Collection plan: {manifest['plan_sha256']}\n"
+            f"- Machine profile: {manifest['profile_sha256']}\n"
+            f"- Source: https://github.com/countableclouds/crucible-kems/tree/{manifest['source_commit']}")
+    content = {
+        'title': chunks[0].strip().removeprefix('# '),
+        'claim': 'How to compare message sizes, operation times and memory across 11 implementations on one machine.',
+        'conditions': '', 'body': body, 'sections': sections, 'statements': [], 'arguments': [],
+        'tags': ['ai-written', 'comparison'], 'kind': 'research-note',
+        'references': [readings.citation(reports[key]) for key in readings.TITLES], 'artifacts': [],
+        'extensions': {
+            'measurement_methodology': {'generator': GENERATOR, 'source_sha256': READING_SOURCE,
+                'source_commit': manifest['source_commit'], 'measurement_status': 'same-machine',
+                'comparison_sha256': manifest['sha256']},
+            'research_note': {'schema_version': 1, 'role': 'comparison', 'origin': 'crucible-compilation',
+                'scheme_ids': [], 'prepared_by': 'AI-written research prepared with Codex.',
+                'evidence_scope': 'Observed costs on the reference VM. No precision or security guarantee.'}}}
+    notebook.NoteContent.model_validate(content)
+    return content
+
+
 def plan(root=ROOT):
     original = json.loads((root/'web/map/notes.json').read_text())
-    result = deepcopy(original); content = authored(root)
-    note = next((n for n in result['notes'] if n['id']==IDENTIFIER),None)
-    if note is None:
-        note={'id':IDENTIFIER,'revisions':[]};result['notes'].append(note)
-    if any(r.get('extensions',{}).get('measurement_methodology',{}).get('generator')!=GENERATOR for r in note['revisions']):
-        raise ValueError('Another note owns the methodology identity')
-    current = {k:v for k,v in note['revisions'][-1].items() if k in notebook.CONTENT_FIELDS} if note['revisions'] else None
-    if current!=content:
-        note['revisions'].append({'revision':len(note['revisions'])+1,'createdAt':1796371200000,**content})
+    result = deepcopy(original)
+    note, = (n for n in result['notes'] if n['id'] == IDENTIFIER)
+    history = note['revisions']
+    earlier = provisional(root)
+    if (len(history) not in (2, 3) or notebook._hash(earlier) != PRIOR_CONTENT
+            or {k: v for k, v in history[1].items() if k in notebook.CONTENT_FIELDS} != earlier
+            or any(r['extensions']['measurement_methodology']['generator'] != GENERATOR for r in history)):
+        raise ValueError('Expected the original methodology editions')
+    content = authored(root)
+    new = {'revision': 3, 'createdAt': readings.edition_time(), **content}
+    if len(history) == 2:
+        history.append(new)
+    elif history[-1] != new:
+        raise ValueError('A published methodology revision cannot be overwritten')
     result['extensions']['editorial_selection']['archived'].pop(IDENTIFIER,None)
     notebook.validate_curated_workspace(result);preserve_history(original,result)
     spec=importlib.util.spec_from_file_location('methodology_map',root/'web/map/build.py')

@@ -9,8 +9,8 @@ publication is enabled by this document.
 
 Graph resources: review monthly and when inputs change
 ------------------------------------------------------
-Next routine freshness review: by 3 January 2027. The public implementation
-repository now owns the guarded daily producer; see the rollout status below.
+Next routine freshness review by 3 January 2027. Website timings use a
+complete reference VM campaign. GitHub runners provide diagnostics only.
 
 Review measured time/memory AND estimated attack work. They have different
 producers and must not be treated as the same measurement.
@@ -27,15 +27,9 @@ when required; do not silently merge measurements from different machines or
 rewrite historical identities. A monthly review need not rerun unchanged,
 compatible measurements just to make their date look recent.
 
-Rollout status, 3 December: the website receiver accepts the public producer
-countableclouds/crucible-kems. Its first all-binding run found a shared-dependency
-identity mismatch between preparation and consumer runners; the producer owner
-is resolving it. Daily remains disabled until successful publication and an
-unchanged-input no-op are verified. Historical reports remain available. The
-compiler-environment rules still require a qualified machine epoch; never make
-old profiles collect by silently changing their identity. See resource-publications.txt,
-resource-measurements.txt and the implementation repository's RESOURCE-MODELS.md
-and REFERENCE-WORKER.md for collection and qualification.
+Follow resource-publications.txt and resource-measurements.txt. Once any
+input changes, a fresh comparison needs the entire reviewed catalogue on one
+machine. Preserve all dated reports. Never restart the old scheduled publisher.
 
 For theoretical attack curves, check new accepted notes, improved algorithms,
 corrections and changed assumptions. Preserve the exact success probability,
@@ -43,14 +37,10 @@ computation model and cited revision. Compare with the best known estimate in
 that same scope; investigate gaps above the project's roughly 5–10-bit target.
 Do not lower a curve just to meet a target or hide an unproved heuristic.
 
-Run the maintained resource validation and receipt checks, review graph coverage
-and outliers, then deliberately publish the approved evidence binding through
-the existing workflow. Keep the prior evidence available. Measurement/report
-updates can use the resource-publication pipeline without a website redeploy;
-changes to formulas or note bindings need their applicable release checks.
-See resource-publications.txt. Once the guarded schedule is enabled, unchanged
-compatible inputs should reuse their completed reports; monthly review remains
-necessary for coverage, anomalies and theoretical estimates.
+Review coverage and outliers with the retained receipts. A replacement
+comparison, formula change or note binding goes through the website release
+checks and independent review. Freshness review remains separate from actual
+collection and publication. Keep the earlier release available for rollback.
 
 Other recurring checks
 ----------------------

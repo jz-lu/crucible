@@ -28,8 +28,12 @@ const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', name)
   const bindings = read('crucible/data/scheme_note_bindings.json');
   for (const [id,version,values,first,last] of families) {
     const scheme = {id,version}, release = bindings.releases.find(s=>s.scheme_id===id && s.version===version);
-    const note = workspace.notes.find(n=>'curated:'+n.id===release.note.id).revisions.at(-1);
-    assert.equal(release.note.revision,id==='qfesta-kem' ? 6 : 4);
+    const editions = workspace.notes.find(n=>'curated:'+n.id===release.note.id).revisions;
+    const note = editions.at(-1);
+    // Follow the latest edition in the published corpus. Its numbering and
+    // the observed argument links must agree with the release binding.
+    assert.equal(note.revision,editions.length);
+    assert.equal(release.note.revision,note.revision);
     const guide = api.overviewExchange(scheme);
     assert.equal(guide.steps.length,3);
     assert.equal(api.overviewExchange({id,version:'future'}),null);
