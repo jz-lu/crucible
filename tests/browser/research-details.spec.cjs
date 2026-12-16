@@ -3,7 +3,9 @@ const corpus=require('../../web/map/notes.json');
 const {releases}=require('../../crucible/data/scheme_note_bindings.json');
 
 async function readSource(page,link,title,original){
-  await page.goto(link);
+  // A second navigation to the exact same fragment reloads the document in
+  // WebKit and can abort the reader's outstanding requests.
+  if (new URL(page.url()).hash !== new URL(link,page.url()).hash) await page.goto(link);
   const reader=page.locator('#notebook-workspace [data-nb=full]:visible');
   await expect(reader.locator('.nb-full-title')).toHaveText(title);
   await expect(reader.locator('#nb-readable-view .nb-readable-section').first()).toBeVisible();
@@ -127,8 +129,6 @@ test('method note cites the current comparison and exposes its exact numbered so
       links=>links.map(a=>new URL(a.href).pathname).sort());
     expect(targets).toEqual(report.report_ids.map(id=>'/api/resource-publications/'+id+'/download').sort());
     await readSource(page,href,latest.title,latest.body);
-    await page.goto('/#challenge');
     await readSource(page,previous,pilot.title,pilot.body);
-    await page.goto('/#challenge');
   }
 });

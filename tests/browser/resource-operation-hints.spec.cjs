@@ -1,7 +1,7 @@
 const {test, expect, signIn} = require('./helpers.cjs');
 
 for (const width of [1440,390]) {
-  test(`operation hints close after pointer clicks and retain keyboard access at ${width}px`,async({page},testInfo)=>{
+  test(`operation hints close after pointer clicks and retain keyboard access at ${width}px`,async({page,browserName},testInfo)=>{
     await page.setViewportSize({width,height:1000});
     // Enable the current presentation on the portable fixture. Authentication
     // still comes from the real local session; no resource evidence is invented.
@@ -32,20 +32,22 @@ for (const width of [1440,390]) {
     }
     const first=group.locator('[data-resource-operation="keygen"]');
     // Start before this group and reach it with a genuine keyboard action.
+    // As in the map journey, Option+Tab includes controls in macOS WebKit.
+    const nextKey=browserName==='webkit' && process.platform==='darwin' ? 'Alt+Tab' : 'Tab';
     await page.locator('#overview-resources > summary').focus();
-    for(let i=0;i<12 && !await first.evaluate(el=>el===document.activeElement);i++)await page.keyboard.press('Tab');
+    for(let i=0;i<12 && !await first.evaluate(el=>el===document.activeElement);i++)await page.keyboard.press(nextKey);
     await expect(first).toBeFocused();
     await expect(first.locator('..').getByRole('tooltip')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(visibleHints).toHaveCount(0);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextKey);
     const second=group.locator('[data-resource-operation="encapsulate"]');
     await expect(second).toBeFocused();
     await expect(second.locator('..').getByRole('tooltip')).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(second).toBeFocused();
     await expect(second.locator('..').getByRole('tooltip')).toBeVisible();
-    await page.keyboard.press('Tab');await page.keyboard.press('Tab');
+    await page.keyboard.press(nextKey);await page.keyboard.press(nextKey);
     await expect(visibleHints).toHaveCount(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath('operation-hints-settled.png'),fullPage:true});

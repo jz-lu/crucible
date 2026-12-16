@@ -327,7 +327,12 @@ const report = {scheme_id: scheme.id, version: scheme.version, state: 'current',
   assert.equal(cleanChart.querySelector('.resource-measurement-summary').querySelector('a').href, '/api/resource-publications/' + id + '/download');
   assert.deepEqual(cleanChart.querySelectorAll('[data-resource-operation]').map(button => button.dataset.resourceOperation), ['keygen', 'encapsulate', 'decapsulate']);
   assert.equal(cleanChart.querySelector('[data-resource-operation="keygen"]').getAttribute('aria-pressed'), 'true');
-  const encapButton = cleanChart.querySelector('[data-resource-operation="encapsulate"]'); encapButton.focus(); encapButton.click();
+  // Some engines leave focus on the page until the click handler runs.
+  const keygenButton = cleanChart.querySelector('[data-resource-operation="keygen"]');
+  keygenButton.dispatchEvent({type:'click', detail:1});
+  assert.equal(cleanApp.document.activeElement, keygenButton);
+  const encapButton = cleanChart.querySelector('[data-resource-operation="encapsulate"]');
+  encapButton.dispatchEvent({type:'click', detail:1});
   assert.deepEqual(cleanChart.querySelectorAll('.chart-point').map(p => p.dataset.value), ['4', '4']);
   assert.equal(cleanChart.querySelector('[data-resource-operation="encapsulate"]').getAttribute('aria-pressed'), 'true');
   assert.match(cleanChart.querySelector('.resource-measurement-summary').textContent, /Median warm time · Fixture CPU/);

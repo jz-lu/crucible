@@ -132,7 +132,10 @@
       hint.id = 'resource-operation-hint-' + ++operationHintSequence; hint.setAttribute('role', 'tooltip');
       button.setAttribute('aria-describedby', hint.id);
       button.setAttribute('aria-pressed', String(value === current));
-      button.addEventListener('click', () => {
+      button.addEventListener('click', event => {
+        // WebKit can leave focus on the page after a pointer click. Keep the
+        // selected operation as the starting point for the next Tab press.
+        if (event.detail > 0 && document.activeElement !== button) button.focus({preventScroll: true});
         if (value === current) return;
         const card = button.closest('.overview-card'), focused = document.activeElement === button;
         change(value);
