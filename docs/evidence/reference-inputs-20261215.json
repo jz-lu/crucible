@@ -1,0 +1,155 @@
+{
+  "control_source_sha256": "1e7115ad53dc46a4f191fa0d05e62534e84439afac5aff1fedf57731c50c24d7",
+  "format": "crucible-reviewed-reference-inputs-v1",
+  "plan": {
+    "controls": {
+      "checksums": {
+        "integer-mix": "3cd9ed8e94d25764",
+        "memory-4mib": "23a34bba54053b26",
+        "memory-64mib": "d63580761ef03479",
+        "memory-8mib": "ef5194e0b53f3586",
+        "memory-sweep": "bf6e00512b8bda4a"
+      },
+      "diagnostic_spread": [
+        "memory-sweep"
+      ],
+      "maximum_cpu_steal_fraction": 0.01,
+      "maximum_sample_ns": 60000000000,
+      "maximum_session_median_spread": 0.05,
+      "maximum_swap_pages": 0,
+      "maximum_within_session_drift": 0.05,
+      "minimum_boots": 2,
+      "minimum_sample_ns": 50000000,
+      "minimum_session_gap_seconds": 1800,
+      "phases": [
+        "early",
+        "late"
+      ],
+      "samples_per_control_per_phase": 7,
+      "sessions": 3,
+      "spread_controls": [
+        "integer-mix",
+        "memory-4mib",
+        "memory-8mib",
+        "memory-64mib"
+      ],
+      "spread_limits": {
+        "memory-64mib": 0.1
+      },
+      "working_bytes": {
+        "integer-mix": 0,
+        "memory-4mib": 4194304,
+        "memory-64mib": 67108864,
+        "memory-8mib": 8388608,
+        "memory-sweep": 16777216
+      }
+    },
+    "format": "crucible-reference-cohort-v1-plan",
+    "measurement": {
+      "format": "crucible-reference-timing-rss-v1",
+      "measurement_producer_sha256": "ca7d7068fb424445c0b2eaf9eff8521bbf5be1adeee0426ad1ae856b77fab624",
+      "memory_mode": "rss",
+      "native_profile": "serialized-native-honest-v3",
+      "not_requested": [
+        "companion_stack",
+        "massif"
+      ],
+      "profile_sha256": "9c401dfffc896b8f5c238a6c5a01e0172a047e9e978ec8c70c0a49a5d0c40fcf",
+      "required": [
+        "communication",
+        "native_timing",
+        "process_rss"
+      ],
+      "sampling": {
+        "memory_trials": 5,
+        "trials": 20,
+        "warmups": 3,
+        "workers": 5
+      }
+    },
+    "policy": {
+      "format": "crucible-reference-cohort-v1",
+      "profile_sha256": "9c401dfffc896b8f5c238a6c5a01e0172a047e9e978ec8c70c0a49a5d0c40fcf",
+      "routes": [
+        {
+          "binding_sha256": "2e8194b32e60ab6433545b36579a3b05dd0f130848aa3a7fedfed01e26cdfd2b",
+          "key": "classic-mceliece@rate-research-v2",
+          "profiles": 63
+        },
+        {
+          "binding_sha256": "4d0ef331798e901bbf6740eebe0c914d749bc55231cadf40005f3ef524f973c9",
+          "key": "csidh-kem@csidh-action-v1",
+          "profiles": 64
+        },
+        {
+          "binding_sha256": "752d2df093b6118c28c6004f97d0040d7d8def77ae844fd0e650173bcc2cbe15",
+          "key": "dhkem-x25519@curve-compressed-v2",
+          "profiles": 50
+        },
+        {
+          "binding_sha256": "8a25f16b50425dae19403adb57374b32134b10727a015cf0abd2de4d583935b4",
+          "key": "frodokem@anchor-research-v3",
+          "profiles": 80
+        },
+        {
+          "binding_sha256": "7ad80956befcbb1db4480ca7292e844c8375d3e49d15689980625d8074e52cb5",
+          "key": "hqc@staged-v51-research-v4",
+          "profiles": 67
+        },
+        {
+          "binding_sha256": "f086a8476ddeb7d6f30d37cdbbb7df51d361e003123b65b584e45fec923eeb8e",
+          "key": "ml-kem@compressed-research-v4",
+          "profiles": 6
+        },
+        {
+          "binding_sha256": "2126f1e4009d2bdedd48300167a6aacb0137bf65c0246a964d83d5e195f20d6f",
+          "key": "mr39@mr39-ladder-v1",
+          "profiles": 10
+        },
+        {
+          "binding_sha256": "4b4a2f5b40d69bc1eaa8e39d049cc38a935e952806f49b78304e923d4c67a302",
+          "key": "qfesta-kem@qfesta-split-v1",
+          "profiles": 32
+        },
+        {
+          "binding_sha256": "b0ff90adc4185e3dc22a7f575d3153f0d2ffc49eec77d7fca7ac7bf39db36abc",
+          "key": "rsa-kem@5",
+          "profiles": 50
+        },
+        {
+          "binding_sha256": "71fa9e9c338feac2d7584c2023fc74998f941b617be999345cf8e0c3d7744c39",
+          "key": "sntrup@4",
+          "profiles": 18
+        },
+        {
+          "binding_sha256": "535008a83fa969e7bc2b2884266d7ca515820ccaa09b08213f47390c63e4b570",
+          "key": "teaching-dh-kem@7",
+          "profiles": 50
+        }
+      ]
+    },
+    "recipes": {
+      "check_liboqs.py": "09385891938bb0623292ef03db25710dc604dd02dbddec5b6723b070cbf34769",
+      "evaluate_on_ci.py": "c2bfb49454cefdd035c0ae27196bf10c24dfc61b6a4e34ab53a61aad3ae84463",
+      "prepare_hqc_source.py": "59a071ed017f31de128f15f1c429d58ffcf9504504e7683901f979f899057678",
+      "prepare_mceliece_source.py": "bfcad647ecb5cd8cc344d5f598d10c5dfd00d5126a3ad414a9c6679228f4bf00"
+    },
+    "repeat": {
+      "format": "crucible-reference-repeat-v1",
+      "hold_at_changed_operations": 2,
+      "maximum_ratio": 1.25,
+      "order": [
+        "keygen",
+        "encapsulate",
+        "decapsulate"
+      ],
+      "rounds": 5,
+      "trials": 20,
+      "warmups": 3
+    },
+    "sha256": "46a021a6939bbde73a38b69b018e7d69535c31a48d9b631f56d06fa173c8b565"
+  },
+  "qualification_source_sha256": "900c357a6ff1502ef6dcbe419417002211c3bbae3755be5785a4b552f4f44652",
+  "source_commit": "2266aaaed466eacd32ea068cda6a48335ec74974",
+  "source_tar_sha256": "da2e39d912c82ae762e2e4b2215bce8bce7686b5eed55c0df09ca67deafaaac7"
+}

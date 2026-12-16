@@ -312,37 +312,39 @@ No cloud resource, billing plan, hosted allowance or retention policy changed.
 
 Open confirmations
 ------------------
-Research scheme rollout (14 December 2026 UTC)
-  Two static Linux workers add about 11.4 MiB to the website image before
-  compression. Existing CPU, memory, timeout and issuance limits still apply.
-  Monitor generation latency and queue depth separately from solve traffic.
-  The first coordinated refresh covers 17 releases and 501 configurations
-  because the shared measurement input changes. Track the duration and size
-  of the reports and archives in that run. Later checks reuse unchanged work.
-  This release adds no new paid service, worker or budget allocation.
+Resource measurement procedure (15 December 2026 UTC)
+  The website uses one complete collection on the existing dedicated
+  reference VM. Follow resource-publications.txt and periodic-maintenance.txt.
+  Budget for three qualification sessions on at least two boots, serial
+  measurements, a separate evidence copy and a complete replay. Preserve
+  failed campaigns. A replacement needs its own time and disk capacity.
+  Track VM and volume charges, free space on the evidence disk, image and
+  registry growth, and time spent on each build and collection. Reconcile
+  these against the operator inventory. This change provisions no new VM,
+  storage or paid plan. It makes no claim about current rates or invoices.
 
-Daily resource-check candidate (3 December 2026)
-  The public countableclouds/crucible-kems repository checks approved bindings
-  daily and measures only new/unattempted inputs. No additional paid worker
-  is provisioned. Standard GitHub-hosted runner compute is free for public repos
-  under the current policy. Both crucible-kems and jz-lu/crucible are public at
-  the 3 December check; private-repository CI allowances matter again if the
-  website repository becomes private. Artifact storage and database/backup
-  storage for permanent evidence still need monitoring.
-  Confirmed against https://docs.github.com/en/actions/concepts/billing-and-usage
-  on 3 December. A fixed physical reference worker is a separate hosting choice.
+  GitHub-hosted measurements are manual diagnostics. The old daily check
+  and direct publication procedure no longer supply website reports.
+  Keep Action artifacts and permanent reference evidence separate when
+  reviewing capacity. Do not budget a partial rerun as a full comparison.
 
-  Historical private full run 40770844682 (28 October) took 44m18s elapsed across
-  14 measurements plus planner/publishers: 108.45 runner-minutes, or 125 after
-  per-job rounding. It predates shared preparation and the public-runner switch;
-  it is not a current duration or bill. An unchanged daily check queues no builds
-  or measurements and adds only a small desired-state receipt. Changed shared
-  measurement inputs can still require a full catalogue run. Known terminal
-  failures stop automatic attempts for unchanged inputs; a deliberate force or
-  changed activation is needed. Missing terminal evidence remains unattempted.
-  Each binding has a 120-minute limit and at most three measurement runners run
-  at once. Transport retries send the same immutable archive. Full evidence is
-  kept; track actual storage and run times.
+Earlier estimates and observations
+  On 14 December two static Linux workers added about 11.4 MiB to the
+  website image before compression. Monitor generation latency and queue
+  depth separately from solve traffic. The hosted measurement workflow
+  then covered 17 releases and 501 settings across several CPU models.
+  That run included historical releases. Its scope and parallelism do
+  not predict the duration of a serial collection on the reference VM.
+
+  The 3 December cost estimate assumed public GitHub repositories. Check
+  artifact storage, repository visibility and actual billing before reuse.
+  The prior public-rate check used the GitHub billing page at
+  https://docs.github.com/en/actions/concepts/billing-and-usage.
+
+  Historical private full run 40770844682 on 28 October took 44m18s elapsed
+  across 14 measurements plus the planner and publishers. The estimate was
+  108.45 runner-minutes, or 125 after per-job rounding. This predates shared
+  preparation and the public-runner switch. It is a historical observation.
 
 Reconcile registry tier, DB allocation, auxiliary VM inventory, billing credits,
 domain renewal invoice, current CI allowance and usage. Confirm the backup/cleanup

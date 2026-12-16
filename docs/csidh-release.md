@@ -2,12 +2,9 @@
 
 The beta selection includes the 64 levels of `csidh-kem@csidh-action-v1`.
 The qualification record is in [the beta policy](beta-release-policy.txt).
-MinRank keeps its existing protocol and profile mapping. The new shared producer input changes measurement
-fingerprints across the catalogue. Install receiver support for both new
-schemes before the registry additions. Select `all` for the first published
-measurement run and check 17 bindings and 501 configurations. Even a single
-live publishing request can move the other reports into history. The [QFESTA Split candidate](qfesta-release.md) has its own review and
-worker selection.
+MinRank keeps its existing protocol and profile mapping. [QFESTA Split](qfesta-release.md)
+has a separate worker selection. All three use the same reviewed measurement
+campaign as the rest of the current catalogue.
 
 ## What to review
 
@@ -93,9 +90,8 @@ match. Requalify if the sources or dependency change, or if the archive expires.
 
 The website receiver expects the complete ordered `native-v1` binding digest
 `4d0ef331798e901bbf6740eebe0c914d749bc55231cadf40005f3ef524f973c9`.
-Install receiver support before a producer announces the expanded set. A
-published report needs the authenticated workflow and an accepted complete
-bundle. After publication check the exact run, 64 configurations, three
-operation selectors, size labels and units. The resource graphs measure
-honest work. Leave the recovery-cost axes uncalibrated until matching evidence
+Follow the [reference VM procedure](resource-publications.txt) for the full
+catalogue. Check all 64 CSIDH levels, the three operation selectors,
+encoding lengths and the evidence download. These graphs measure honest
+operations. Leave recovery-cost axes uncalibrated until matching evidence
 is available.

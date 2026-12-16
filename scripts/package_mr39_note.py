@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from crucible import notebook, note_sections
 from scripts.package_scheme_dossiers import preserve_history
+from scripts import reference_readings as readings
 
 
 def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_reading, sampling, costs):
@@ -22,7 +23,7 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_readin
         note = next(n for n in workspace['notes'] if n['id'] == identifier)
         history = note['revisions']
         qfesta = identifier == 'research-qfesta-i'
-        if not 2 <= len(history) <= (6 if qfesta else 4) or history[1]['revision'] != 2:
+        if not 2 <= len(history) <= (7 if qfesta else 5) or history[1]['revision'] != 2:
             raise ValueError('Missing prior companion or unexpected later revision')
         old = {k: v for k, v in history[1].items() if k not in ('createdAt', 'revision')}
         previous = notebook._hash(old)
@@ -93,6 +94,11 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_readin
         revision = pins[-1]['revision'] + 1
         additions.append({'revision': revision, 'createdAt': 1797235500000, **content})
         pins.append({'revision': revision, 'content_sha256': notebook._hash(content)})
+        # Only the costs paragraph and report citation can advance. The note
+        # itself remains ordinary prose with the same argument and premises.
+        content = readings.update_costs(content, cost['references'][0])
+        additions.append({'revision': revision + 1, 'createdAt': readings.edition_time(), **content})
+        pins.append({'revision': revision + 1, 'content_sha256': notebook._hash(content)})
         for new in additions:
             position = new['revision'] - 1
             if len(history) == position:

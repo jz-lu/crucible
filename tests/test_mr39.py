@@ -133,7 +133,7 @@ def test_issuance_download_submission_and_reuse(tmp_path, monkeypatch, hosted, s
         assert presentation.status_code == 200, presentation.text
         packet = presentation.json()
         assert packet['note']['id'] == 'curated:research-mr39'
-        assert packet['note']['revision'] == 4
+        assert packet['note']['revision'] == 5
         assert packet['graph_models'] == {}
         for role in ('security', 'correctness'):
             argument = packet['scheme_arguments'][role]

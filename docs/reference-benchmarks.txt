@@ -1,4 +1,10 @@
-REFERENCE OPERATION MEASUREMENTS — EVERY VALID CONFIGURATION
+REFERENCE OPERATION MEASUREMENTS — LEGACY PROCEDURE
+
+These instructions reproduce older reference-operations-v1 results. For
+the current website graphs, read resource-measurements.txt (agent guide
+benchmark-policy.txt) and resource-publications.txt. Use the reviewed
+reference VM procedure for a new comparison. Keep previous report IDs,
+units and measurement dates when quoting an older result.
 
 Run from the repository root, with its existing Python environment:
   PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m scripts.reference_benchmark \

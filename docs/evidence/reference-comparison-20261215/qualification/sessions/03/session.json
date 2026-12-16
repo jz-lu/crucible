@@ -1,0 +1,784 @@
+{
+  "after": {
+    "available_memory_bytes": 7803539456,
+    "boot_sha256": "2ab56deb57d3e70726ed6c594fcd9e0194035ce7bdad167315dbaddec8c9a2ba",
+    "cpu_steal_ticks": 5,
+    "cpu_ticks": 374431,
+    "frequency_observations": {
+      "cpu MHz": "2693.678"
+    },
+    "load_average": [
+      0.2216796875,
+      0.04931640625,
+      0.01611328125
+    ],
+    "monotonic_ns": 3748002870906,
+    "observed_utc": "2026-12-16T00:08:36.273788+00:00",
+    "swap_in_pages": 0,
+    "swap_out_pages": 0
+  },
+  "before": {
+    "available_memory_bytes": 7826771968,
+    "boot_sha256": "2ab56deb57d3e70726ed6c594fcd9e0194035ce7bdad167315dbaddec8c9a2ba",
+    "cpu_steal_ticks": 4,
+    "cpu_ticks": 373354,
+    "frequency_observations": {
+      "cpu MHz": "2693.678"
+    },
+    "load_average": [
+      0.080078125,
+      0.0166015625,
+      0.00537109375
+    ],
+    "monotonic_ns": 3737215145017,
+    "observed_utc": "2026-12-16T00:08:25.486061+00:00",
+    "swap_in_pages": 0,
+    "swap_out_pages": 0
+  },
+  "build": {
+    "command": [
+      "cc",
+      "-std=c11",
+      "-O3",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "/var/lib/crucible-reference/reference-cohort-20261215-e/qualification/controls.c",
+      "-o",
+      "/var/lib/crucible-reference/reference-cohort-20261215-e/qualification/sessions/03/control"
+    ],
+    "executable_sha256": "f4a75f3247094e8bd92dfcee9e766b5b92c4d3069a45640737b15338c76e6643",
+    "temporary_directory": "/var/lib/crucible-reference/reference-cohort-20261215-e/qualification/sessions/03"
+  },
+  "campaign_sha256": "9a0b63baab360039b9c3f186d2dd9fa4d09fc71106e6dfe8e5f6923019c2c6da",
+  "finished_utc": "2026-12-16T00:08:36.789452+00:00",
+  "format": "crucible-reference-qualification-v4-session",
+  "machine_after": {
+    "available_memory": "MemAvailable:    7620644 kB",
+    "captured_utc": "2026-12-16T00:08:36.789130+00:00",
+    "cpu_mhz_snapshot": "2693.678",
+    "load_average": [
+      0.2216796875,
+      0.04931640625,
+      0.01611328125
+    ],
+    "usable_ram_bytes": 8327639040
+  },
+  "machine_before": {
+    "available_memory": "MemAvailable:    7663012 kB",
+    "captured_utc": "2026-12-16T00:08:25.375507+00:00",
+    "cpu_mhz_snapshot": "2693.678",
+    "load_average": [
+      0.080078125,
+      0.0166015625,
+      0.00537109375
+    ],
+    "usable_ram_bytes": 8327639040
+  },
+  "number": 3,
+  "samples": [
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90249238,
+      "index": 0,
+      "iterations": 33554432,
+      "phase": "early",
+      "process_cpu_ns": 89998230,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127128258,
+      "index": 0,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 127104042,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128470914,
+      "index": 0,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 128286960,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 133613885,
+      "index": 0,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 133454108,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 171338598,
+      "index": 0,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 171173196,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 169538125,
+      "index": 1,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 169374019,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 138417873,
+      "index": 1,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 138384669,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128046592,
+      "index": 1,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 128006833,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127138880,
+      "index": 1,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 127124928,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90161615,
+      "index": 1,
+      "iterations": 33554432,
+      "phase": "early",
+      "process_cpu_ns": 90028283,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90144265,
+      "index": 2,
+      "iterations": 33554432,
+      "phase": "early",
+      "process_cpu_ns": 89991468,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127450013,
+      "index": 2,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 127424682,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128576702,
+      "index": 2,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 128532022,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 139501868,
+      "index": 2,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 139471141,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 170255424,
+      "index": 2,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 170236349,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 170003656,
+      "index": 3,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 169927714,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 134970874,
+      "index": 3,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 134939412,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128663551,
+      "index": 3,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 128610905,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 126972740,
+      "index": 3,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 126958881,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90173231,
+      "index": 3,
+      "iterations": 33554432,
+      "phase": "early",
+      "process_cpu_ns": 90026050,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90061636,
+      "index": 4,
+      "iterations": 33554432,
+      "phase": "early",
+      "process_cpu_ns": 89921419,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127514212,
+      "index": 4,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 127486160,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128895044,
+      "index": 4,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 128865898,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 140370844,
+      "index": 4,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 140320811,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 168663985,
+      "index": 4,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 168596803,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 170137530,
+      "index": 5,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 170119082,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 132981179,
+      "index": 5,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 132948111,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128045727,
+      "index": 5,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 128031515,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127359841,
+      "index": 5,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 127329864,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90106355,
+      "index": 5,
+      "iterations": 33554432,
+      "phase": "early",
+      "process_cpu_ns": 89956824,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90338497,
+      "index": 6,
+      "iterations": 33554432,
+      "phase": "early",
+      "process_cpu_ns": 90109599,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127395428,
+      "index": 6,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 127348199,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128268717,
+      "index": 6,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 128254409,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 135468781,
+      "index": 6,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 135442595,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 169737992,
+      "index": 6,
+      "iterations": 134217728,
+      "phase": "early",
+      "process_cpu_ns": 169719208,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90091981,
+      "index": 0,
+      "iterations": 33554432,
+      "phase": "late",
+      "process_cpu_ns": 89984752,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127197186,
+      "index": 0,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 127183792,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128376082,
+      "index": 0,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 128323943,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 146846168,
+      "index": 0,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 146808154,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 168412648,
+      "index": 0,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 168394060,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 168757157,
+      "index": 1,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 168738418,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 147220485,
+      "index": 1,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 147186758,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128529587,
+      "index": 1,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 128494353,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127641601,
+      "index": 1,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 127628245,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90163220,
+      "index": 1,
+      "iterations": 33554432,
+      "phase": "late",
+      "process_cpu_ns": 90015840,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90101940,
+      "index": 2,
+      "iterations": 33554432,
+      "phase": "late",
+      "process_cpu_ns": 89993012,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127351547,
+      "index": 2,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 127324504,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128868617,
+      "index": 2,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 128855233,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 152482635,
+      "index": 2,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 152448262,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 168620935,
+      "index": 2,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 168576276,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 169893769,
+      "index": 3,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 169851573,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 149325936,
+      "index": 3,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 149309647,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128685722,
+      "index": 3,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 128671611,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 126851698,
+      "index": 3,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 126837952,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90073058,
+      "index": 3,
+      "iterations": 33554432,
+      "phase": "late",
+      "process_cpu_ns": 89952250,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90517647,
+      "index": 4,
+      "iterations": 33554432,
+      "phase": "late",
+      "process_cpu_ns": 90201298,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127079528,
+      "index": 4,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 127066045,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 129133492,
+      "index": 4,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 129096852,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 149741801,
+      "index": 4,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 149725892,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 171455084,
+      "index": 4,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 171360414,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 171555646,
+      "index": 5,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 171536416,
+      "working_bytes": 67108864
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 154074494,
+      "index": 5,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 154057429,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 128796214,
+      "index": 5,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 128659462,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127268361,
+      "index": 5,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 127237935,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90163226,
+      "index": 5,
+      "iterations": 33554432,
+      "phase": "late",
+      "process_cpu_ns": 90153373,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "3cd9ed8e94d25764",
+      "control": "integer-mix",
+      "elapsed_ns": 90191194,
+      "index": 6,
+      "iterations": 33554432,
+      "phase": "late",
+      "process_cpu_ns": 90081444,
+      "working_bytes": 0
+    },
+    {
+      "checksum": "23a34bba54053b26",
+      "control": "memory-4mib",
+      "elapsed_ns": 127221956,
+      "index": 6,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 127209075,
+      "working_bytes": 4194304
+    },
+    {
+      "checksum": "ef5194e0b53f3586",
+      "control": "memory-8mib",
+      "elapsed_ns": 129106031,
+      "index": 6,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 129091282,
+      "working_bytes": 8388608
+    },
+    {
+      "checksum": "bf6e00512b8bda4a",
+      "control": "memory-sweep",
+      "elapsed_ns": 147013703,
+      "index": 6,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 146982897,
+      "working_bytes": 16777216
+    },
+    {
+      "checksum": "d63580761ef03479",
+      "control": "memory-64mib",
+      "elapsed_ns": 168167169,
+      "index": 6,
+      "iterations": 134217728,
+      "phase": "late",
+      "process_cpu_ns": 168116586,
+      "working_bytes": 67108864
+    }
+  ],
+  "sha256": "1a5d0293148d5847fda9c93cca1f3a54045891f4d4934736a8e2c4f2398e9d98",
+  "started_utc": "2026-12-16T00:08:24.854711+00:00",
+  "status": "complete"
+}

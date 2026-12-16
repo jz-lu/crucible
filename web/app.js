@@ -6794,8 +6794,8 @@ const OVERVIEW_EXCHANGES = {
 // alone must never attach an old explanation to a new or external statement.
 const OVERVIEW_ASSUMPTION_USES = {
   'mr39/mr39-ladder-v1': {
-    content_sha256: '2ed2d77570f417b83db1319e622f3d09b1580ca2e78781fc52d569aa5330e999',
-    reviewed_sha256: ['c5d573fafaf01b664e959b86d10eb10bd9bdb4da3a36dc0a5ad3dcbef05a7898'],
+    content_sha256: '77ccbf2a4a8fc27aff01af4c09ab51c0c6f56661d7b4c45b2240b095c8515cf7',
+    reviewed_sha256: ['2ed2d77570f417b83db1319e622f3d09b1580ca2e78781fc52d569aa5330e999', 'c5d573fafaf01b664e959b86d10eb10bd9bdb4da3a36dc0a5ad3dcbef05a7898'],
     titles: {'shared-support': 'Shared column space', 'seed-expansion': 'Seed expansion', 'honest-randomness': 'Random draws'},
     definitions: {
       'shared-support': 'The 39 hidden binary matrices share a four-dimensional column space. Only 16 distinct columns can occur across the entire collection.\n\nA public mask selects the same random positions in every matrix. Adding the selected bits modulo two gives one bit per matrix.\n\n\\[(1,0,1)\\mapsto 0,\\quad (1,1,1)\\mapsto 1.\\]\n\nEach mask gives one row of 39 bits. At larger sizes, the assumption is that this table is hard to distinguish from one filled with independent coin flips, even when every mask is known.',
@@ -6810,8 +6810,8 @@ const OVERVIEW_ASSUMPTION_USES = {
     }
   },
   'csidh-kem/csidh-action-v1': {
-    content_sha256: '010490f9c81f6a9913efbeb9c588168b367de233bc35cc6907fdfb9522f8d3d3',
-    reviewed_sha256: ['a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de'],
+    content_sha256: '1b1539827ac162e193358b0247946e5a6dc566342fe8cb2f814546dad86cc5b8',
+    reviewed_sha256: ['010490f9c81f6a9913efbeb9c588168b367de233bc35cc6907fdfb9522f8d3d3', 'a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de'],
     titles: {'joint-curve': 'Composing curve moves', 'hash-model': 'Key derivation', 'commuting-actions': 'Order of the moves', 'honest-draws': 'Random draws'},
     definitions: {
       'joint-curve': 'Alice and Bob choose private rules for moving between curves, \\(A\\) and \\(B\\). The starting curve \\(E\\) and the two endpoints \\(A(E)\\) and \\(B(E)\\) are public. The shared curve is\n\n\\[A(B(E))=B(A(E)).\\]\n\nAlice can compute the left side and Bob the right. The Diffie–Hellman problem here is to compute that same curve from the three public curves alone.',
@@ -6827,8 +6827,8 @@ const OVERVIEW_ASSUMPTION_USES = {
     }
   },
   'qfesta-kem/qfesta-split-v1': {
-    content_sha256: '13ba130f7be4729c5c3319bf3797d9bd23f8b37925596d94c0b23b38aa1bcfb3',
-    reviewed_sha256: ['b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf'],
+    content_sha256: '36e32958b85384ebd298af10ddc877abe24e02d9629987192ed8ce9a3fd4318e',
+    reviewed_sha256: ['13ba130f7be4729c5c3319bf3797d9bd23f8b37925596d94c0b23b38aa1bcfb3', 'b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf'],
     titles: {'hidden-number': 'Reciprocal masks', 'transcript-hash': 'Key derivation', 'split-quotient': 'Combining curves', 'bounded-sampling': 'Sampling limits'},
     definitions: {
       'hidden-number': 'Each path starts with public points \\(P,Q\\). Bob’s private isogeny \\(\\phi\\) maps them to \\(X=\\phi(P)\\) and \\(Y=\\phi(Q)\\) on another curve while preserving point addition.\n\nBob sends the destination curve with \\(uX,u^{-1}Y\\). He keeps the map and the unmasked images private. The same odd number \\(u\\) masks both pairs. The masks cancel in the Weil pairing.\n\n\\[e(uX,u^{-1}Y)=e(X,Y).\\]\n\nAt full size, recovering \\(u\\) from both masked pairs and Alice’s public key is assumed hard.',

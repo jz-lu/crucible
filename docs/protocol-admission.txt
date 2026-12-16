@@ -208,11 +208,13 @@ This is a substantive manual assessment, not a theorem checked by the validator.
 Existing proposals and approvals remain readable with unchanged canonical bytes
 and hashes when the section is absent. They are not silently grandfathered into
 future admission: a missing plan or check requires a new revision and review.
-The current route audit is in stage-progressions.txt; earlier assessment is in
-ladder-design-review.txt. These records disclose limitations rather than certify
-that every built-in progression already meets the new scientific guidance. Changes to
-parameter distributions or wire formats require distinct registered releases;
-old challenges and results retain their original contracts and attribution.
+Check the release selected in crucible/registry.py against its ordered settings
+in crucible/progressions.py and tests/test_progressions.py. The catalogue in
+README.md lists which releases offer challenges. The historical reviews in
+stage-progressions.txt and ladder-design-review.txt describe the releases at
+the time of each review. Their conclusions do not transfer to later releases.
+Changes to parameter distributions or wire formats require distinct registered
+releases. Old challenges and results retain their original contracts and attribution.
 
 Parameter selection review — 2026-10-16
 

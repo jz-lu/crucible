@@ -77,13 +77,11 @@ fresh exchanges. The production image requires a separate Linux build.
    run, explicitly set both `publish` and `promote` to false. The release
    workflow defaults both inputs to true. Check the unchanged historical
    releases and run the participant journey on the exact image.
-4. Install the website receiver before merging the binding into the
-   producer's scheduled registry. The shared dependency selector changes
-   the measurement fingerprint for every release. Use `publish=false` for
-   single-scheme rehearsals, then select `all` for the first full refresh.
-   Check 17 bindings and 501 configurations, including the 32 QFESTA
-   profile mappings and verified download. Keep local timing data clearly marked
-   as provisional. A missing attack estimate stays empty.
+4. Follow the [reference VM procedure](resource-publications.txt) for
+   the entire current catalogue. Verify the exact 32 QFESTA bindings, all
+   three operation selectors, encoding lengths and evidence download.
+   Preserve earlier measurements under their original report IDs. A missing
+   recovery estimate stays empty.
 5. Obtain independent review of the mathematical conditions, any change
    to the hosted release list, and any future scoring decision. The
    [CSIDH instructions](csidh-release.md) cover the parallel worker and

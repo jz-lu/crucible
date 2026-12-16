@@ -7,6 +7,7 @@ import pytest
 
 from crucible import notebook
 from scripts.package_mr39_note import apply_reading_revision
+from scripts import reference_readings as readings
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS = {
@@ -38,10 +39,10 @@ def test_all_companions_rebuild_from_the_exact_preceding_edition():
         name = note['id']
         history = note['revisions']
         qfesta = name == 'research-qfesta-i'
-        expected_revisions = [1, 2, 3, 4, 5, 6] if qfesta else [1, 2, 3, 4]
+        expected_revisions = [1, 2, 3, 4, 5, 6, 7] if qfesta else [1, 2, 3, 4, 5]
         assert [rev['revision'] for rev in history] == expected_revisions
-        original, latest = content(history[1]), content(history[-1])
-        previous = content(history[-2])
+        original, latest = content(history[1]), content(history[-2])
+        previous, measured = content(history[-3]), content(history[-1])
         assert notebook._hash(previous) == costs[name]['prior_sha256']
         assert latest['sections'][0] == {**previous['sections'][0], 'body': costs[name]['opening']}
         assert latest['sections'][1:-1] == previous['sections'][1:-1]
@@ -84,8 +85,10 @@ def test_all_companions_rebuild_from_the_exact_preceding_edition():
         assert sorted(s['id'] for s in original['sections']) == sorted(anchors)
         scheme = latest['extensions']['scheme_context']['scheme_id']
         release = next(row for row in bindings['releases'] if row['scheme_id'] == scheme)
+        assert notebook._hash(latest) == readings.PREVIOUS[scheme]
+        assert measured == readings.update_costs(latest, costs[name]['references'][0])
         assert release['note'] == {'id': 'curated:' + name, 'revision': expected_revisions[-1],
-                                  'content_sha256': notebook._hash(latest)}
+                                  'content_sha256': notebook._hash(measured)}
         prior = {'revision': 2, 'content_sha256': PREVIOUS[name]}
         release['note'].update(prior)
         if scheme != 'mr39':
@@ -119,13 +122,14 @@ def test_reading_changes_cannot_retarget_or_overwrite_a_citation(change):
         apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth, costs)
 
 
-@pytest.mark.parametrize('previous', [3, 4, 5])
+@pytest.mark.parametrize('previous', [3, 4, 5, 6])
 def test_qfesta_reading_can_advance_the_previous_editions(previous):
     workspace, bindings, catalogue, text, fourth, fifth, costs = inputs()
     expected = deepcopy((workspace, bindings, catalogue))
     note = next(n for n in workspace['notes'] if n['id'] == 'research-qfesta-i')
     del note['revisions'][previous:]
-    source = {3: fourth, 4: fifth, 5: costs['research-qfesta-i']}[previous]
+    source = {3: fourth, 4: fifth, 5: costs['research-qfesta-i'],
+              6: {'prior_sha256': readings.PREVIOUS['qfesta-kem']}}[previous]
     prior = {'revision': previous, 'content_sha256': source['prior_sha256']}
     next(row for row in bindings['releases'] if row['scheme_id'] == 'qfesta-kem')['note'].update(prior)
     next(row for row in catalogue['schemes'] if row['id'] == 'qfesta-kem')['note_ref'].update(prior)
@@ -183,3 +187,36 @@ def test_exchange_costs_require_the_reviewed_text_and_evidence(change):
         history[-1]['sections'][-1]['body'] += ' edited'
     with pytest.raises(ValueError):
         apply_reading_revision(workspace, bindings, catalogue, text, fourth, fifth, costs)
+
+
+def test_companions_share_graph_evidence_without_changing_their_arguments():
+    from crucible import reference_resources as ref
+    workspace, bindings, catalogue, *_, costs = inputs()
+    app = (ROOT / 'web/app.js').read_text().split('const OVERVIEW_ASSUMPTION_USES = {', 1)[1]
+    for note in workspace['notes']:
+        prior, current = map(content, note['revisions'][-2:])
+        scheme = current['extensions']['scheme_context']['scheme_id']
+        version = current['extensions']['scheme_context']['version']
+        identity = ref.default_id(scheme, version)
+        assert identity in ref._index()['comparison']['report_ids']
+        assert [r['url'] for r in current['references'] if '/api/resource-publications/' in r['url']] == [
+            f'https://crucible.fail/api/resource-publications/{identity}/download']
+        assert {k: v for k, v in current.items() if k not in ('references', 'sections')} == {
+            k: v for k, v in prior.items() if k not in ('references', 'sections')}
+        assert current['sections'][:-1] == prior['sections'][:-1]
+        position = prior['references'].index(costs[note['id']]['references'][0])
+        refs = deepcopy(current['references'])
+        refs[position] = prior['references'][position]
+        assert refs == prior['references']
+        assert f"'{scheme}/{version}': {{\n    content_sha256: '{notebook._hash(current)}'," in app
+        if scheme == 'mr39':
+            assert current['sections'] == prior['sections']
+            assert current['references'][-1] == prior['references'][-1]
+            continue
+        section = current['sections'][-1]
+        assert section['body'].rsplit('\n\n', 1)[0] == prior['sections'][-1]['body'].rsplit('\n\n', 1)[0]
+        publication = ref.document(scheme, version)
+        last = publication['resources']['configurations'][-1]
+        operations = last['native_evidence'][0]['computation']
+        for op in ('encapsulate', 'decapsulate'):
+            assert f"**{operations[op]['duration_ns']['median'] / 1e6:.3g} ms**" in section['body']

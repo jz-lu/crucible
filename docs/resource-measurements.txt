@@ -1,5 +1,5 @@
 CRUCIBLE — RESOURCE MEASUREMENTS AND ATTACK MODELS
-3 December 2026
+15 December 2026
 
 What is standardized
 
@@ -42,6 +42,29 @@ measured exchanges; it remains available to interpret its own reports. It is not
 the policy for every native resource publication. The complete legacy procedure
 is at /api/agent/guidance/legacy-benchmark-policy.txt.
 
+For website comparisons, use reports from the same reviewed reference VM
+campaign. Match source.collection_plan_sha256 and the comparison receipt in
+publication.provenance.comparison_sha256. A hosted diagnostic or an earlier
+provisional measurement can help investigate an implementation on its own
+machine. Comparing those times across machines would mix hardware speed
+with algorithm costs. Do not rescale timings by the advertised clock speed.
+
+For the comparison, inspect publication.quality.fixed_work_relative_spread.
+The integer loop and the 4 and 8 MiB sweeps have a 5% limit on the
+spread of phase medians. Only the 64 MiB stress test allows 10%.
+For each control and phase, the sum of the seven process CPU times must
+be within 5% of the sum of the seven elapsed times.
+The original 16 MiB sweep is called memory-sweep.
+Review its spread and the session_diagnostics and window_diagnostics fields
+for changes that may affect similar workloads. All five tests must run
+in full. The limits on these checks give no error bound on an operation.
+
+All 490 settings are timed again in five rounds. This spaces out the five
+workers for a setting so a brief change in machine speed is less likely to
+affect all five. These 100 extra calls per operation are a separate check.
+Only the original observations supply the plotted median. See the repeat
+records and the comparison receipt under docs/evidence for the raw check.
+
 Running measurements
 
 Use the public schemes repository at
@@ -59,20 +82,18 @@ than transferring these counts to older receipts. Keep all outcomes and samples,
 not only the fastest or successful trials. Report medians/spread as observations,
 not confidence bounds or worst-case guarantees.
 
-An independent researcher can run the procedure on their own machine under a
-distinct profile. Comparable instruments do not imply equal timings. The current
-reference setup is a shared-host Linux VM, with OS-managed frequency; it is not
-dedicated calibrated hardware or hardware attestation. A toolchain-identity audit
-found that ambient PATH could identify a different compiler from the runner's.
-The corrected producer requires an explicitly qualified new machine epoch before
-fresh reference collection. Historical evidence remains readable with its original
-scope; this guide does not claim that requalification has been completed.
+You can repeat the procedure on another machine under its own profile.
+The comparison VM runs Linux on two dedicated virtual CPUs with 8 GiB RAM.
+The collector pins work to one virtual CPU and runs one task at a time.
+The physical host is shared. CPU frequency is managed by the OS and provider.
+Check the exact profile and the fixed-work results before comparing costs.
 
 Use report-only rebuilding to audit saved evidence without running a scheme.
-For new measurements, unchanged source, dependencies, parameters, producer and
-policy may reuse compatible evidence with its original date. Changed identities
-require new evidence. Code under review is inert at proposal intake; only trusted
-implementation jobs execute it. A time/memory limit is not a hostile-code sandbox.
+Local investigations can reuse compatible evidence with its original date.
+A website replacement requires fresh measurement of the entire approved
+comparison. Follow docs/PUBLICATION.md in the implementation repository.
+Proposal intake leaves contributed code inert. Only the reviewed measurement
+job can run the implementation on the reference VM.
 
 Theoretical attack curves are separate
 

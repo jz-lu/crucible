@@ -162,7 +162,7 @@ for (const width of [1440, 390, 320]) test('CSIDH map citations, parameters and 
   await expect(details.locator('.map-credits')).toContainText('Reference code by jzlu');
   await expect(details.locator('.scheme-action,.challenge-policy')).toHaveCount(0);
   const read = details.getByRole('link',{name:'Read research note'});
-  await expect(read).toHaveAttribute('href',/^#notebook\?note=curated%3Aresearch-csidh-kem&revision=4&sha256=010490f9c81f6a9913efbeb9c588168b367de233bc35cc6907fdfb9522f8d3d3$/);
+  await expect(read).toHaveAttribute('href',/^#notebook\?note=curated%3Aresearch-csidh-kem&revision=5&sha256=1b1539827ac162e193358b0247946e5a6dc566342fe8cb2f814546dad86cc5b8$/);
   await expect(details.getByRole('link',{name:'christine'})).toHaveAttribute('href',/1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=[a-f0-9]{64}$/);
   await page.screenshot({path:testInfo.outputPath('csidh-card.png')});
   await expect(details.locator('.parameter-toggle')).toHaveText('View candidate parameters');

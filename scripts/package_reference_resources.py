@@ -1,4 +1,4 @@
-"""Package an audited, data-only reference report without claiming CI provenance."""
+"""Replay the original RSA-only report into a new directory for historical inspection."""
 import argparse
 from copy import deepcopy
 import hashlib
@@ -40,7 +40,7 @@ def package(archive, destination):
     publication['outcome'] = 'complete'
     publication['evidence_url'] = '/api/resource-publications/' + identity + '/download'
     publication['source']['kind'] = 'packaged-reference'
-    destination.mkdir(parents=True, exist_ok=True)
+    destination.mkdir(parents=True, exist_ok=False)
     shutil.copyfile(archive, destination / (identity + '.zip'))
     (destination / 'rsa-v5.json').write_text(json.dumps(result, ensure_ascii=True, separators=(',', ':'), allow_nan=False) + '\n')
     print(json.dumps({'publication_id': identity, 'configurations': len(result['resources']['configurations']), 'source_kind': publication['source']['kind']}))
@@ -49,5 +49,6 @@ def package(archive, destination):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path)
+    parser.add_argument('destination', type=Path, help='New archive replay directory')
     args = parser.parse_args()
-    package(args.archive, ROOT / 'crucible/data/reference_resources')
+    package(args.archive, args.destination)

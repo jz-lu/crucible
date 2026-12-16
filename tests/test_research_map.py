@@ -95,7 +95,7 @@ def test_csidh_map_credits_original_proposal_and_keeps_reference_notes_separate(
     entry = next(item for item in projected['schemes'] if item['id'] == 'csidh-kem')
     assert entry['name'] == 'CSIDH-KEM' and entry['scoring_admission'] is None
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 4)
+    assert (ref['note_id'], ref['revision']) == ('research-csidh-kem', 5)
     history = next(note for note in workspace['notes'] if note['id'] == ref['note_id'])['revisions']
     assert builder.content_hash(history[0]) == '9b0eb4f771d0d76c104752164c43a382b1a99b9c612098e52ed4c43f0f0253ec'
     assert builder.content_hash(history[1]) == 'dfe686b24697f0689437eeba3627cb0170a7f404113f206d570a1eb1a2ddd1cd'
@@ -153,7 +153,7 @@ def test_qfesta_preserves_source_pins_and_adds_a_separate_research_version():
     assert end['encoding']['public_key_bytes'] == record + 8
     assert end['encoding']['ciphertext_bytes'] == 2 * record + 8
     ref = entry['note_ref']
-    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 6)
+    assert (ref['note_id'], ref['revision']) == ('research-qfesta-i', 7)
     article, prior, third, fourth, fifth, companion = next(n for n in workspace['notes'] if n['id'] == ref['note_id'])['revisions']
     assert builder.content_hash(fourth) == '763c31460c6e8fb1da025df8f7311f71d8b1b65d4f4acd6102e055f8eb24db15'
     assert builder.content_hash(third) == 'b1398cf856fa4504fd7a147e3027b15552c9efd68399066b0d27cd3e97e934f8'

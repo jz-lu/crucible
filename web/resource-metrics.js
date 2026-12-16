@@ -71,23 +71,44 @@
       if (focused) chart?.querySelector('select[aria-label="' + caption + '"]')?.focus();
     }); label.append(select); return label;
   }
+  // A chart can outlive the current edition of the measurement note.
+  // The December pilot predates comparison IDs. Only its profile uses revision 2.
+  const methodNotes = new Map([
+    ['provisional:83e84f957d543794354751a8c2fb6f8329669efc0abee0e9e574bd97ef773ab8',
+      'revision=2&sha256=2315de2598df4c4f52f3a31610955821048b92191e71b34b95b08000974c92c2'],
+    ['same-machine:bb3e1bbb441b65e2f969a765251848c59dd80211f1f184b04197e9182875e0fc',
+      'revision=3&sha256=e92e5b8be75e5fe6abb0dd03a76efd7ceb129fa89a267afc438be57483bf914b'],
+  ]);
+
   function measurementSummary(record, publication) {
     const profile = record?.profile || {}, environment = profile.environment || record?.environment || {};
     const reference = profile.platform_context?.declaration?.reference_profile;
     const machine = reference?.physical_host?.cpu || environment.hardware?.['machdep.cpu.brand_string'] || environment.cpu;
     const summary = element('p', undefined, 'overview-chart-note resource-measurement-summary');
     const provisional = publication?.measurement_status === 'provisional';
+    const diagnostic = publication?.measurement_status === 'diagnostic';
+    const comparison = publication?.measurement_status === 'same-machine';
     // Some Linux ARM guests expose register identifiers in place of a CPU name.
     // Keep the exact inventory in the report and on the caption itself.
     const rawArm = typeof machine === 'string' && machine.startsWith('CPU architecture=') &&
       environment.os === 'Linux' && ['arm64', 'aarch64'].includes(environment.architecture);
     const label = rawArm ? 'Linux ARM64' : machine;
-    const caption = element('span', (provisional ? 'Provisional median time' : 'Median warm time') + (label ? ' · ' + label : ''));
+    const description = diagnostic ? 'Diagnostic median · GitHub runner'
+      : comparison ? 'Median warm time · Reference VM'
+      : provisional && publication?.source?.machine_profile_sha256 ? 'Provisional median · Reference VM'
+      : provisional ? 'Provisional median time' : 'Median warm time';
+    const caption = element('span', description + (label ? ' · ' + label : ''));
     if (rawArm) caption.title = machine;
+    if (diagnostic) caption.title = 'Runner hardware varies. Use these timings only within this report.';
     summary.append(caption);
-    if (provisional) {
+    const identity = comparison ? publication.provenance?.comparison_sha256
+      : provisional ? publication.source?.machine_profile_sha256 : null;
+    const edition = publication?.source?.kind === 'packaged-reference' &&
+      methodNotes.get(publication.measurement_status + ':' + identity);
+    if (edition) {
       const link = element('a', 'How these are measured');
-      link.href = '#notebook?note=curated%3Aresearch-resource-measurement'; summary.append(link);
+      link.href = '#notebook?note=curated%3Aresearch-resource-measurement&' + edition;
+      summary.append(link);
       return summary;
     }
     if (/^[a-f0-9]{64}$/.test(publication?.id)) {
@@ -442,7 +463,8 @@
       const date = Number.isFinite(measured) ? measured : received;
       const when = Number.isFinite(date) ? ` ${localReport ? 'Measured' : 'Published'} ${new Date(date).toLocaleString()}.` : '';
       details.append(element('p', `${reportLabel} implementation: ${binding.implementation.id}.${when}`, 'overview-chart-note'));
-      if (publication.measurement_status === 'provisional') details.append(element('p', 'Provisional typical costs; not a precise speed ranking.', 'overview-chart-note'));
+      if (publication.measurement_status === 'provisional') details.append(element('p', 'Provisional typical costs. Small differences may reflect machine variability.', 'overview-chart-note'));
+      if (publication.measurement_status === 'diagnostic') details.append(element('p', 'GitHub runners use different hardware. Compare timings only within this report.', 'overview-chart-note'));
     }
     if (computational) {
       const methodDetails = {comparison_profile: method, implementation_sha256: binding?.implementation?.sha256,
@@ -453,7 +475,8 @@
     const links = element('p', undefined, 'resource-evidence-links');
     const evidenceLink = element('a', 'Download measurements & evidence');
     if (/^[a-f0-9]{64}$/.test(publication?.id)) { evidenceLink.href = '/api/resource-publications/' + publication.id + '/download'; links.append(evidenceLink); }
-    if (source.repository === 'countableclouds/crucible-schemes' && /^[a-f0-9]{40}$/.test(source.commit)) {
+    if (['countableclouds/crucible-kems', 'countableclouds/crucible-schemes'].includes(source.repository) &&
+        /^[a-f0-9]{40}$/.test(source.commit)) {
       const commit = element('a', 'Source commit ' + source.commit.slice(0, 8)); commit.href = 'https://github.com/' + source.repository + '/tree/' + source.commit; links.append(commit);
       if (/^[1-9][0-9]+$/.test(source.run_id)) { const run = element('a', 'Measurement workflow'); run.href = 'https://github.com/' + source.repository + '/actions/runs/' + source.run_id; links.append(run); }
     }
