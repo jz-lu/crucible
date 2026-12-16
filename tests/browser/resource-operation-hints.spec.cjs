@@ -13,6 +13,11 @@ for (const width of [1440,390]) {
     await page.goto('/#scheme/teaching-dh-kem/4');
     await signIn(page,'bob',{navigate:false});
     await expect(page.locator('#overview-resources')).toHaveJSProperty('open',true);
+    // This fixture uses an archived release without a measurement report.
+    // The loading state has a different height and moves the hover target.
+    for (const id of ['public','computation']) {
+      await expect(page.locator('#overview-chart-'+id+' .overview-empty-title')).toHaveText('No measurements available in this view');
+    }
     const group=page.locator('#overview-chart-computation .resource-operation-options');
     const visibleHints=group.locator('[role=tooltip]:visible');
     for(const name of ['keygen','encapsulate','decapsulate']){

@@ -190,7 +190,7 @@ def test_minrank_companion_package_is_reproducible_and_retains_source_pin():
 def test_all_ten_native_resource_profiles_publish_without_a_site_rebuild(tmp_path, monkeypatch):
     """Invented measurements exercise the local graph pipeline, never publication."""
     from copy import deepcopy
-    from crucible import resource_publications as rp
+    from crucible import reference_resources as ref, resource_publications as rp
     from test_resource_publications import (IDENTITY, NOW, activation_for, announce,
                                             archive, fixture_files)
     fixture = json.loads((Path(__file__).parent / 'fixtures/mr39-native-publication.json').read_text())
@@ -234,11 +234,24 @@ def test_all_ten_native_resource_profiles_publish_without_a_site_rebuild(tmp_pat
     try:
         client = TestClient(app)
         url = '/api/protocol/resources?scheme_id=mr39&version=' + mr39.SCHEME_VERSION
-        assert client.get(url).json()['publication'] is None
+        # A fresh installation has the reviewed VM report. A later local
+        # workflow should take precedence without changing that report.
+        default = ref.default_id('mr39', mr39.SCHEME_VERSION)
+        before = client.get(url).json()
+        assert default and before['publication']['id'] == default
+        assert before['publication']['measurement_status'] == 'same-machine'
+        assert before['state'] == 'current' and not before['selected_historical']
+        assert [row['configuration'] for row in before['resources']['configurations']] == [
+            row['configuration'] for row in binding['profiles']]
         announce(app.state.db, binding=binding)
         receipt = rp.ingest(app.state.db, raw, IDENTITY, NOW)
         response = client.get(url).json()
-        assert response['publication']['id'] == receipt['publication_id']
+        assert response['publication']['id'] == receipt['publication_id'] != default
+        assert response['publication']['measurement_status'] == 'diagnostic'
+        assert default in {row['id'] for row in response['historical']}
+        archived = client.get(url + '&publication_id=' + default).json()
+        assert archived['selected_historical'] and archived['publication']['id'] == default
+        assert archived['resources'] == before['resources']
         rows = response['resources']['configurations']
         assert [row['configuration'] for row in rows] == [row['configuration'] for row in binding['profiles']]
         assert [row['parameters']['m'] for row in rows] == list(kem.DIMENSIONS)
