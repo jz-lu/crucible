@@ -434,9 +434,14 @@
         if (rows[index]) { input.setAttribute('aria-activedescendant', rows[index].id); rows[index].scrollIntoView({block: 'nearest'}); }
         else input.removeAttribute('aria-activedescendant');
       }
+      function selectable(note) {
+        // Curated revisions are public sources, never a solver's own work.
+        if (note.note_id.startsWith('curated:')) return !solution && note.publication_status === 'curated';
+        return note.publication_status === 'approved' || (solution && note.can_submit_private_solution);
+      }
       function choose(note, row) {
         if (!editable() || popup.hidden || !row.isConnected || (!solution && draft.values.sources.length >= 12) ||
-            draft.values.sources.some(pin => pin.note_id === note.note_id) || (note.publication_status !== 'approved' && !(solution && note.can_submit_private_solution))) return;
+            draft.values.sources.some(pin => pin.note_id === note.note_id) || !selectable(note)) return;
         if (solution) draft.values.sources = [{...note}]; else draft.values.sources.push({...note}); draft.dirty = true; draft.sourceQuery = ''; input.value = '';
         paintTags(); input.focus({preventScroll: true}); if (solution) close(); else void load();
       }
@@ -447,9 +452,14 @@
           const row = button('', () => choose(note, row), 'bty-note-option'); row.setAttribute('role', 'option'); row.tabIndex = -1;
           row.setAttribute('aria-label', noteLabel(note) + ' ' + (note.title || 'Untitled note') + ', revision ' + note.revision);
           row.id = identifier + '-option-' + rows.length; row.setAttribute('aria-selected', 'false'); row.dataset.sourceControl = 'true';
-          row.disabled = input.disabled || (!solution && draft.values.sources.length >= 12) || (note.publication_status !== 'approved' && !(solution && note.can_submit_private_solution));
+          const eligible = selectable(note);
+          row.disabled = input.disabled || (!solution && draft.values.sources.length >= 12) || !eligible;
           const name = el('span', 'bty-note-option-title'); name.append(el('strong', '', noteLabel(note)), el('span', '', note.title || 'Untitled note'));
-          row.append(name, el('small', '', note.publication_status !== 'approved' ? solution && note.can_submit_private_solution ? 'Private · publishes if accepted' : 'Publish this note before submitting' : solution ? 'Published' : 'Revision ' + note.revision));
+          let hint = 'Publish this note before submitting';
+          if (eligible && !solution) hint = 'Revision ' + note.revision;
+          else if (eligible) hint = note.can_submit_private_solution ? 'Private · publishes if accepted' : 'Published';
+          else if (solution && note.note_id.startsWith('curated:')) hint = 'Choose your own note';
+          row.append(name, el('small', '', hint));
           row.addEventListener('pointerdown', event => event.preventDefault());
           row.addEventListener('pointermove', () => { if (!row.disabled) highlight(rows.indexOf(row)); });
           rows.push(row); list.append(row);

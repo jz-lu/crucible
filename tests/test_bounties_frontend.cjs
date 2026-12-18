@@ -605,6 +605,31 @@ process.once('beforeExit', () => {if (!complete && !process.exitCode) {console.e
       }
     } finally { f.close(); }
   });
+  await test('curated revisions can be cited in a brief but cannot become solution notes', async () => {
+    const curated = sourceNote('curated:article', 3, {title:'Public article', publication_status:'curated'});
+    const unpublished = sourceNote(second, 2, {publication_status:'private', can_edit:true});
+    const f = fixture({responder: url => {
+      if (url.pathname === '/api/notebook/notes') return {notes:[curated, unpublished], next_after:null};
+      if (url.pathname === '/api/bounties/' + id) return {bounty:task(), policy};
+    }});
+    try {
+      await f.show('compose=bounty');
+      const input = focusSources(f); await flush();
+      const [citation, draft] = sourceOptions(f);
+      assert.equal(citation.disabled, false); assert.match(citation.textContent, /Revision 2/);
+      assert.equal(draft.disabled, true); assert.match(draft.textContent, /Publish this note/);
+      input.dispatchEvent({type:'keydown', key:'ArrowDown'});
+      input.dispatchEvent({type:'keydown', key:'Enter'}); await flush();
+      assert.deepEqual(sourceTags(f), ['#0003']);
+      await f.show('bounty=' + id + '&detail=contribute');
+      const solution = f.host.querySelector('[name="contribution-note"]');
+      solution.focus(); solution.dispatchEvent({type:'focus'}); await flush();
+      const [reference, own] = sourceOptions(f);
+      assert.equal(reference.disabled, true);
+      reference.click(); assert.equal(solution.dataset.noteSelected, 'false');
+      assert.equal(own.disabled, false); assert.match(own.textContent, /Private · publishes if accepted/);
+    } finally { f.close(); }
+  });
   await test('the source picker opens on focus and adds, removes and saves multiple exact pins', async () => {
     const alpha = sourceNote(), beta = sourceNote(second, 2, {title: 'Beta source note'});
     let saved;
