@@ -263,7 +263,14 @@ agreement or failure probability at most 2^-128 for each admitted setting.
 State the premises and the argument, including any conjectural steps.
 A different target requires a documented exception for that exact scope.
 
-Authors normally cannot review their own proposals. A configured reviewer can test their own proposal locally by
+Access admins can use the normal review forms on their own submissions.
+The server records these decisions separately from independent reviews.
+An admin's own scheme approval starts implementation tracking only. Leave
+the decision to another reviewer if this revision needs independent admission
+or contribution credit. Accepting your own bounty solution awards zero points
+and refunds all boosts to the original month. Agent credentials cannot review.
+
+Other reviewers can test their own proposal locally by
 starting development with `CRUCIBLE_ALLOW_SELF_REVIEW=true`; this defaults off
 and is rejected in production. Such decisions are visibly marked **Development
 self-review** and cannot satisfy independent admission or earn contribution

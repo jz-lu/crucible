@@ -2202,7 +2202,7 @@
       const exactRequests = requestRecords(revision).filter(row => proposalKinds.has(row.kind));
       // Publication approval can leave the reviewer on this same revision.
       // Offer the exact proposal immediately, only once the note is published.
-      const canOpenReview = note.can_review && !ownsNote(note) && !note.author_withdrawal &&
+      const canOpenReview = note.can_review && (!ownsNote(note) || note.admin_self_review) && !note.author_withdrawal &&
         revision.publication_status === 'approved';
       const eligible = canOpenReview
         ? exactRequests.filter(row => row.status === 'submitted' && row.can_read_review !== false &&
@@ -2941,7 +2941,7 @@
           const citations=el('section','nb-section');citations.append(el('h3','','Citations'));for(const ref of Array.isArray(source.content.references)?source.content.references:[]){const target=citationTarget(ref?.url);if(target&&typeof ref.title==='string'){const a=el('a','',citationLabel(ref));a.href=target.href;if(!target.internal){a.target='_blank';a.rel='noopener noreferrer';}citations.append(a,el('p','nb-hint',ref.scope||''));}}
           details.append(citations,el('p','nb-hash','Frozen source: '+source.note_id+' · '+source.content_sha256));full.append(details);}
         full.append(button('Download review packet',()=>download('crucible-research-review.json',record)));
-        if(record.assessment && !proposal){const a=record.assessment;full.append(section('Assessment',outcomeNames[a.outcome]),el('p','nb-hint','Reviewed by '+(a.reviewer?.handle||'configured reviewer')),section('Findings',a.findings),section('Limits and remaining work',a.limitations));for(const [name,value]of Object.entries(a.checks))full.append(el('p','nb-hint',name+': '+value.replaceAll('_',' ')));if(a.test_only_self_review)full.append(el('p','nb-hint','Development self-review'+(a.effective?'':' · no longer effective')));}
+        if(record.assessment && !proposal){const a=record.assessment;full.append(section('Assessment',outcomeNames[a.outcome]),el('p','nb-hint','Reviewed by '+(a.reviewer?.handle||'configured reviewer')),section('Findings',a.findings),section('Limits and remaining work',a.limitations));for(const [name,value]of Object.entries(a.checks))if(typeof value==='string')full.append(el('p','nb-hint',name+': '+value.replaceAll('_',' ')));if(a.test_only_self_review)full.append(el('p','nb-hint','Development self-review'+(a.effective?'':' · no longer effective')));}
         if(record.can_review && !record.retracted && !retiredRequest(record)) {
           if (reviewOnly) assessmentForm(record, full, pageGuard());
           else full.append(button('Review request', () => navigate(reviewUrl('research', {research_request:record.id})), 'nb-button'));
@@ -3021,7 +3021,8 @@
       const editor = el('section','nb-assessment-editor');
       container.append(editor);
       editor.append(el('h3', 'nb-review-form-title', decisionTitle));
-      if (!proposal || record.self_review) editor.append(el('p','nb-hint',record.self_review ? 'This will be marked development self-review.' : record.scope));
+      const testOnly = record.self_review && !record.admin_self_review;
+      if (!proposal || testOnly) editor.append(el('p','nb-hint',testOnly ? 'This will be marked development self-review.' : record.scope));
       const form=el('form','nb-form nb-proposal-review-form'),controls=[];
       const add=(label,name,value,options)=>{const f=field(label,name,value,options);form.append(f.wrap);controls.push(f.input);return f.input;};
       const outcomes = proposal ? {changes_requested:'Request changes',recommend:'Accept and start implementation',decline:'Decline'} : outcomeNames;
@@ -3079,7 +3080,7 @@
       draft.render();
       form.addEventListener('submit',async event=>{
         event.preventDefault();if(draft.busy||!visible())return;if(!Object.hasOwn(outcomes,outcome.value)){error.textContent='Choose a decision.';return;}capture();
-        draft.pending||={packet_sha256:record.packet_sha256,outcome:outcome.value,...(shareFeedback?{public_feedback:true}:{}),checks:Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v.value])),findings:findings.value,limitations:limitations.value.trim() || (simple ? 'No additional verification claims.' : ''),...(proposal && outcome.value === 'recommend' && !record.self_review ? {start_implementation:true} : {}),...(negative()&&!record.self_review&&flagAuthor.checked?{flag_author:true}:{}),idempotency_key:crypto.randomUUID()};
+        draft.pending||={packet_sha256:record.packet_sha256,outcome:outcome.value,...(shareFeedback?{public_feedback:true}:{}),checks:Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v.value])),findings:findings.value,limitations:limitations.value.trim() || (simple ? 'No additional verification claims.' : ''),...(proposal && outcome.value === 'recommend' && !testOnly ? {start_implementation:true} : {}),...(negative()&&!record.self_review&&flagAuthor.checked?{flag_author:true}:{}),idempotency_key:crypto.randomUUID()};
         draft.busy=true;draft.error='';draft.render();
         try {
           await api('/api/notebook/research-requests/'+encodeURIComponent(record.id)+'/assessments',draft.pending);
@@ -3552,7 +3553,7 @@
       const panel=el('section','nb-publication-review');container.append(panel);
       panel.append(el('h3','','Publication decision'),el('p','nb-hint','Choose a decision for this exact revision. Your review feedback will be shared with the author.'));
       const criteria=el('details','nb-review-criteria');criteria.append(el('summary','','Publication criteria'),el('p','nb-hint','Review concrete abuse, unwanted disclosure of private information, harmful misuse, obvious spam and gratuitously hostile language. Terse questions, unproved ideas, negative results and blunt technical criticism can be published. This is not a research-quality check. Approval lets all approved participants read this exact revision; it does not certify its mathematics or activate a scheme.'));panel.append(criteria);
-      if(note.can_edit)panel.append(el('p','nb-hint','This is a development-only self-review, labeled as such.'));
+      if(note.can_edit && !note.admin_self_review)panel.append(el('p','nb-hint','This is a development-only self-review, labeled as such.'));
       const requestedAt=revision.publication?.requested_at;
       if(!Number.isFinite(requestedAt)||typeof revision.content_sha256!=='string'||!revision.content_sha256){panel.append(el('p','nb-error','The exact publication request could not be confirmed. Reload the note before reviewing.'));return;}
       const key=JSON.stringify([accountId,currentSession,note.id,revision.revision,revision.content_sha256,requestedAt]);

@@ -17,6 +17,7 @@ from sqlalchemy import CheckConstraint, Float, ForeignKey, Integer, JSON, String
 from sqlalchemy.orm import Mapped, load_only, mapped_column
 
 from .db import Base, User
+from . import beta_access
 
 SCOPE = ("Implementation progress recorded by a reviewer. Completion records a reviewer's confirmation and any supplied evidence; "
          "it does not publish research, activate a scheme, deploy code or award points.")
@@ -141,6 +142,17 @@ def _receipt(event):
     return {"id": event.id, "status": event.status, "summary": event.summary, "evidence": event.evidence}
 
 
+def _valid_reviewer(decision, author_id):
+    # Eligibility follows the saved decision, not the author's current role.
+    # Only the authenticated decision handler can add this check.
+    return decision.reviewer_id != author_id or decision.checks.get("admin_self_review") is True
+
+
+def _reviewer_clause(decision, author):
+    return or_(decision.reviewer_id != author.author_id,
+               decision.checks["admin_self_review"].as_boolean().is_(True))
+
+
 def _resolve(session, kind, identifier, user, settings, *, decision_id=None, lock=False):
     from . import notebook_moderation, protocol_proposals as schemes, research_reviews as research, proposal_retractions
     model = schemes.ProtocolProposal if kind == "scheme" else research.ResearchRequest
@@ -163,7 +175,7 @@ def _resolve(session, kind, identifier, user, settings, *, decision_id=None, loc
         query = query.where(schemes.ProtocolProposalReview.id == decision_id) if decision_id else query.where(schemes.ProtocolProposalReview.revision == record.revision)
         decision = session.scalar(query)
         current = decision is None or decision.revision == record.revision and decision.content_sha256 == record.content_sha256
-        accepted = bool(decision and decision.decision == "approved" and not decision.checks.get("test_only_self_review") and decision.reviewer_id != record.author_id
+        accepted = bool(decision and decision.decision == "approved" and not decision.checks.get("test_only_self_review") and _valid_reviewer(decision, record.author_id)
                         and (not current or record.status == "approved"))
         identity, digest = (decision.id, decision.content_sha256) if decision else (None, record.content_sha256)
         revision = decision.revision if decision else record.revision
@@ -183,7 +195,7 @@ def _resolve(session, kind, identifier, user, settings, *, decision_id=None, loc
         decision = session.get(research.ResearchAssessment, record.id)
         current = True
         accepted = bool(decision and decision.outcome == "recommend" and not decision.test_only_self_review and
-                        decision.reviewer_id != record.author_id and record.purpose in research.PROPOSAL_PURPOSES)
+                        _valid_reviewer(decision, record.author_id) and record.purpose in research.PROPOSAL_PURPOSES)
         identity, digest, revision = (record.id if decision else None), research.packet_hash(record), None
         independent = record.author_id != user.id and all(source["author_id"] != user.id for source in record.sources)
         title, route = record.title, "/#notebook?research_request=" + record.id
@@ -202,7 +214,7 @@ def _resolve(session, kind, identifier, user, settings, *, decision_id=None, loc
     return {"record": record, "decision": decision, "kind": kind, "target_id": record.id, "title": title,
             "url": route, "decision_id": identity, "decision_sha256": digest, "source_revision": revision,
             "accepted": accepted, "superseded": not current, "retracted": retracted, "eligible": eligible,
-            "can_update": eligible and reviewer and independent,
+            "can_update": eligible and reviewer and (independent or beta_access.admin_reviewing_own(settings, user, record.author_id)),
             "base_status": "retracted" if retracted else "awaiting_implementation" if accepted else base_status}
 
 
@@ -231,7 +243,7 @@ def start_accepted(session, kind, identifier, user, settings, now):
     """Record explicit accept-and-start intent in the decision's transaction."""
     state = _resolve(session, kind, identifier, user, settings)
     if not state['can_update']:
-        raise HTTPException(403, 'An independent reviewer must accept and start this proposal.')
+        raise HTTPException(403, 'An eligible reviewer must accept and start this proposal.')
     if session.scalar(select(ImplementationEvent.id).where(_event_filter(kind, state['decision_id'])).limit(1)):
         raise HTTPException(409, 'Implementation already has recorded progress.')
     event = ImplementationEvent(id=str(uuid4()),
@@ -308,7 +320,7 @@ def compact(session, kind, record, *, revision=None):
     accepted = bool(decision and ((decision.decision == "approved" and (revision is not None or record.status == "approved") and
         not decision.checks.get("test_only_self_review")) if kind == "scheme" else
         (decision.outcome == "recommend" and not decision.test_only_self_review and record.purpose in research.PROPOSAL_PURPOSES)))
-    if not accepted or decision.reviewer_id == record.author_id:
+    if not accepted or not _valid_reviewer(decision, record.author_id):
         return None
     identity = decision.id if kind == "scheme" else record.id
     row = session.execute(select(ImplementationEvent, User.handle).options(_head_columns()).join(User, User.id == ImplementationEvent.actor_id)
@@ -383,14 +395,14 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             left = select(literal("scheme").label("kind"), p.id.label("target_id"), p.specification["name"].as_string().label("title"),
                 p.author_id.label("author_id"), d.id.label("decision_id"), d.created_at.label("decided_at"),
                 d.content_sha256.label("digest"), d.revision.label("revision")).join(d, and_(d.proposal_id == p.id, d.revision == p.revision, d.content_sha256 == p.content_sha256)).where(
-                p.status == "approved", d.decision == "approved", d.reviewer_id != p.author_id,
+                p.status == "approved", d.decision == "approved", _reviewer_clause(d, p),
                 or_(d.checks["test_only_self_review"].as_boolean().is_(None), d.checks["test_only_self_review"].as_boolean().is_(False)),
                 p.id.not_in(proposal_retractions.target_ids(proposal_retractions.SCHEME)))
             right = select(literal("research").label("kind"), r.id.label("target_id"), r.title.label("title"),
                 r.author_id.label("author_id"), a.request_id.label("decision_id"), a.created_at.label("decided_at"),
                 r.request_sha256.label("digest"), literal(None).label("revision")).join(a, a.request_id == r.id).where(
                 r.purpose.in_(research.PROPOSAL_PURPOSES), a.outcome == "recommend", a.test_only_self_review.is_(False),
-                a.reviewer_id != r.author_id, r.id.not_in(proposal_retractions.target_ids(proposal_retractions.RESEARCH)))
+                _reviewer_clause(a, r), r.id.not_in(proposal_retractions.target_ids(proposal_retractions.RESEARCH)))
             from . import notebook_trash, proposal_notes, notebook_author_withdrawal
             left = left.where(~proposal_notes.deleted_source_clause(p.id, p.revision),
                               proposal_notes.reviewable_source_clause(p.id, p.revision))
@@ -479,9 +491,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(409, "This update identifier was already used for a different request.")
                 return {"implementation": _serialize(session, state), "event": _receipt(replay)}
             if not state["eligible"]:
-                raise HTTPException(409, "Implementation tracking requires the current, independently approved decision on an active proposal.")
+                raise HTTPException(409, "Implementation tracking requires the current approval of an active proposal.")
             if not state["can_update"]:
-                raise HTTPException(403, "An independent reviewer must record implementation progress.")
+                raise HTTPException(403, "An eligible reviewer must record implementation progress.")
             head = session.scalar(select(ImplementationEvent).where(_event_filter(kind, state["decision_id"]))
                 .order_by(ImplementationEvent.sequence.desc()).limit(1))
             if (head.id if head else None) != (str(body.expected_event_id) if body.expected_event_id else None):

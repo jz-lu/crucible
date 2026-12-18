@@ -21,13 +21,18 @@ def published_history_clause(*, allow_development=False):
                  Publication.reviewer_id.is_not(None),
                  or_(Publication.reviewer_id != Publication.author_id,
                      and_(allow_development, Publication.test_only_self_review.is_(True))))
+    # Record authority at decision time. A change in roles must neither
+    # expose an old development decision nor unpublish a genuine approval.
+    admin_self = and_(Publication.decision_source == "admin_self",
+                      Publication.reviewer_id == Publication.author_id,
+                      Publication.test_only_self_review.is_(False))
     screened_revision = Revision.__table__.alias("screened_publication_revision")
     automatic = and_(Publication.decision_source == "automated", Publication.reviewer_id.is_(None),
         select(Receipt.publication_id).join(screened_revision, screened_revision.c.id == Receipt.revision_id)
         .where(Receipt.publication_id == Publication.id, Receipt.revision_id == Publication.revision_id,
                Receipt.content_sha256 == screened_revision.c.content_sha256)
         .correlate(Publication).exists())
-    return and_(Publication.decision == "approved", or_(human, automatic),
+    return and_(Publication.decision == "approved", or_(human, admin_self, automatic),
                 or_(Publication.test_only_self_review.is_(False), allow_development))
 
 
@@ -404,7 +409,7 @@ def queue_summaries(session, publication_ids, *, attention=None, reviewed=False)
                 "categories": [], "concern_count": 0, "limitation_count": 0,
                 "verification": "summary_only"}
         if row.decision=='changes_requested':
-            data['return_source']=row.decision_source
+            data['return_source']='human' if row.decision_source == 'admin_self' else row.decision_source
         summaries[row.id] = data
         if (row.status not in {"human_review", "changes_requested"} or has_error or row.outcome != "human_review_needed"
                 or row.finished_at is None or row.result_sha256 is None):
@@ -459,7 +464,7 @@ def detail(session, publication, revision, *, reviewer=False):
                 ' Screening needs operator attention; your note remains private.')
         else:
             data['message'] = 'Automated screening raised a concern. Your note remains private while a reviewer makes a publication decision.'
-    if publication.decision_source=='human' and publication.decision in {'approved','changes_requested','declined'}:
+    if publication.decision_source in {'human', 'admin_self'} and publication.decision in {'approved','changes_requested','declined'}:
         data['message']='A reviewer approved publication of this revision.' if publication.decision=='approved' else 'A reviewer declined publication of this revision.' if publication.decision == 'declined' else 'A reviewer returned this revision for changes.'
     if not reviewer:
         return data

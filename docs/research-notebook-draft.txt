@@ -170,11 +170,12 @@ uncertain result. Conflicting retries or a second withdrawal return 409. The
 additive 0017 migration stores moderation receipts separately from immutable
 revision and publication records. This grants no agent bearer capability.
 
-Reviewers use the existing configured reviewer IDs (initially countableclouds).
-Self-review is denied unless the existing development-only self-review flag is
-enabled. Such decisions are labelled Development self-review; their shared access
-exists only while that development flag is enabled. Disabling the flag or moving
-to production does not convert a test decision into independent approval.
+Access admins may review their own publication requests under the same
+revision and evidence checks. The server records decision_source=admin_self
+and the reviewer ID. The decision survives role changes. An ordinary reviewer
+must ask another reviewer. Development self-review is test-only, with shared
+access only while the local flag is enabled. Disabling the flag or moving to
+production does not convert a test decision into independent approval.
 
 CONTENT CONTRACT
 Title, precise claim, conditions and supporting body are required. Tags and an
@@ -442,8 +443,10 @@ assessments binds an assessment to packet_sha256. Source checking, mathematical
 checking and reproduction are separate, each with not_checked/checked/gaps.
 findings must state exact scope and supporting citations; limitations is required.
 Only one assessment is accepted per request; new evidence requires a follow-up.
-Self-review covers both the requester and any source author, requires development
-configuration and never becomes an independent approval after that flag is removed.
+Reviewers who authored any source must defer to another reviewer. An access
+admin may decide their own request, recorded as admin_self_review. This does
+not open other authors' requests to an admin who wrote a supporting source.
+Development self-review never becomes independent approval.
 
 No request or assessment mutates note visibility, registry, scheme catalogue,
 scoring membership or points. A recommendation supports a deliberate integration

@@ -385,7 +385,7 @@
     if (!ctx.current()) return;
     const evidenceSource = {note_id:source.note_id,revision:source.revision,content_sha256:source.content_sha256};
     const host = ctx.openDialog('Propose an argument update'), alive = ctx.dialogGuard();
-    host.append(el('p', 'nb-update-intro', 'An independent reviewer decides whether to apply this change to the chosen result.'));
+    host.append(el('p', 'nb-update-intro', 'A reviewer decides whether to apply this change to the chosen result.'));
     const status = el('p', 'nb-hint'); status.setAttribute('role', 'status'); host.append(status);
     try {
       const data = await ctx.api(base + '/targets'); if (!alive()) return;

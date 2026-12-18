@@ -15,7 +15,7 @@ from sqlalchemy import Boolean, Float, ForeignKey, JSON, String, UniqueConstrain
 from sqlalchemy.orm import Mapped, aliased, mapped_column
 
 from .notebook_limits import REVISION_MAX
-from . import notebook, protocol_proposals, proposal_retractions, notebook_moderation, research_proposal_cases
+from . import beta_access, notebook, protocol_proposals, proposal_retractions, notebook_moderation, research_proposal_cases
 from .db import Base, User
 
 PURPOSES = ('general_proposal', 'source_check', 'map_nomination', 'scoring_nomination', 'visualization_nomination', 'highlight_nomination', 'procedure')
@@ -237,7 +237,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 'review_available': review_available,
                 'can_review': review_available and not source_withdrawn and not retired and not assessment and withdrawal is None and
                     (case is None or case['is_current'] and case['closed'] is None) and protocol_proposals.is_reviewer(settings, user) and
-                    (not self_review or protocol_proposals.can_self_review(settings, user)),
+                    (not self_review or beta_access.admin_reviewing_own(settings, user, record.author_id)
+                     or protocol_proposals.can_test_review(settings, user)),
+                'admin_self_review': beta_access.admin_reviewing_own(settings, user, record.author_id),
                 'self_review': self_review, 'scope': SCOPE,
                 'implementation': ((proposal_implementation.for_record(session, 'research', record, user, settings)
                     if detail else proposal_implementation.compact(session, 'research', record))
@@ -436,8 +438,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if record.purpose in RETIRED_PURPOSES:
                 raise HTTPException(409, 'Technical review requests are retired. Existing evidence and assessments remain read-only.')
             self_review = record.author_id == user.id or any(s['author_id'] == user.id for s in record.sources)
-            if self_review and not protocol_proposals.can_self_review(settings, user):
+            admin_self = beta_access.admin_reviewing_own(settings, user, record.author_id)
+            if self_review and not admin_self and not protocol_proposals.can_test_review(settings, user):
                 raise HTTPException(403, 'Ask an independent reviewer to assess this request.')
+            if record.author_id == user.id and body.flag_author:
+                raise HTTPException(403, 'A reviewer cannot flag their own account.')
             commit = notebook._hash({'request_id':str(request_id), **body.model_dump(mode='json',
                 exclude={'idempotency_key'} | ({'start_implementation'} if not body.start_implementation else set()) |
                 ({'flag_author'} if not body.flag_author else set()) |
@@ -467,6 +472,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if body.start_implementation and (body.outcome != 'recommend' or record.purpose not in PROPOSAL_PURPOSES):
                 raise HTTPException(422, 'Implementation can start only when accepting a proposal.')
             checks = body.checks.model_dump()
+            if admin_self:
+                checks['admin_self_review'] = True
             if body.public_feedback:
                 if not research_proposal_cases.managed(record):
                     raise HTTPException(422, 'Only a proposal submitted by the author of its published proposal note can share review feedback.')
@@ -474,7 +481,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     checks['public_feedback'] = True
             session.add(ResearchAssessment(request_id=record.id, reviewer_id=user.id, created_at=clock(),
                 outcome=body.outcome, checks=checks, findings=body.findings,
-                limitations=body.limitations, test_only_self_review=self_review,
+                limitations=body.limitations, test_only_self_review=self_review and not admin_self,
                 idempotency_key=str(body.idempotency_key), request_sha256=commit))
             if body.flag_author:
                 from .account_moderation import record_review_flag

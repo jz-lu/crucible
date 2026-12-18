@@ -194,8 +194,12 @@ def is_reviewer(settings, user):
     return bool(user and user.id in beta_access.reviewer_ids(settings))
 
 
-def can_self_review(settings, user):
+def can_test_review(settings, user):
     return bool(not settings.production and settings.allow_self_review and is_reviewer(settings, user))
+
+
+def can_self_review(settings, user):
+    return beta_access.is_admin(settings, user) or can_test_review(settings, user)
 
 
 def _review_data(session, record, *, identify=True):
@@ -207,6 +211,8 @@ def _review_data(session, record, *, identify=True):
             "checks": record.checks, "notes": record.notes, "evidence": record.evidence,
             "scope": ("Development self-review only. This decision cannot satisfy independent admission review or earn scheme contribution credit."
                       if record.checks.get("test_only_self_review") is True else
+                      "Admin review of own proposal. It cannot satisfy independent admission review or earn scheme contribution credit."
+                      if record.checks.get("admin_self_review") is True else
                       "Approval permits integration review. It does not activate a challenge or certify correctness or security.")}
 
 
@@ -488,7 +494,12 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     raise HTTPException(422, "Record concrete review evidence, including commands, results, or artifact identifiers.")
             review_checks = body.checks.model_dump()
             if self_review:
-                review_checks["test_only_self_review"] = True
+                if body.flag_author:
+                    raise HTTPException(403, "A reviewer cannot flag their own account.")
+                if beta_access.is_admin(settings, reviewer):
+                    review_checks["admin_self_review"] = True
+                else:
+                    review_checks["test_only_self_review"] = True
             elif body.public_feedback:
                 review_checks["public_feedback"] = True
             review = ProtocolProposalReview(id=str(uuid4()), proposal_id=record.id,
@@ -528,6 +539,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             data = _proposal_data(record, session, user)
             if data.get("implementation") is not None:
                 data["implementation"] = proposal_implementation.for_record(session, "scheme", record, user, settings)
+                if "authorization" in request.headers:
+                    data["implementation"]["can_update"] = False
             return {"proposal": data,
                     "author": {"id": author.id, "handle": display_handle(author.handle)},
                     **_history(session, record, author=record.author_id == user.id)}

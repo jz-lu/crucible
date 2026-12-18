@@ -100,8 +100,8 @@ any other needed scopes, then use the exact saved policy's allowance amount:
 
   python3 crucible_cli.py bounty request --path new-bounty --confirm-allowance 1
 
-This reserves allowance and requests independent human admission; it neither
-publishes a task immediately nor approves a research claim.
+This reserves allowance and requests admission. A separate review decision
+opens the task. Opening a bounty does not approve a research claim.
 
 The browser's primary Submit for approval action skips the separate draft step:
 the form displays the allowance cost and sends terms and admission together.
@@ -166,14 +166,19 @@ To add one explicitly authorized bounty boost:
 
   python3 crucible_cli.py bounty boost --path bounty-work --confirm-allowance 1
 
-A task has one final award. One configured human reviewer, other than the
-solution author, approves the exact solution evidence. Reviewers may assess
-someone else's solution to a bounty they posted; posting a bounty does not
-grant reviewer permission. Posters may also solve their own bounties, but cannot
-review their own solutions. Bounty admission still requires a reviewer other
-than the proposer. Proposer sign-off is not required for completion. Solutions
-are reviewed in submission order; the server prevents reviewing a later solution
-first. The first approved solution receives the award immediately and completes
+A task has one final award. A configured reviewer approves the exact solution
+evidence. Reviewers may assess solutions to bounties they posted. Posting
+a bounty grants no reviewer permission. Posters may also solve their own
+bounties. Proposer sign-off is not required for completion.
+
+Ordinarily another reviewer must admit your proposal or accept your solution.
+Only access admins can decide their own submissions through the usual browser
+forms. They complete the normal checks and spend the normal posting allowance.
+Approving your own solution closes the task for zero points and returns all
+boosts to their original month. The original posting unit remains spent.
+
+Solutions are reviewed in submission order. The server prevents reviewing a
+later solution first. The first approved solution receives the award immediately and completes
 the bounty. A submission alone does not close it. Rewards use the winning
 submission's funding boundary, excluding the winner's own boosts. Later boosts
 stay held during review and are refunded when the final award determines

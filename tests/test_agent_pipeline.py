@@ -345,9 +345,10 @@ def test_current_scoring_guidance_resolves_live_policy_without_old_formulas():
     assert "stops future active-week" in rules["authority.author-retraction"]["instruction"]
     bounty = rules["scoring.bounty-settlement"]["instruction"]
     assert "10 units per month without rollover" in bounty
-    assert "human reviewer other than the solution author" in bounty
+    assert "human reviewer approves the exact solution evidence" in bounty
     assert "Reviewers may assess solutions to their own bounties" in bounty
-    assert "Bounty admission still requires a reviewer other than the proposer" in bounty
+    assert "Only access admins can review their own proposals or solutions" in bounty
+    assert "Approving your own solution earns zero points and refunds all boosts" in bounty
     assert "distinct from proposer and solver" not in bounty
     assert "proposer sign-off is not required" in bounty
     assert "Agents cannot approve admission or completion" in bounty
