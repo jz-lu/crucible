@@ -1,7 +1,7 @@
 const {test, expect, signIn, navigationAction, accountAction} = require('./helpers.cjs');
 
 for (const width of [1440, 390]) {
-  test(`Reviewer profile keeps account controls without achievements at ${width}px`, async ({page}, testInfo) => {
+  test(`Reviewer profile keeps account controls without achievements at ${width}px`, async ({page, browserName}, testInfo) => {
     await page.setViewportSize({width, height:1000});
     await signIn(page, 'queuereviewer');
     await page.goto('/#person/browser_queuereviewer');
@@ -32,7 +32,16 @@ for (const width of [1440, 390]) {
     await expect(page.locator('#review-center-button')).toBeVisible();
     expect(await page.locator('#review-center-button').evaluate(el=>el.nextElementSibling.id)).toBe('logout-button');
     await accountAction(page,'#review-center-button');
-    await expect(page.locator('#review-workspace')).toBeVisible();
+    const workspace = page.locator('#review-workspace');
+    await expect(workspace).toBeVisible();
+    await expect(workspace).toBeFocused();
+    await expect(workspace).toHaveCSS('outline-style', 'none');
+    const notes = page.locator('#review-nav-flagged');
+    // WebKit skips links in its default tab order on macOS.
+    if (browserName === 'webkit') await notes.focus();
+    else await page.keyboard.press('Tab');
+    await expect(notes).toBeFocused();
+    await expect(notes).toHaveCSS('outline-style', 'solid');
     await navigationAction(page, '#nav-people');
     await expect(page.locator('#people-content .person-link').first()).toBeVisible();
     await expect(page.locator('#people-content')).not.toContainText('browser_queuereviewer');

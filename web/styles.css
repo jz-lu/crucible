@@ -861,7 +861,7 @@ html[data-pending-page=people] .pending-points-help{display:inline-flex}
 .kem-family {
   position:relative; display:inline-grid; place-items:center;
   flex:0 0 24px; height:25px; margin-inline:-8px 14px;
-  color:var(--muted); cursor:help; border-radius:5px;
+  color:var(--muted); cursor:default; border-radius:5px;
 }
 .kem-family::before {
   display:grid; place-items:center; box-sizing:border-box;
@@ -878,9 +878,9 @@ html[data-pending-page=people] .pending-points-help{display:inline-flex}
   background-size:4px 4px,100% 100%; background-position:center; background-clip:content-box,border-box;
 }
 .kem-family:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
-.kem-family:is(:hover,:focus) { color:var(--primary); }
-.kem-family:is(:hover,:focus)::before { border-color:currentColor; }
-.kem-family:is(:hover,:focus)::after {
+.kem-family:is(:hover,:focus-visible,:focus.is-tapped) { color:var(--primary); }
+.kem-family:is(:hover,:focus-visible,:focus.is-tapped)::before { border-color:currentColor; }
+.kem-family:is(:hover,:focus-visible,:focus.is-tapped)::after {
   content:attr(aria-label); position:absolute; z-index:4;
   bottom:calc(100% + 4px); left:0;
   width:max-content; padding:6px 10px; border-radius:5px;
@@ -4074,6 +4074,8 @@ dialog.assumption-reader { width: min(760px, calc(100% - 40px)); padding: 0; bor
 
 /* Reviewer work lives on a separate account page, not in the notebook toolbar. */
 .review-workspace { padding-top:var(--page-top-space);margin-bottom:1.7rem; }
+/* Route changes focus the section so the next Tab reaches its controls. */
+.review-workspace:focus { outline:none; }
 .review-workspace .catalogue-heading { flex-direction:row; flex-wrap:wrap; align-items:center; gap:12px 20px; margin-bottom:20px; }
 .review-navigation { display:flex; flex-wrap:wrap; gap:8px 12px; margin:0; padding:0 0 12px; border-bottom:1px solid var(--line); }
 .review-navigation a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; margin:0; padding:10px 16px; border-radius:0; border-bottom:2px solid transparent; color:var(--muted); font:500 14px/1.5 var(--sans); text-align:center; text-decoration:none; }
