@@ -1,4 +1,29 @@
-const {test, expect, signIn, navigationAction, accountAction} = require('./helpers.cjs');
+const {test, expect, signIn, navigationAction, accountAction, holdResponse} = require('./helpers.cjs');
+
+for (const moveFocus of [false, true]) {
+  test(`Review Center respects keyboard focus during the first catalogue load (move focus: ${moveFocus})`, async ({page}) => {
+    await page.setViewportSize({width:320, height:900});
+    const catalogue = await holdResponse(page, url =>
+      url.pathname === '/api/schemes' && url.searchParams.get('projection') === 'navigation');
+    try {
+      await signIn(page, 'queuereviewer');
+      await page.goto('/#home');
+      await expect(page.locator('#home-workspace')).toBeVisible();
+      await accountAction(page, '#review-center-button');
+      const loading = page.locator('#route-loading');
+      await expect(loading).toBeFocused();
+      await expect(loading).toHaveCSS('outline-style', 'none');
+      await catalogue.arrived;
+      if (moveFocus) await page.locator('#theme-toggle').focus();
+      catalogue.release();
+      await expect(page.locator('#review-nav-flagged')).toBeVisible();
+      await expect(page.locator(moveFocus ? '#theme-toggle' : '#review-workspace')).toBeFocused();
+    } finally {
+      catalogue.release();
+      await catalogue.remove();
+    }
+  });
+}
 
 for (const width of [1440, 390]) {
   test(`Reviewer profile keeps account controls without achievements at ${width}px`, async ({page, browserName}, testInfo) => {

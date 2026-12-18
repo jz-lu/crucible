@@ -1232,13 +1232,15 @@ function routeNeedsCatalogue() {
   if (['#notebook', '#bounties'].includes(path)) return false;
   return true;
 }
-async function loadAuthorizedWorkspace() {
+async function loadAuthorizedWorkspace(focus = false) {
   if (!hasAccess()) return false;
   resolveOwnProfileRoute();
   state.ready = true;
   state.protectedLoaded = true;
   if (routeNeedsCatalogue() && !state.catalogueLoaded) {
     showRouteLoading();
+    // showWorkspace transfers focus only if the reader stays on this loading frame.
+    if (focus && window.location.hash.split('?')[0] === '#reviews') routeLoadingPanel.focus({preventScroll:true});
     const catalogue = loadAuthorizedCatalogue();
     // Deep links can overlap the two independent reads. The response revision
     // must match navigation before a complete release can reach a renderer.
@@ -4254,7 +4256,7 @@ function applyRoute(focus = false) {
   }
   if (!state.ready) return;
   if (routeNeedsCatalogue() && !state.catalogueLoaded) {
-    void loadAuthorizedWorkspace().catch(error => {
+    void loadAuthorizedWorkspace(focus).catch(error => {
       if (ownsDocument(lifecycle) && hasAccess() && routeRequest === workspaceLoadRequest) showInlineError(routeLoadingTarget(), error.message, initialize);
     });
     return;
