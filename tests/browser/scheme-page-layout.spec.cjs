@@ -25,11 +25,19 @@ for(const [width,actor,level] of [[1440,'bulkdesktop',45],[390,'bulkmobile',46],
  const reference=await rect(page,'#profile-note'),slider=await rect(page,'#tier-size-slider');
  expect(reference.y).toBeGreaterThanOrEqual(slider.bottom);expect(Math.abs(reference.x-bar.x)).toBeLessThan(1);
  await expect(page.locator('#tier-size-jump')).toBeHidden();
+ const next=await rect(page,'#advance-size');
  if(width===1440){
   const rules=await rect(page,'#open-challenge-rules');expect(rules.right).toBeLessThan(bar.x);
   expect(Math.abs((rules.y+rules.height/2)-(bar.y+bar.height/2))).toBeLessThan(1);
-  const next=await rect(page,'#advance-size');expect(next.right).toBeLessThan(bar.x);
+  expect(bar.x-next.right).toBeGreaterThanOrEqual(8);
+  expect(bar.x-next.right).toBeLessThanOrEqual(16);
   expect(Math.abs((next.y+next.height/2)-(bar.y+bar.height/2))).toBeLessThan(1);
+ }else{
+  expect(next.y).toBeGreaterThanOrEqual(slider.bottom);
+  expect(next.y-slider.bottom).toBeLessThanOrEqual(8);
+  expect(Math.abs(next.x-slider.x)).toBeLessThan(1);
+  expect(Math.abs(next.right-slider.right)).toBeLessThan(1);
+  expect(reference.y).toBeGreaterThanOrEqual(next.bottom);
  }
  const empty=await rect(page,'#challenge-empty');
  const generate=await rect(page,'#issue-button');
@@ -48,6 +56,28 @@ for(const [width,actor,level] of [[1440,'bulkdesktop',45],[390,'bulkmobile',46],
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('challenge-aligned.png')});
  await page.locator('#scheme-back').click();await expect(page).toHaveURL(overview.replace('teaching-dh-kem','finite-field-dh'));await expect(page.locator('#overview-title')).toBeVisible();
+});
+
+test('the next unsolved level stays near the slider across a tablet resize',async({page})=>{
+ await page.setViewportSize({width:834,height:1000});
+ await useDataSaver(page);await signIn(page,'bulkdesktop');
+ await page.goto('/#challenge/teaching-dh-kem/4?profile=dh-45&view=challenge');
+ const jump=page.locator('#advance-size');
+ await expect(jump).toBeVisible();
+ const target=await page.locator('#advance-size-value').innerText();
+ const rail=await rect(page,'#tier-size-rail'),next=await rect(page,'#advance-size');
+ expect(rail.x-next.right).toBeGreaterThanOrEqual(8);
+ expect(rail.x-next.right).toBeLessThanOrEqual(16);
+ await page.setViewportSize({width:800,height:1000});
+ const slider=await rect(page,'#tier-size-slider'),stacked=await rect(page,'#advance-size');
+ expect(stacked.y).toBeGreaterThanOrEqual(slider.bottom);
+ expect(stacked.y-slider.bottom).toBeLessThanOrEqual(8);
+ await jump.press('Enter');
+ await expect(page.locator('#size-slider-value')).toHaveText(target);
+ await expect(jump).toBeHidden();
+ const settled=await rect(page,'#tier-size-slider'),hint=await rect(page,'#profile-note');
+ expect(Math.abs(settled.y-slider.y)).toBeLessThan(1);
+ expect(hint.y-settled.bottom).toBeLessThanOrEqual(9);
 });
 
 for(const width of [1440,390])test('Recovered by uses the same username type as Notes at '+width+'px',async({page},testInfo)=>{
