@@ -110,7 +110,7 @@ function parseHTML(source) {
   document.body = document.querySelector('body'); document.activeElement = document.body; return document;
 }
 async function flush() { for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve)); }
-async function createApp({schemes, user = null, hash = '#challenge', responder, notebook, bootstrap = false, htmlSource, appSource} = {}) {
+async function createApp({schemes, user = null, hash = '#challenge', responder, notebook, bootstrap = false, htmlSource, appSource, serverTime} = {}) {
   const web = path.resolve(__dirname, '../web');
   const document = parseHTML(htmlSource ?? fs.readFileSync(path.join(web, 'index.html'), 'utf8'));
   const window = new Events(); window.setTimeout = () => 1; window.clearTimeout = () => {}; window.removeEventListener = function(type,callback) { this.listeners.set(type,(this.listeners.get(type)||[]).filter(item=>item!==callback)); }; window.scrollTo = () => {}; document.defaultView = window;
@@ -120,7 +120,7 @@ async function createApp({schemes, user = null, hash = '#challenge', responder, 
   const history = {replaceState: (_, __, url) => { applyHash(url, false); stack[position] = current; }, pushState: (_, __, url) => { applyHash(url, false); stack.splice(position + 1); stack.push(current); position++; }, back: () => { if (position) { applyHash(stack[--position], false); window.dispatchEvent({type: 'popstate'}); window.dispatchEvent({type: 'hashchange'}); } }};
   window.location = location; window.history = history;
   if (notebook) window.CrucibleNotebook = notebook;
-  const requests = []; const epoch = Date.now() / 1000; let authSnapshot = null;
+  const requests = []; const epoch = serverTime ?? Date.now() / 1000; let authSnapshot = null;
   const envelope = payload => ({server_time: epoch, round: {id: Math.floor(epoch / 3600), starts_at: Math.floor(epoch / 3600) * 3600, ends_at: (Math.floor(epoch / 3600) + 1) * 3600}, ...payload});
   const fetch = async (input, options = {}) => {
     const url = new URL(input, 'http://127.0.0.1:8000'); requests.push({url, options});

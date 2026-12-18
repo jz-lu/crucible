@@ -84,6 +84,17 @@ for (const phase of authenticatedPhases) {
     await authenticatedColdDocument(page);
     const first = gate(), retry = gate(), releaseFirst = gate(), releaseRetry = gate();
     const held = [], writes = [], failures = [];
+    // Stop used to leave an empty Notes screen if it also caught the script
+    // in flight. Hold it alongside the data instead of racing the local server.
+    const script = gate();
+    let scriptReads = 0;
+    const asset = url => url.origin === new URL(baseURL).origin && url.pathname === '/notebook/notebook.js';
+    if (phase.name === 'Notes') await page.route(asset, async route => {
+      if (++scriptReads > 1) return route.fallback();
+      script.resolve();
+      await releaseFirst.promise;
+      await route.continue().catch(() => {}); // The browser stopped the first download.
+    });
     let reads = 0;
     const matcher = url => url.origin === new URL(baseURL).origin && phaseMatches(phase, url);
     await page.route(matcher, route => {
@@ -102,6 +113,7 @@ for (const phase of authenticatedPhases) {
     try {
       await page.goto('/?authenticated-stop=' + phase.name + phase.hash, {waitUntil:'domcontentloaded'});
       await first.promise;
+      if (phase.name === 'Notes') await script.promise;
       await expect(page.locator('#account-handle')).toHaveAttribute('href', '#person/browser_alice');
       const documentId = await page.evaluate(() => window.__reloadRecoveryDocument);
       const cdp = await page.context().newCDPSession(page);
@@ -116,12 +128,14 @@ for (const phase of authenticatedPhases) {
       expect(writes).toEqual([]);
       releaseFirst.resolve(); releaseRetry.resolve(); await Promise.all(held);
       await expect(page.locator(phase.ready).first()).toBeVisible();
+      if (phase.name === 'Notes') expect(scriptReads).toBe(2);
       await expect(page.locator('#global-message')).not.toBeVisible();
       await expect(page.locator('body')).not.toContainText('The server could not be reached.');
       expect(await page.evaluate(() => window.__reloadRecoveryDocument)).toBe(documentId);
       expect(reads).toBe(2); expect(writes).toEqual([]);
     } finally {
       releaseFirst.resolve(); releaseRetry.resolve(); await Promise.allSettled(held); await page.unroute(matcher);
+      if (phase.name === 'Notes') await page.unroute(asset);
     }
   });
 }

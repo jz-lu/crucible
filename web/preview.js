@@ -180,6 +180,12 @@
           const curve=svg('svg',{viewBox:'0 0 16 16','aria-hidden':'true'});
           curve.append(svg('path',{d:scheme.group==='isogenies'?'M9 1.5L7 14.5M13 8a5 4.25 0 1 1-10 0a5 4.25 0 1 1 10 0Z':'M14 1C10 11 2 0 2 8S10 5 14 15'}));icon.append(curve);
         }
+        icon.addEventListener('pointerdown',event=>{
+          if(icon.matches(':focus-visible'))icon.blur();
+          if(event.pointerType!=='touch')return;
+          icon.classList.add('is-tapped');
+          document.addEventListener('pointerdown',()=>icon.classList.remove('is-tapped'),{capture:true,once:true});
+        });
         icon.addEventListener('click',()=>icon.focus());
         icon.addEventListener('keydown',event=>{if(event.key==='Escape')icon.blur();});
         nameRow.append(icon);

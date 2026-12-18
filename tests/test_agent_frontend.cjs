@@ -7,6 +7,8 @@ const connection = (overrides = {}) => ({user_code: 'ABCD-EFGH', label: 'Local r
 const profile = handle => ({handle, points: 0, rank: 1, schemes_recovered: 0, correct_submission_count: 0, records: [], recent_recoveries: []});
 const writes = app => app.requests.filter(r => r.options.method === 'POST');
 const schemes = [{id:'fixture',version:'1',name:'Fixture',profiles:[{id:'tier-1',instance_size:1}],next_profile_id:'tier-1'}];
+// Open fixtures start halfway through a round. Expiry is exercised explicitly.
+const serverTime = Date.UTC(2026, 0, 1, 12, 30) / 1000;
 let passed = 0;
 async function test(name, run) {await run();console.log('PASS '+name);passed++;}
 (async () => {
@@ -144,7 +146,7 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
   });
   await test('agent instructions contain exact challenge identity and CLI workflow without credentials or raw challenge data', async () => {
     let challengeId='exact-challenge-id';
-    const app=await createApp({schemes,user,hash:'#challenge/fixture/1?profile=tier-1&view=challenge',responder:(url,options,envelope)=>{
+    const app=await createApp({schemes,user,serverTime, hash:'#challenge/fixture/1?profile=tier-1&view=challenge',responder:(url,options,envelope)=>{
       if(url.pathname==='/api/challenges'){const clock=envelope({});return envelope({challenge:{id:challengeId,profile_id:'tier-1',round_id:clock.round.id,issued_at:clock.server_time,ends_at:clock.round.ends_at,status:'open',public:{scheme_id:'fixture',version:'1',encoding:{shared_secret_bytes:32}}}});}
     }});
     let copied='';app.sandbox.navigator.clipboard={writeText:async value=>{copied=value;}};
@@ -248,7 +250,7 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
   });
   await test('terminal and newly expired instances offer inspection instead of a futile submission workflow', async () => {
     for (const status of ['solved', 'incorrect', 'expired', 'open']) {
-      const app = await createApp({schemes, user, hash:'#challenge/fixture/1?profile=tier-1&view=challenge', responder:(url, options, envelope) => {
+      const app = await createApp({schemes, user, serverTime, hash:'#challenge/fixture/1?profile=tier-1&view=challenge', responder:(url, options, envelope) => {
         if (url.pathname === '/api/challenges') {
           const clock = envelope({});
           return envelope({challenge:{id:'terminal-instance', profile_id:'tier-1', round_id:clock.round.id,

@@ -52,6 +52,35 @@ for(const width of [1440,1280,390,320])test('current public preview, action noti
   await exit(page,'Sign in');await expect(page.locator('#auth-title')).toHaveText('Welcome back');
 });
 
+const familyHint=icon=>icon.evaluate(el=>{
+  const content=getComputedStyle(el,'::after').content;
+  // Firefox reports the CSS attr() expression for generated content.
+  return content==='attr(aria-label)'?el.getAttribute('aria-label'):content;
+});
+
+async function checkFamilyPointer(page,icon){
+  await expect(icon).toHaveCSS('cursor','default');
+  const label=await icon.getAttribute('aria-label');
+  const clickAndLeave=async()=>{
+    await icon.hover();
+    await expect.poll(()=>familyHint(icon)).toContain(label);
+    await icon.click();
+    await expect(icon).toBeFocused();
+    await page.mouse.move(4,400);
+    await expect.poll(()=>familyHint(icon)).toBe('none');
+    await expect(icon).toHaveCSS('outline-style','none');
+  };
+  await clickAndLeave();
+  // Switch to keyboard focus, then click that very same icon.
+  await icon.press('Escape');
+  await expect(icon).not.toBeFocused();
+  await page.keyboard.press('Tab');
+  await icon.focus();
+  await expect(icon).toHaveCSS('outline-style','solid');
+  await expect.poll(()=>familyHint(icon)).toContain(label);
+  await clickAndLeave();
+}
+
 test('scheme preview keeps unlocked entries together and follows changing availability',async({page})=>{
   let reopened=false;
   await page.route('**/api/preview',async route=>{
@@ -78,11 +107,10 @@ test('scheme preview keeps unlocked entries together and follows changing availa
   const icon=table.getByRole('img',{name:'Lattice-based'});
   await icon.focus();
   await expect(icon).toBeFocused();
-  expect(await icon.evaluate(el=>getComputedStyle(el,'::after').content)).toContain('Lattice-based');
+  expect(await familyHint(icon)).toContain('Lattice-based');
   await icon.press('Escape');
   await expect(icon).not.toBeFocused();
-  await icon.click();
-  await expect(icon).toBeFocused();
+  await checkFamilyPointer(page,icon);
   await expect(page.locator('#preview-notice')).not.toBeVisible();
   await expect(page).toHaveURL(/#challenge$/);
   await expect(table.locator('.kem-lock')).toHaveCount(2);
@@ -94,6 +122,30 @@ test('scheme preview keeps unlocked entries together and follows changing availa
   await expect(table.locator('.kem-lock')).toHaveCount(1);
   await expect(table.locator('.kem-progress')).toHaveCount(4);
   await expect(table.locator('.kem-first-handle')).toHaveCount(4);
+});
+
+test('scheme category hints release after a pointer click in the member catalogue',async({page})=>{
+  await signIn(page);
+  await page.goto('/#challenge');
+  await checkFamilyPointer(page,page.locator('#kem-catalogue .kem-family').first());
+  await expect(page).toHaveURL(/#challenge$/);
+});
+
+test.describe('scheme category hints on touchscreens',()=>{
+  test.use({hasTouch:true,viewport:{width:390,height:844}});
+  test('tapping shows the label and tapping elsewhere clears it in both catalogues',async({page})=>{
+    for(const path of ['/preview#challenge','/#challenge']){
+      if(path==='/#challenge')await signIn(page);
+      await page.goto(path);
+      const icon=page.locator('#kem-catalogue .kem-family').first();
+      await icon.tap();
+      const label=await icon.getAttribute('aria-label');
+      await expect.poll(()=>familyHint(icon)).toContain(label);
+      await page.touchscreen.tap(4,400);
+      await expect.poll(()=>familyHint(icon)).toBe('none');
+      await expect(page).toHaveURL(/#challenge$/);
+    }
+  });
 });
 
 for(const width of [1440,390])test('preview pages and past bounties remain anonymous listings at '+width+'px',async({page},info)=>{
