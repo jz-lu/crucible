@@ -134,6 +134,16 @@ evidence and verify post-migration state. Roll back the app only when it is prov
 to understand new records. Restoring a pre-migration DB can discard newer writes;
 it is a data recovery decision, never an automatic response to a failed probe.
 
+Admin review decisions
+----------------------
+This release uses the existing publication decision_source and review checks.
+Wait for rollout verification and reload the site before using admin review
+on your own submissions. Older readers can hide publications recorded as
+admin_self or miss implementation progress recorded with admin_self_review.
+After the first such decision, roll forward or use an image that understands
+these records. Keep the original actor and decision markers intact. Never
+convert them to independent review or reinterpret a development test decision.
+
 Provider configuration and recovery
 ----------------------------------
 Normal releases use the watched beta tag and preserve all environment values.

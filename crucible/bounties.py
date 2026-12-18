@@ -273,7 +273,9 @@ def refresh_outcome(session, task, settings, now):
     pipeline = current_decisions(session, qualified).get('pipeline')
     if pipeline is None or pipeline.decision != 'approved':
         return
-    if pipeline.actor_id == qualified.author_id:
+    self_award = pipeline.actor_id == qualified.author_id
+    if self_award and (pipeline.checks.get('admin_self_review') is not True or
+                       not beta_access.is_admin(settings, session.get(User, pipeline.actor_id))):
         raise HTTPException(409, 'Completion requires a reviewer other than the solution author.')
     if pipeline.actor_id not in beta_access.reviewer_ids(settings):
         raise HTTPException(409, 'An active configured reviewer must approve this exact contribution.')
@@ -300,9 +302,13 @@ def refresh_outcome(session, task, settings, now):
     source(session, author, NoteRef(note_id=qualified.note_id, revision=qualified.note_revision,
                                     content_sha256=qualified.note_sha256), published=True, owned=True)
     refund_many(session, task, [e for e in live_boosts(session, task)
-                               if e.task_sequence > qualified.reward_boundary or e.user_id == qualified.author_id], now)
+                               if self_award or e.task_sequence > qualified.reward_boundary or e.user_id == qualified.author_id], now)
     points = task.base_reward_points + sum(e.reward_points for e in live_boosts(session, task)
                                           if e.task_sequence <= qualified.reward_boundary)
+    # A self-accepted solution closes the task, but cannot become a source
+    # of leaderboard points, even if the admin later leaves the review team.
+    if self_award:
+        points = 0
     if session.get(BountyAward, task.id):
         raise HTTPException(409, 'This task already has its single recorded award.')
     session.add(BountyAward(task_id=task.id, submission_id=qualified.id, user_id=qualified.author_id,
@@ -375,10 +381,12 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                         'boost': task.status == 'open' and not own and not already_boosted,
                         'submit': task.status == 'open' and not own_pending,
                         'read_reviews': own or review_reader,
-                        'review_admission': review_reader and not own
+                        'review_admission': review_reader and (not own or beta_access.is_admin(settings, user))
                                             and task.status == 'pending'}
         result = {key: getattr(task, key) for key in ('id', 'title', 'summary', 'background_tags', 'scope', 'status', 'version',
                   'revision', 'terms_sha256', 'reward_points', 'created_at', 'updated_at')}
+        if own and capabilities['review_admission']:
+            capabilities['admin_self_review'] = True
         result.update(owner=identity(owner), pending_claim_count=pending if review_reader else None, capabilities=capabilities,
                       boosted_by_you=already_boosted, submit_blocked_reason=submit_blocked)
         if own_submissions is not None:
@@ -455,7 +463,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             decisions = current_decisions(session, row) if read_feedback else {}
             reviewable = (review_reader and task.status in ('open', 'frozen')
                           and row.claim in ('solution', 'partial') and row.status in ('pending', 'qualified', 'partial'))
-            blocked = ('own_solution' if user.id == row.author_id else
+            blocked = ('own_solution' if user.id == row.author_id and not beta_access.is_admin(settings, user) else
                        'earlier_submission' if row.id != next_review else None) if reviewable else None
             result['submissions'].append({'id': row.id, 'author': identity(author), 'contribution_note': pin,
                 'contribution_note_title': note_title,
@@ -467,7 +475,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 'review_history': submission_history.get(row.id, []) if read_feedback else [],
                 'review_blocked_reason': blocked,
                 'capabilities': {'accept': False, 'reject': False, 'read_reviews': read_feedback,
-                                 'qualify': reviewable and blocked is None}})
+                                 'qualify': reviewable and blocked is None,
+                                 **({'admin_self_review': True} if reviewable and blocked is None and user.id == row.author_id else {})}})
         award = session.get(BountyAward, task.id)
         result['award'] = ({'submission_id': award.submission_id, 'user_id': award.user_id,
                             'points': award.points, 'created_at': award.created_at} if award else None)
@@ -800,10 +809,16 @@ def register_routes(app, db, settings, clock, user_for, throttle):
     def admission_decision(task_id: UUID, body: AdmissionDecisionInput, request: Request):
         def apply(session, user, task, now):
             reviewer(user)
-            if task.owner_id == user.id: raise HTTPException(403, 'An independent reviewer must admit the bounty.')
+            admin_self = beta_access.admin_reviewing_own(settings, user, task.owner_id)
+            if task.owner_id == user.id and not admin_self:
+                raise HTTPException(403, 'An independent reviewer must admit the bounty.')
+            if admin_self and body.flag_author:
+                raise HTTPException(403, 'A reviewer cannot flag their own account.')
             if task.status != 'pending': raise HTTPException(409, 'This bounty has no pending admission request.')
             terms = terms_for(session, task)
             checks = body.checks.model_dump(exclude={'evidence'})
+            if admin_self:
+                checks['admin_self_review'] = True
             if body.decision == 'approved':
                 if not all(checks.values()):
                     raise HTTPException(422, 'Every reviewer check must pass before the task opens.')
@@ -895,8 +910,11 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             if record.status == 'declined' and body.decision == 'approved':
                 raise HTTPException(409, 'A declined contribution needs a new exact evidence submission.')
             reviewer(user)
-            if user.id == record.author_id:
+            admin_self = beta_access.admin_reviewing_own(settings, user, record.author_id)
+            if user.id == record.author_id and not admin_self:
                 raise HTTPException(403, 'You cannot review your own solution.')
+            if admin_self and body.flag_author:
+                raise HTTPException(403, 'A reviewer cannot flag their own account.')
             if record.claim not in ('solution', 'partial') or record.status not in ('pending', 'qualified', 'partial'):
                 raise HTTPException(409, 'This submission already has a decision. New evidence requires a new submission.')
             if next_solution(session, task) != record.id:
@@ -912,7 +930,8 @@ def register_routes(app, db, settings, clock, user_for, throttle):
             tick(task, now)
             decision = BountyDecision(id=decision_id, task_id=task.id, submission_id=record.id, terms_id=terms.id,
                        evidence_sha256=record.note_sha256, actor_id=user.id, kind=body.kind,
-                       decision=body.decision, reason=body.reason, checks={}, task_version=task.version, created_at=now)
+                       decision=body.decision, reason=body.reason, checks={'admin_self_review': True} if admin_self else {},
+                       task_version=task.version, created_at=now)
             session.add(decision)
             if body.decision == 'declined': record.status = 'declined'
             else: record.status = 'qualified'

@@ -78,10 +78,12 @@ specifications may omit the field without changing their canonical fingerprints.
 Validation checks the structure and bounds of the evidence; reviewers must judge
 the mathematics and implementation. Submitted prose is not executed as code.
 
-Self-review is available only to configured reviewers with the explicit local
-development setting CRUCIBLE_ALLOW_SELF_REVIEW=true. Production rejects that
-setting. An own-proposal approval is permanently marked test_only_self_review;
-it cannot admit a live scheme or grant scheme contribution points. This permits
+Access admins can review their own proposals for implementation tracking.
+Independent admission and scheme contribution credit require another reviewer.
+Other reviewers can only test self-review with the local development setting
+CRUCIBLE_ALLOW_SELF_REVIEW=true. Production rejects that setting.
+A development test decision is permanently marked test_only_self_review.
+It cannot admit a live scheme or grant scheme contribution points. This permits
 testing the workflow without confusing it with an independent review. The local
 .local/start-server.sh launcher preserves the requested testing setting.
 

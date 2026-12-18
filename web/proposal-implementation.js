@@ -147,7 +147,7 @@
       }
       if (!proposal) box.append(node('p', record.eligible ? 'Tracks delivery of the approved next step. Completion does not certify research, activate a challenge or award points.' :
         events.length ? 'Earlier progress remains recorded. This decision is no longer eligible for implementation updates.' :
-          'Implementation starts after an independent approval of this proposal.', 'implementation-scope'));
+          'Implementation can start once this proposal is approved.', 'implementation-scope'));
       if (record.can_update === true && record.eligible === true && Array.isArray(record.events)) editor();
     }
     function editor() {

@@ -683,6 +683,15 @@ function bountyTabTransition(source, destination) {
       oldParams.has('compose') || newParams.has('compose')) return false;
   const tabs = ['brief','notes','reviews','contributions'];
   if (![oldParams,newParams].every(params => tabs.includes(params.get('detail') || 'brief'))) return false;
+  // Direct solution links infer the queue until a decision writes the explicit
+  // phase. The deferred page reset must not scroll the focused receipt away.
+  if (after === '#reviews') {
+    for (const params of [oldParams, newParams]) {
+      if (params.get('section') === 'bounties' && !params.has('phase') && params.get('detail') === 'contributions') {
+        params.set('phase', 'solutions');
+      }
+    }
+  }
   oldParams.delete('detail'); newParams.delete('detail'); oldParams.sort(); newParams.sort();
   return oldParams.toString() === newParams.toString();
 }
@@ -1786,7 +1795,8 @@ function queueEntry(record, scheme, type) {
   const title = scheme ? source?.title?.trim() || record.specification.name : record.title;
   const mine = scheme ? record.author?.id === state.user?.id : record.self_review;
   const label = scheme && title !== record.specification.name ? record.specification.name : type;
-  const action = mine ? (state.canSelfReviewProposals ? 'Test review' : 'Another reviewer needed')
+  const action = mine && !state.canManageBetaAccess ? (state.canSelfReviewProposals ? 'Test review' : 'Another reviewer needed')
+    : mine && !scheme && !record.admin_self_review && !record.can_review ? 'Another reviewer needed'
     : record.can_review === false ? 'View details' : 'Review proposal';
   const meta = [label, Number.isSafeInteger(revision) && 'Revision ' + revision,
     scheme ? proposalStatusLabel(record.status) : 'Awaiting assessment', record.author?.handle,
@@ -10311,8 +10321,9 @@ async function loadProposalDetail(id) {
       kind:'scheme', api, current, action:result.author?.id === account && record.status === 'changes_requested' && !record.retracted
         ? {label:record.source_note ? 'Open source note' : 'Revise specification',href:record.source_note?.id ? '#notebook?note=' + encodeURIComponent(record.source_note.id) : '#propose?revise=' + encodeURIComponent(record.id)} : null});
     if (!declined) window.CrucibleRetractions.mount(target, {record, kind:'scheme', api, current, onSuccess:async () => { await loadProposalDetail(id); if (proposalPageActive()) loadProposals(); }});
-    const testOnlyReview = (result.reviews || []).some(review => review.revision === record.revision && review.checks?.test_only_self_review === true);
-    target.append(node('p', record.retracted ? 'The proposer withdrew this request. Earlier evidence and review decisions remain in the history.' : testOnlyReview ? 'Development self-review only. This decision does not satisfy independent admission review or earn scheme contribution points.' : record.status === 'approved' ? 'A reviewer approved this revision for trusted integration. Approval does not activate a challenge or certify security.' : declined ? (record.source_note && !sourceDeleted ? 'This submission is closed. The published note remains available.' : 'This submission is closed.') : record.status === 'changes_requested' ? 'The reviewer requested a revised proposal.' : 'Format checked only. This submitted specification has not been approved or activated as a live challenge.', 'panel-footnote'),
+    const testOnlyReview = currentReview?.checks?.test_only_self_review === true;
+    const adminApproval = record.status === 'approved' && currentReview?.checks?.admin_self_review === true;
+    target.append(node('p', record.retracted ? 'The proposer withdrew this request. Earlier evidence and review decisions remain in the history.' : testOnlyReview ? 'Development self-review only. This decision does not satisfy independent admission review or earn scheme contribution points.' : adminApproval ? 'The submitting admin approved this revision for implementation tracking. This decision cannot satisfy independent admission review or earn scheme contribution points.' : record.status === 'approved' ? 'A reviewer approved this revision for trusted integration. Approval does not activate a challenge or certify security.' : declined ? (record.source_note && !sourceDeleted ? 'This submission is closed. The published note remains available.' : 'This submission is closed.') : record.status === 'changes_requested' ? 'The reviewer requested a revised proposal.' : 'Format checked only. This submitted specification has not been approved or activated as a live challenge.', 'panel-footnote'),
       node('p', 'Content SHA-256 · ' + record.content_sha256, 'proposal-digest'));
     renderProposalAudit(target, result);
     const own = result.author?.id === account;
@@ -10459,9 +10470,10 @@ function clearProposalReview() {
 function showProposalReview(record, initialize = false) {
   if (state.screen !== 'reviews' || reviewSurface() !== 'scheme-detail' || !proposals.reviewMode || !state.canReviewProposals) return;
   $('#proposal-review-form').hidden = false;
-  $('#proposal-self-review-notice').hidden = !proposals.detailOwn;
+  const testOnly = proposals.detailOwn && !state.canManageBetaAccess;
+  $('#proposal-self-review-notice').hidden = !testOnly;
   const approvalOption = $('#proposal-decision').querySelector('[value="approved"]');
-  if (approvalOption) approvalOption.textContent = proposals.detailOwn ? 'Approve for testing only' : 'Approve for trusted integration';
+  if (approvalOption) approvalOption.textContent = testOnly ? 'Approve for testing only' : proposals.detailOwn ? 'Approve for implementation tracking' : 'Approve for trusted integration';
   const artifact = record.specification.implementation?.sha256;
   setText('#proposal-review-artifact', artifact ? 'Implementation SHA-256 · ' + artifact : 'Approval requires an implementation artifact with a SHA-256 identifier.');
   if (initialize) {
@@ -10531,7 +10543,7 @@ async function submitProposalReview(event) {
       expected_revision: record.revision, content_sha256: record.content_sha256, decision,
       ...(!proposals.detailOwn ? {public_feedback:true} : {}),
       ...(['changes_requested','declined'].includes(decision) && !proposals.detailOwn && $('#proposal-flag-author').checked ? {flag_author:true} : {}),
-      ...(decision === 'approved' && !proposals.detailOwn ? {start_implementation:true} : {}),
+      ...(decision === 'approved' && (!proposals.detailOwn || state.canManageBetaAccess) ? {start_implementation:true} : {}),
       implementation_sha256: implementation, checks, notes, evidence, idempotency_key: crypto.randomUUID()
     }};
   }
@@ -10594,7 +10606,9 @@ function updateSchemeDecision(changed) {
   const hint = {
     changes_requested:'Explain what the author should change before resubmitting.',
     declined:'Close this submission without requesting a revision. The published note stays available.',
-    approved:proposals.detailOwn ? 'Record a development test only.' : 'Approve this revision and start integration. Challenges stay inactive until deployment.'
+    approved:!proposals.detailOwn ? 'Approve this revision and start integration. Challenges stay inactive until deployment.'
+      : state.canManageBetaAccess ? 'This finalizes the review and starts implementation tracking. If this revision needs independent admission review or contribution credit, leave the decision to another reviewer.'
+      : 'Record a development test only.'
   }[decision] || '';
   setText('#proposal-decision-help', hint);
   $('#proposal-decision-help').hidden = !hint;

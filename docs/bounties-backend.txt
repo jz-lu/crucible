@@ -49,12 +49,12 @@ changes-requested brief and resubmits in one transaction. Both use the existing
 exact idempotency receipt and the latter requires expected_version. They require
 both bounties:write and bounties:spend for agents. Existing explicit draft and
 admission endpoints remain compatible. Neither combined route admits a bounty
-or changes its independent completion/award policy.
+or changes its completion and award policy.
 
 Drafting and editing are free and private to the owner. Submission for admission
-checks exact accessible, independently published source pins and reserves the
-allowance. A configured human reviewer, different from the proposer, records
-scope, verification, duplicate/known-answer and ownership checks. Exact source
+checks exact accessible, published source pins and reserves the allowance.
+A configured reviewer records scope, verification, duplicate/known-answer
+and ownership checks. Exact source
 access and publication are checked by the server before approval. The legacy
 checks.evidence input is optional and cannot waive that check; approved decisions
 record evidence=true only after the server verifies the sources.
@@ -85,8 +85,13 @@ Failure rolls all three back. Later private edits never become public.
 Deletion withdraws unawarded private solution submissions and erases their
 explanation and decision text; minimal identities and retry receipts remain.
 Declining or closing a bounty does not publish pending private solutions.
-The reviewer must be distinct from the solver, but may be the
-bounty proposer. Posting a bounty does not grant reviewer permission. All involved
+Reviewers may assess others' answers to bounties they proposed. Only an
+access admin may admit their own proposal or decide their own solution.
+The server records admin_self_review in the decision checks. A self-accepted
+solution is permanently worth zero points. The transaction refunds every
+boost to its original month and leaves the posting allowance spent. A private
+solution still requires exact publication consent from both submission and
+decision. Posting a bounty does not grant reviewer permission. All involved
 accounts must be active and the reviewer must still be configured. Completion requires no proposer sign-off.
 Agent tokens can never exercise reviewer authority. Historical proposer decisions
 remain readable audit records; new proposer-decision requests are refused.
@@ -156,11 +161,11 @@ reviewers can manage an obsolete bounty before anyone submits a solution.
 POST /api/bounties: free draft.
 POST /api/bounties/{id}/revisions: owned draft or requested revision.
 POST .../admission-requests: explicitly reserve the posting unit.
-POST .../admission-decisions: independent human admission decision.
+POST .../admission-decisions: reviewer admission decision.
 POST .../withdrawals: owned draft/pending-request withdrawal.
 POST .../boosts: explicitly spend the selected allowance units.
 POST .../submissions: exact contribution note and scoped claim.
-POST .../submissions/{id}/decisions: human reviewer decision, not by the solution author
+POST .../submissions/{id}/decisions: reviewer decision on the exact evidence
 (kind=pipeline). New kind=poster decisions return 410; historical records remain.
 POST .../cancellations: retained for old clients; new owner cancellation requests
 return 409 without changing the task, allowance or reward. capabilities.cancel

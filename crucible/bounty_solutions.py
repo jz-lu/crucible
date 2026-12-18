@@ -88,7 +88,7 @@ def submission_consent(session, author, terms, reference, *, enabled):
 
 def approve(session, settings, author, reviewer, record, terms, decision_id, now, *, enabled):
     """Call under account/task locks; the caller awards in this same transaction."""
-    from . import notebook as nb, notebook_link_policy, notebook_visibility
+    from . import beta_access, notebook as nb, notebook_link_policy, notebook_visibility
     reference = pin(record)
     # Match settlement's stable source+solution lock order before publication.
     identifiers = sorted({record.note_id} | {p['note_id'] for p in terms.terms['source_notes']
@@ -104,7 +104,8 @@ def approve(session, settings, author, reviewer, record, terms, decision_id, now
     if not enabled:
         raise HTTPException(422, 'Acceptance also publishes this private solution. Review the note for '
                             'publication and confirm with publish_private_solution=true.')
-    if note.author_id == reviewer.id:
+    admin_self = beta_access.admin_reviewing_own(settings, reviewer, note.author_id)
+    if note.author_id == reviewer.id and not admin_self:
         raise HTTPException(403, 'An independent reviewer must approve the solution.')
     visibility = session.get(notebook_visibility.RevisionVisibility, revision.id)
     if visibility and visibility.private and visibility.change_id != original['visibility_change_id']:
@@ -130,9 +131,10 @@ def approve(session, settings, author, reviewer, record, terms, decision_id, now
     trusted = bool(session.scalar(select(nb.NotebookPublication.id).where(
         nb.NotebookPublication.id == publication.id, nb.publication_screening.published_history_clause())))
     if not trusted:
-        publication.decision, publication.decision_source = 'approved', 'human'
+        publication.decision = 'approved'
+        publication.decision_source = 'admin_self' if admin_self else 'human'
         publication.reviewer_id, publication.reviewed_at = reviewer.id, now
-        publication.reason = 'Published with independently accepted bounty solution ' + record.id + '.'
+        publication.reason = 'Published with accepted bounty solution ' + record.id + '.'
         publication.review_key = str(uuid5(NAMESPACE_URL, 'crucible:bounty-solution-review:' + decision_id))
         publication.review_sha256 = nb._hash({'bounty_decision_id': decision_id, **reference})
         publication.test_only_self_review = False

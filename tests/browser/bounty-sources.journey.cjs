@@ -1,5 +1,33 @@
 const {test, expect, signIn, navigationAction, accountAction} = require('./helpers.cjs');
 
+test('a bounty draft preserves the exact curated revision chosen in the source picker', async ({page}) => {
+  await signIn(page, 'queueauthor');
+  await page.goto('/#bounties?compose=bounty');
+  const panel = page.locator('[data-nb="bounties"]:visible');
+  await panel.getByLabel('The task', {exact:true}).fill('Synthetic curated citation');
+  await panel.getByLabel('A short description', {exact:true}).fill('Check an exact public source pin.');
+  await panel.getByLabel('What counts as completion?', {exact:true}).fill('Save the current revision.');
+  await panel.getByLabel('How will it be verified?', {exact:true}).fill('Compare the saved citation to the search result.');
+  const search = panel.getByRole('combobox', {name:'Source-note citations'});
+  const result = page.waitForResponse(r => {
+    const url = new URL(r.url());
+    return url.pathname === '/api/notebook/notes' && url.searchParams.get('q') === 'QFESTA Split';
+  });
+  await search.fill('QFESTA Split');
+  const note = (await (await result).json()).notes.find(n => n.id === 'curated:research-qfesta-i');
+  expect(note.publication_status).toBe('curated');
+  const option = panel.getByRole('option', {name:/QFESTA Split, revision/});
+  await expect(option).toBeEnabled();
+  await expect(option).toContainText('Revision ' + note.revision);
+  await option.click();
+  await search.press('Escape');
+  const saved = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/bounties');
+  await panel.getByRole('button', {name:'Save draft', exact:true}).click();
+  const {bounty} = await (await saved).json();
+  expect(bounty.status).toBe('draft');
+  expect(bounty.terms.source_notes).toEqual([{note_id:note.id, revision:note.revision, content_sha256:note.content_sha256}]);
+});
+
 for (const width of [1440,390]) test(`source notes can be searched and selected as removable ID tags at ${width}px`, async ({page},testInfo) => {
   test.setTimeout(90000);
   const runLabel=width+' '+Date.now();

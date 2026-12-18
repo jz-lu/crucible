@@ -290,7 +290,7 @@ def same_conclusion(left, right):
 
 
 def register_routes(app, db, settings, clock, account, visible, throttle):
-    from . import notebook, notebook_moderation, notebook_trash, protocol_proposals, machine_auth
+    from . import beta_access, notebook, notebook_moderation, notebook_trash, protocol_proposals, machine_auth
     if not settings.local_note_corpus_only:
         return
 
@@ -521,10 +521,11 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
                 if selected == key:
                     selection_withdrawn = True
                     selection_withdrawal = {"id": event.id, "created_at": event.created_at,
+                        "independent_review": event.reviewer_id != update.author_id,
                         "reason": update.assessment["reason"], "reviewer": {"handle": display_handle(session.get(User, event.reviewer_id).handle)}}
             else:
                 roster[key] = {"id": event.id, "update_id": update.id, "argument": update.packet["argument"],
-                    "status": "admitted", "origin": "reviewed", "independent_review": True,
+                    "status": "admitted", "origin": "reviewed", "independent_review": event.reviewer_id != update.author_id,
                     "created_at": event.created_at, "reviewer": {"handle": display_handle(session.get(User, event.reviewer_id).handle)},
                     "reason": update.assessment["reason"]}
                 if operation == "select_argument":
@@ -599,6 +600,10 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
                 return False
         return True
 
+    def eligible_reviewer(session, user, record):
+        return human_reviewer(session, user) and (
+            beta_access.admin_reviewing_own(settings, user, record.author_id) or independent(session, user, record))
+
     def update_data(session, user, record):
         if record.author_id != user.id and not human_reviewer(session, user) and not (
                 record.assessment and record.assessment.get("decision") == "approve"):
@@ -620,7 +625,7 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
                 "reason": "The decision is preserved, but an exact source is no longer available.", "scope": SCOPE}
         stale = not assessment and current_id(session, record.packet["target"]["id"], user) != record.packet["expected_adoption_id"]
         applied = assessment.get("adoption_id") if assessment else None
-        can_review = not assessment and human_reviewer(session, user) and independent(session, user, record)
+        can_review = not assessment and eligible_reviewer(session, user, record)
         publication_ready = True
         try:
             resolve_packet(session, user, record.packet, published=True)
@@ -645,7 +650,7 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
             "operation": operation, "status": "withdrawn" if withdrawn else "admitted" if operation == "admit_argument" else "selected",
             "resolved_argument": None if withdrawn else argument, "withdrawn_argument": argument if withdrawn else None,
             "target": update.packet["target"], "created_at": event.created_at,
-            "origin": "reviewed", "independent_review": True,
+            "origin": "reviewed", "independent_review": event.reviewer_id != update.author_id,
             "reviewer": {"handle": display_handle(session.get(User, event.reviewer_id).handle)},
             "reason": update.assessment["reason"], "previous_id": event.previous_id}
 
@@ -680,7 +685,7 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
                 if state["selection_withdrawal"]:
                     withdrawal = state["selection_withdrawal"]
                     current.update(withdrawal=withdrawal, reason=withdrawal["reason"], reviewer=withdrawal["reviewer"],
-                                   origin="reviewed", independent_review=True)
+                                   origin="reviewed", independent_review=withdrawal["independent_review"])
         if current is None:
             current = {"id": state["head"], "selection_id": None, "status": "unselected", "argument": None,
                 "resolved_argument": None, "withdrawn_argument": None, "target": target,
@@ -919,7 +924,7 @@ def register_routes(app, db, settings, clock, account, visible, throttle):
                 if row.assessment["idempotency_key"] == body.idempotency_key and row.assessment["request_sha256"] == commitment and row.assessment["reviewer_id"] == user.id:
                     return {"update": update_data(session, user, row)}
                 raise HTTPException(409, "This proposal already has a review decision.")
-            if not independent(session, user, row):
+            if not eligible_reviewer(session, user, row):
                 raise HTTPException(403, "An independent configured reviewer is required.")
             reused_key = session.scalar(select(StatementUpdate.id).where(
                 StatementUpdate.assessment["reviewer_id"].as_string() == user.id,

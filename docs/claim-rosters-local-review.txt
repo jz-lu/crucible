@@ -76,9 +76,10 @@ latest roster head. Idempotency keys preserve a committed decision across an
 ambiguous retry; a later source withdrawal returns only a safe decision receipt
 to its author or the original human reviewer, not the withdrawn text.
 
-Configured independent humans decide these requests. The proposer, argument
-or evidence author, conclusion author, premise author, and authors of their
-normative definitions cannot review their own dependent update in this trial.
+Configured reviewers decide these requests. The proposer, argument or evidence
+author, conclusion author, premise author and authors of normative definitions
+cannot review a dependent update. The sole exception is an access admin who
+submitted that update. The resulting history records independent_review=false.
 Machine credentials cannot inherit human-review authority. notebook:read alone
 remains owner-only; shared published sources require notes:read as well.
 

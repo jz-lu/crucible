@@ -1,7 +1,7 @@
 const {test, expect, openReview, signIn, accountAction} = require('./helpers.cjs');
 
 // Only disposable local accounts and real API records. Both reviewer roles
-// may assess another author's solution; neither may admit their own bounty.
+// may assess another author's solution. Only the admin can also admit their own brief.
 for (const width of [1440, 390]) for (const choice of ['approved', 'declined']) {
   test(`a reviewer assesses someone else's solution to their bounty (${choice}, ${width}px)`, async ({page}, info) => {
     test.setTimeout(90000);
@@ -30,7 +30,8 @@ for (const width of [1440, 390]) for (const choice of ['approved', 'declined']) 
     }, title);
     await page.goto('/#reviews?section=bounties&bounty=' + taskId);
     await expect(panel().getByRole('heading', {name:title, exact:true})).toBeVisible();
-    await expect(panel().getByRole('button', {name:'Record admission decision', exact:true})).toHaveCount(0);
+    if (poster === 'queuereviewer') await openReview(page);
+    await expect(panel().getByRole('button', {name:'Record admission decision', exact:true})).toHaveCount(poster === 'queuereviewer' ? 1 : 0);
     await as(admissionReviewer);
     await page.evaluate(async id => {
       const {bounty:task} = await api('/api/bounties/' + id);

@@ -4,7 +4,7 @@ Authored text and imported metadata are evidence supplied by their author. They
 cannot grant review authority, publish a revision, or change a live challenge.
 """
 from .account_identity import display_handle
-from . import notebook_visibility, notebook_author_withdrawal
+from . import beta_access, notebook_visibility, notebook_author_withdrawal
 import base64
 import binascii
 import hashlib
@@ -896,10 +896,14 @@ def request_summaries(session, settings, user, revision_refs, *, own_only=False,
     # source without owning the primary note. Keep the packet and its author
     # identities out of the note response, even when a decision is blocked.
     check_conflict = (protocol_proposals.is_reviewer(settings, user)
-                      and not protocol_proposals.can_self_review(settings, user))
+                      and not protocol_proposals.can_test_review(settings, user))
     conflict = (or_(request.author_id == user.id, *(
         request.sources[i]["author_id"].as_string() == user.id for i in range(8)))
         if check_conflict else literal(False))
+    if beta_access.is_admin(settings, user):
+        # The exception is for the requester's own proposal. Supporting a
+        # different person's submission is still a conflict of interest.
+        conflict = and_(request.author_id != user.id, conflict)
     query = (select(*primary, request.id, request.purpose, assessment.outcome, assessment.test_only_self_review,
         withdrawal.created_at, request.author_id, request.sources[0]["author_id"].as_string(), conflict,
         or_(request.purpose.not_in(research_reviews.PROPOSAL_PURPOSES), research_reviews.published_packet_clause(request.sources)),
@@ -1132,6 +1136,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "deletion": notebook_trash.data(deletion) if deletion else None,
                 "can_review": not agent and protocol_proposals.is_reviewer(settings, user) and (user.id != owner.id or protocol_proposals.can_self_review(settings, user)),
                 "can_self_review": not agent and protocol_proposals.can_self_review(settings, user),
+                "admin_self_review": not agent and beta_access.admin_reviewing_own(settings, user, owner.id),
                 "can_moderate": not agent and protocol_proposals.is_reviewer(settings, user),
                 "can_read_reviews": can_read_reviews,
                 **({"latest_publication_revision": session.scalar(select(func.max(NotebookRevision.revision))
@@ -1525,6 +1530,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     "deletion": notebook_trash.data(deleted) if deleted is not None else None,
                     "can_review": not agent and protocol_proposals.is_reviewer(settings, user) and (user.id != note.author_id or protocol_proposals.can_self_review(settings, user)),
                     "can_self_review": not agent and protocol_proposals.can_self_review(settings, user),
+                    "admin_self_review": not agent and beta_access.admin_reviewing_own(settings, user, note.author_id),
                     "created_at": note.created_at, "revision": number, "content_sha256": digest,
                     "published_at": row.published_at,
                     "rating": {key: getattr(row, "rating_" + key) for key in note_ratings.empty_score()},
@@ -1947,6 +1953,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 "deletion": notebook_trash.data(deletion) if deletion else None,
                 "can_review": publication.decision is None and (user.id != note.author_id or self_review),
                 "can_self_review": self_review, "can_moderate": True,
+                "admin_self_review": beta_access.admin_reviewing_own(settings, user, note.author_id),
                 "created_at": note.created_at, "revision": revision.revision,
                 "content_sha256": revision.content_sha256, "publication_status": status,
                 "revision_count": 1, "revisions": [current], "shared_revision": shared.get(note.id),
@@ -2133,13 +2140,14 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                     from .notebook_link_policy import validate
                     validate(session, settings, target.content, author_id=note.author_id)
                 publication.decision = body.decision
-                publication.decision_source = "human"
+                admin_self = beta_access.admin_reviewing_own(settings, user, note.author_id)
+                publication.decision_source = "admin_self" if admin_self else "human"
                 publication.reviewer_id = user.id
                 publication.reviewed_at = clock()
                 publication.reason = body.reason
                 publication.review_key = str(body.idempotency_key)
                 publication.review_sha256 = commitment
-                publication.test_only_self_review = self_review
+                publication.test_only_self_review = self_review and not admin_self
                 if body.flag_author:
                     publication_screening.record_author_flag(session, publication, target, user, publication.reviewed_at, body.flag_reason.strip())
                 saved_draft = session.get(notebook_review_drafts.PublicationReviewDraft, (publication.id, user.id))

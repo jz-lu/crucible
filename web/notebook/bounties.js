@@ -365,7 +365,7 @@
     function bountyReviewFlow() {
       const details = el('details','nb-workflow'); details.append(el('summary','','How bounty review works'));
       const steps = el('ol','nb-workflow-steps');
-      for (const [title,description] of [['Submit brief','Task and completion criteria.'],['Approval','Independent review.'],['Active bounty','Participants submit solution notes.'],['Award points','After a reviewer approves the solution.']]) {
+      for (const [title,description] of [['Submit brief','Task and completion criteria.'],['Approval','Reviewer checks the brief.'],['Active bounty','Participants submit solution notes.'],['Award points','After a reviewer approves the solution.']]) {
         const step = el('li'); step.append(el('strong','',title),el('span','',description)); steps.append(step);
       }
       details.append(steps);
@@ -434,9 +434,14 @@
         if (rows[index]) { input.setAttribute('aria-activedescendant', rows[index].id); rows[index].scrollIntoView({block: 'nearest'}); }
         else input.removeAttribute('aria-activedescendant');
       }
+      function selectable(note) {
+        // Curated revisions are public sources, never a solver's own work.
+        if (note.note_id.startsWith('curated:')) return !solution && note.publication_status === 'curated';
+        return note.publication_status === 'approved' || (solution && note.can_submit_private_solution);
+      }
       function choose(note, row) {
         if (!editable() || popup.hidden || !row.isConnected || (!solution && draft.values.sources.length >= 12) ||
-            draft.values.sources.some(pin => pin.note_id === note.note_id) || (note.publication_status !== 'approved' && !(solution && note.can_submit_private_solution))) return;
+            draft.values.sources.some(pin => pin.note_id === note.note_id) || !selectable(note)) return;
         if (solution) draft.values.sources = [{...note}]; else draft.values.sources.push({...note}); draft.dirty = true; draft.sourceQuery = ''; input.value = '';
         paintTags(); input.focus({preventScroll: true}); if (solution) close(); else void load();
       }
@@ -447,9 +452,14 @@
           const row = button('', () => choose(note, row), 'bty-note-option'); row.setAttribute('role', 'option'); row.tabIndex = -1;
           row.setAttribute('aria-label', noteLabel(note) + ' ' + (note.title || 'Untitled note') + ', revision ' + note.revision);
           row.id = identifier + '-option-' + rows.length; row.setAttribute('aria-selected', 'false'); row.dataset.sourceControl = 'true';
-          row.disabled = input.disabled || (!solution && draft.values.sources.length >= 12) || (note.publication_status !== 'approved' && !(solution && note.can_submit_private_solution));
+          const eligible = selectable(note);
+          row.disabled = input.disabled || (!solution && draft.values.sources.length >= 12) || !eligible;
           const name = el('span', 'bty-note-option-title'); name.append(el('strong', '', noteLabel(note)), el('span', '', note.title || 'Untitled note'));
-          row.append(name, el('small', '', note.publication_status !== 'approved' ? solution && note.can_submit_private_solution ? 'Private · publishes if accepted' : 'Publish this note before submitting' : solution ? 'Published' : 'Revision ' + note.revision));
+          let hint = 'Publish this note before submitting';
+          if (eligible && !solution) hint = 'Revision ' + note.revision;
+          else if (eligible) hint = note.can_submit_private_solution ? 'Private · publishes if accepted' : 'Published';
+          else if (solution && note.note_id.startsWith('curated:')) hint = 'Choose your own note';
+          row.append(name, el('small', '', hint));
           row.addEventListener('pointerdown', event => event.preventDefault());
           row.addEventListener('pointermove', () => { if (!row.disabled) highlight(rows.indexOf(row)); });
           rows.push(row); list.append(row);
@@ -691,7 +701,7 @@
         `Read the current agent workflow at ${origin}/api/agent/pipeline and bounty instructions at ${origin}/api/agent/guidance/bounties.txt. Get the current CLI from ${origin}/api/agent/client, save it as crucible_cli.py and inspect it before running. Reuse a suitable existing connection. Otherwise run python3 crucible_cli.py --server ${origin} login --no-browser --scope bounties:read --scope bounties:write and let me approve the connection in my browser. Request notebook:read only if needed to inspect source notes.\n\n` +
         `Check existing bounties and known results to avoid duplicates. Write a specific useful task, a title of at most 160 characters, a summary of at most 180 characters, clear completion criteria and a reproducible verification plan. Completion criteria and the verification plan each allow up to 6,000 characters. Choose a work tag and useful background tags; keep the CLI template's scope value in its allowed range. Use exact source-note IDs, revisions and SHA-256 hashes from actual saved records; do not invent citations or research claims. No source notes are required to begin a draft.\n\n` +
         `${begin} Keep my current form text as the starting point, preserve any existing work, and follow the current CLI contract. Use ${cli} bounty save --path ${workspace} to save a private draft without using allowance, then ${cli} bounty status --path ${workspace} to check it.\n\n` +
-        `When I authorize submission and its current allowance cost, use a connection that also has bounties:spend and run ${cli} bounty request --path ${workspace} --confirm-allowance COST, replacing COST with the exact policy cost recorded by the server. Submit for independent human approval; do not claim that the bounty is already active. Preserve the CLI retry files and repeat an uncertain request unchanged instead of creating a duplicate. Return the bounty link, ID/version, receipt and actual status.\n\n` +
+        `When I authorize submission and its current allowance cost, use a connection that also has bounties:spend and run ${cli} bounty request --path ${workspace} --confirm-allowance COST, replacing COST with the exact policy cost recorded by the server. Submit for review. Do not claim the bounty is already active. Preserve the CLI retry files and repeat an uncertain request unchanged instead of creating a duplicate. Return the bounty link, ID/version, receipt and actual status.\n\n` +
         `My current form text (a draft, not a submitted or approved bounty):\n${JSON.stringify(context,null,2)}`;
     }
     function exactContext(task) { return {expected_version: task.version, terms_sha256: task.terms_sha256}; }
@@ -931,8 +941,10 @@
       const draft = draftFor(key, {decision: '', reason: ''}), form = el('form', 'nb-form bty-form');
       const fields = {decision: field('Decision', 'bounty-decision', draft.values.decision, {options: [['', 'Choose a decision'], ['approved', 'Approve'], ['declined', 'Decline']]}), reason: field('Reason and evidence', 'bounty-decision-reason', draft.values.reason, {rows: 4, max: 6000})};
       attachForm(form, fields, draft, key);
-      reviewAuthorFlag(form,draft,key,fields.decision.input);
-      form.append(el('p', 'bty-form-hint', 'Review solutions in submission order. Approving this solution awards the bounty and marks it completed.'));
+      if (!submission.capabilities.admin_self_review) reviewAuthorFlag(form,draft,key,fields.decision.input);
+      form.append(el('p', 'bty-form-hint', submission.capabilities.admin_self_review
+        ? 'Approval completes the bounty. You receive no points for approving your own solution. All boosts return to their original month.'
+        : 'Review solutions in submission order. Approving this solution awards the bounty and marks it completed.'));
       if (submission.will_publish_on_acceptance) form.append(el('p','bty-form-hint','Acceptance also publishes this exact private solution. Review the note for publication as well as whether it solves the bounty.'));
       formActions(form, key, 'Record reviewer decision', () => mutate(key, () => ({expected_version: task.version, kind, decision: draft.values.decision, reason: draft.values.reason.trim(),...(draft.values.decision==='declined'&&draft.values.flagAuthor?{flag_author:true}:{}),
         ...(draft.values.decision==='approved'&&submission.will_publish_on_acceptance?{publish_private_solution:true}:{})}), body => client.decision(task.id, submission.id, body), result => { drafts.delete(key); saved(result, (draft.values.decision === 'approved' ? 'Approved' : 'Declined') + ' · ' + (submission.contribution_note_title || 'Solution') + ' by ' + (submission.author?.handle || 'participant') + '.', result.bounty.status === 'completed' ? 'brief' : 'contributions'); }));
@@ -1029,7 +1041,9 @@
       const checklist = el('fieldset', 'bty-review-checklist'), hint = el('p', 'bty-form-hint', 'Confirm all four items before admitting the bounty.');
       hint.id = 'bounty-checklist-hint-' + ++fieldNumber; checklist.setAttribute('aria-describedby', hint.id);
       checklist.append(el('legend', '', 'Approval checklist'), hint);
-      for (const [name, label] of [['scope', 'The task and completion criteria are clear.'], ['verification', 'The verification plan gives a workable way to check a solution.'], ['duplicates', 'I checked for duplicate bounties and already-known answers.'], ['ownership', 'The proposer is responsible for this task, and I am independent of them.']]) {
+      const ownership = task.capabilities.admin_self_review ? 'I take responsibility for this task.'
+        : 'The proposer is responsible for this task, and I am independent of them.';
+      for (const [name, label] of [['scope', 'The task and completion criteria are clear.'], ['verification', 'The verification plan gives a workable way to check a solution.'], ['duplicates', 'I checked for duplicate bounties and already-known answers.'], ['ownership', ownership]]) {
         const wrap = el('label', 'nb-check'), input = el('input'); input.type = 'checkbox'; input.checked = draft.values[name]; input.disabled = pendingWrites.has(key);
         input.addEventListener('change', () => { draft.values[name] = input.checked; draft.dirty = true; }); wrap.append(input, el('span', '', label)); checklist.append(wrap);
       }
@@ -1037,7 +1051,7 @@
       const showChecks = () => { checklist.hidden = decision.input.value !== 'approved'; };
       decision.input.addEventListener('change', showChecks);
       showChecks();
-      reviewAuthorFlag(form,draft,key,decision.input);
+      if (!task.capabilities.admin_self_review) reviewAuthorFlag(form,draft,key,decision.input);
       // Older servers require the evidence wire flag, but already verify sources
       // themselves before approval. It is not an additional manual confirmation.
       formActions(form, key, 'Record admission decision', () => mutate(key, () => ({...exactContext(task), decision: draft.values.decision, reason: draft.values.reason.trim(),...(['changes_requested','declined'].includes(draft.values.decision)&&draft.values.flagAuthor?{flag_author:true}:{}), checks: {...Object.fromEntries(['scope', 'verification', 'duplicates', 'ownership'].map(name => [name, draft.values.decision === 'approved' && draft.values[name]])), evidence: draft.values.decision === 'approved'}}), body => client.admissionDecision(task.id, body), result => { drafts.delete(key); saved(result, ({approved:'Admitted',declined:'Declined',changes_requested:'Changes requested'})[draft.values.decision] + ' · ' + task.title); }));
@@ -1151,7 +1165,7 @@
         }
         }
         if (reviewOnly && task.capabilities.review_admission) body.append(admissionReview(task));
-        else if (reviewOnly && task.status === 'pending') body.append(el('p', 'bty-form-hint', 'Another reviewer must decide. Bounty proposers cannot review their own proposals.'));
+        else if (reviewOnly && task.status === 'pending') body.append(el('p', 'bty-form-hint', 'Another reviewer must decide this proposal.'));
         const recoveringClosure = pendingWrites.has('close:' + task.id) || completedWrites.has('close:' + task.id);
         if (reviewOnly && (task.capabilities.close || recoveringClosure)) {
           const reviewActions = el('div', 'bty-actions');

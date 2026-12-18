@@ -1,18 +1,21 @@
 Proposal implementation tracking
 ================================
 
-Scientific review and implementation progress are separate records. A scheme
-proposal still needs independent approval; other change proposals need a
-recommendation. Neither decision publishes a note or activates a scheme.
+Scientific review and implementation progress are separate records. Tracking
+requires scheme approval or a recommendation for another change proposal.
+Neither decision publishes a note or activates a scheme. Access admins may
+review their own proposals. Such approvals can start implementation tracking
+but cannot satisfy independent executable admission or contribution credit.
+Development test decisions remain ineligible for tracking.
 
 The current review UI accepts a proposal and starts implementation in one
 transaction. Historical approvals without a start event remain Accepted.
-An independent configured reviewer can then use Mark implemented with a compact
+A configured reviewer can then use Mark implemented with a compact
 confirmation. Completion does not require a separate progress form or evidence
 link; existing evidence and events remain accessible. The API still supports
 recorded progress and explained reopening for compatibility. It retains every
 event and rejects repeated completion; there is no overwrite endpoint.
-The author can read progress but cannot mark their own proposal implemented.
+Authors can read progress. Only access admins may mark their own work implemented.
 Source checks are assessments, so they do not enter the implementation queue.
 
 Events pin the exact scheme-review ID (and specification hash) or research
@@ -51,7 +54,7 @@ GET /api/proposal-implementations/{scheme|research}/{target_id}
   the request and implementation-detail endpoints remain author/reviewer only.
 
 POST /api/proposal-implementations/{scheme|research}/{target_id}/events
-  Browser session, current beta membership, CSRF and independent configured
+  Browser session, current beta membership, CSRF and configured
   reviewer required. Bearer agent credentials cannot gain reviewer authority.
   Body: decision_id, expected_event_id (null for first event), status
   (in_progress/completed), summary, evidence [{label,url}], idempotency_key.

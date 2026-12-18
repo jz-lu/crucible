@@ -182,6 +182,15 @@ def is_admin(settings, user):
     return bool(user and user.id in getattr(settings, "access_admin_ids", ()))
 
 
+def admin_reviewing_own(settings, user, author_id):
+    """Only the signed-in account admin can review their own submission.
+
+    The route also checks active membership and a human browser session.
+    Citing someone else's work does not make them the submitting author.
+    """
+    return is_admin(settings, user) and user.id == author_id
+
+
 def reviewer_ids(settings):
     """Effective review authority; admins inherit review access without a second grant."""
     return tuple(sorted(set(getattr(settings, "reviewer_ids", ())) | set(getattr(settings, "access_admin_ids", ()))))
