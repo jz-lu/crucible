@@ -180,18 +180,48 @@ async function test(name, run) { await run(); console.log('PASS ' + name); passe
     assert.match(app.$('#kem-catalogue').textContent, /Current session/);
     assert.doesNotMatch(app.$('#kem-catalogue').textContent, /Expired session/);
   });
-  await test('failed assets retry without duplicate successful downloads or a mount before completion', async () => {
+  await test('one failed asset retries once, then keeps manual recovery without duplicating successful downloads', async () => {
     const app = await createApp({schemes: [scheme], user, hash: '#notebook'});
     const requested = assets(app), notebook = notebookDouble(); app.window.CrucibleNotebook = notebook;
     requested[0].onerror(); requested.slice(1).forEach(script => script.onload()); await flush();
     assert.equal(notebook.calls.mount, 0);
+    const automatic = assets(app).find(element => element.tagName === 'LINK');
+    assert.equal(automatic.href, '/notebook/notebook.css?asset_attempt=2');
+    assert.ok(requested.slice(1).every(script => assets(app).includes(script)));
+    automatic.onerror(); await flush();
+    await app.sandbox.runBrowseWarmup();
+    app.$('#nav-notebook').dispatchEvent({type:'pointerenter'});
+    app.$('#nav-bounties').dispatchEvent({type:'focus'});
+    await flush();
+    assert.equal(notebook.calls.mount, 0);
+    assert.equal(assets(app).length, 4);
     assert.match(app.$('#notebook-workspace').textContent, /could not be loaded/);
+    assert.match(app.$('#notebook-workspace').textContent, /Try again/);
     const retry = app.sandbox.showNotebook(''); await flush();
     const retried = assets(app);
     assert.equal(retried.length, 5);
     assert.ok(requested.slice(1).every(script => retried.includes(script)));
+    assert.equal(retried.find(element => element.tagName === 'LINK').href, '/notebook/notebook.css?asset_attempt=3');
     retried.find(element => element.tagName === 'LINK').onload(); await retry;
     assert.equal(notebook.calls.mount, 1);
+  });
+  await test('an interrupted asset never retries on behalf of a view the reader left', async () => {
+    const app = await createApp({schemes: [scheme], user, hash: '#notebook'});
+    const requested = assets(app);
+    await app.navigate('#about');
+    requested[0].onerror(); requested.slice(1).forEach(script => script.onload()); await flush();
+    assert.equal(assets(app).length, 4);
+    assert.equal(app.$('#about-workspace').hidden, false);
+  });
+  await test('a stalled download retains its deadline when another asset also fails', async () => {
+    const app = await timedNotebook(), requested = assets(app);
+    requested[0].onerror();
+    requested.slice(1,4).forEach(script => script.onload());
+    assert.equal(app.timers.size, 1);
+    [...app.timers.values()][0].callback(); await flush();
+    assert.equal(app.timers.size, 0);
+    assert.equal(assets(app).length, 3);
+    assert.match(app.$('#notebook-workspace').textContent, /took too long/);
   });
   for (const stalledIndex of [0,3,4]) await test((stalledIndex ? 'script ' + stalledIndex : 'stylesheet') + ' deadline permits a bounded retry and ignores the old attempt callbacks', async () => {
     const app=await timedNotebook(), requested=assets(app), stalled=requested[stalledIndex];

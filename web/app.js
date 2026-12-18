@@ -163,6 +163,9 @@ function readRefreshError(key, target, error, retry, cached) {
   else showInlineError(target, error.message, retry);
 }
 function browseWarmAllowed() {
+  // A background mount would replace a visible loading frame or its Try again button.
+  if ((!notebookWorkspace && !$('#notebook-workspace').hidden) ||
+      (!reviewNotebookWorkspace && !$('#review-notebook-workspace').hidden)) return false;
   return !documentRetired && hasAccess() && state.user && state.ready && !document.hidden && !navigator.connection?.saveData;
 }
 function browseWarmDialogOpen() {
@@ -2026,7 +2029,11 @@ function loadNotebookAsset(path, stylesheet = false) {
       } else resolve();
     }
     element.onload = () => finish();
-    element.onerror = () => finish(new Error('The notebook could not be loaded. Please try again.'));
+    element.onerror = () => {
+      const error = new Error('The notebook could not be loaded. Please try again.');
+      error.code = 'notebook_asset_failed';
+      finish(error);
+    };
   });
   notebookAssetLoads.set(path, task);
   (stylesheet ? document.querySelector('head') : document.body).append(element);
@@ -2043,8 +2050,9 @@ function ensureNotebookAssets() {
         loadNotebookAsset('/notebook/notebook.css', true),
         ...['/notebook/seed.js', '/notebook/store.js', '/notebook/statement-workflow.js', '/notebook/notebook.js'].map(src => loadNotebookAsset(src))
       ]);
-      const failed = results.find(result => result.status === 'rejected');
-      if (failed) throw failed.reason;
+      const failures = results.filter(result => result.status === 'rejected').map(result => result.reason);
+      // Hitting the deadline still requires an explicit retry, even if another file failed earlier.
+      if (failures.length) throw failures.find(error => error.code !== 'notebook_asset_failed') || failures[0];
       if (!hasAccess()) throw new Error('Sign in to open the notebook.');
       notebookAssetsReady = true;
     })().catch(error => { notebookAssets = null; throw error; });
@@ -2239,8 +2247,17 @@ async function showNotebook(query, reviewing = false, page = 'notebook') {
       // admitted controller arrives. It contains no results or enabled actions.
       quietReadStatus(target, 'Loading notebook…'); target.append(notebookPendingFrame(params));
     }
-    try { await ensureNotebookAssets(); }
-    catch (error) { if (current()) showInlineError(target, error.message, () => showNotebook(query, reviewing, page)); return; }
+    try {
+      // Stop can cancel the scripts and stylesheet alongside the first list read.
+      // Retry only failed assets once for the still-current view. Successful files stay cached.
+      await ensureNotebookAssets().catch(error => {
+        if (!current() || error.code !== 'notebook_asset_failed') throw error;
+        return ensureNotebookAssets();
+      });
+    } catch (error) {
+      if (current()) showInlineError(target, error.message, () => showNotebook(query, reviewing, page));
+      return;
+    }
   }
   if (!current()) return;
   await getNotebookWorkspace(reviewing).show(params);
@@ -11301,7 +11318,7 @@ for (const event of ['pointerenter', 'focus']) {
     if (state.user) primeRead('person:' + state.user.handle.toLowerCase(), '/api/people/' + encodeURIComponent(state.user.handle) + '?include_milestones=false');
   });
   $('#nav-notebook').addEventListener(event, () => {
-    if (!hasAccess() || navigator.connection?.saveData || notebookAssetsReady) return;
+    if (!browseWarmAllowed() || notebookAssetsReady) return;
     void loadNotebookAsset('/notebook/notebook.css', true).catch(() => {});
     for (const path of ['/notebook/seed.js', '/notebook/store.js', '/notebook/statement-workflow.js', '/notebook/notebook.js']) void loadNotebookAsset(path).catch(() => {});
   });
@@ -11309,14 +11326,14 @@ for (const event of ['pointerenter', 'focus']) {
     if (!bountyFeatureAvailable() || !browseWarmAllowed() || navigator.connection?.saveData) return;
     const owner = state.user?.id, csrf = state.csrf, lifecycle = documentEpoch;
     void ensureNotebookAssets().then(() => {
-      if (ownsDocument(lifecycle) && hasAccess() && state.user?.id === owner && state.csrf === csrf) return getNotebookWorkspace().warm('bounties');
+      if (ownsDocument(lifecycle) && browseWarmAllowed() && state.user?.id === owner && state.csrf === csrf) return getNotebookWorkspace().warm('bounties');
     }).catch(() => {});
   });
   $('#scheme-map-button').addEventListener(event, () => {
     if (!browseWarmAllowed() || navigator.connection?.saveData) return;
     const owner = state.user?.id, csrf = state.csrf, lifecycle = documentEpoch;
     void ensureNotebookAssets().then(() => {
-      if (ownsDocument(lifecycle) && hasAccess() && state.user?.id === owner && state.csrf === csrf) return getNotebookWorkspace().warm('map');
+      if (ownsDocument(lifecycle) && browseWarmAllowed() && state.user?.id === owner && state.csrf === csrf) return getNotebookWorkspace().warm('map');
     }).catch(() => {});
   });
 }
