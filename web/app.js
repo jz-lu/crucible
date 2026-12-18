@@ -5165,6 +5165,8 @@ function renderCatalogue() {
       }
       // Taps may not trigger hover, and tapping elsewhere may not move focus.
       icon.addEventListener('pointerdown', event => {
+        // A click on the already focused icon can otherwise retain keyboard focus styling.
+        if (icon.matches(':focus-visible')) icon.blur();
         if (event.pointerType !== 'touch') return;
         icon.classList.add('is-tapped');
         document.addEventListener('pointerdown', () => icon.classList.remove('is-tapped'), {capture:true, once:true});

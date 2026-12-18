@@ -61,12 +61,24 @@ const familyHint=icon=>icon.evaluate(el=>{
 async function checkFamilyPointer(page,icon){
   await expect(icon).toHaveCSS('cursor','default');
   const label=await icon.getAttribute('aria-label');
-  await icon.hover();
+  const clickAndLeave=async()=>{
+    await icon.hover();
+    await expect.poll(()=>familyHint(icon)).toContain(label);
+    await icon.click();
+    await expect(icon).toBeFocused();
+    await page.mouse.move(4,400);
+    await expect.poll(()=>familyHint(icon)).toBe('none');
+    await expect(icon).toHaveCSS('outline-style','none');
+  };
+  await clickAndLeave();
+  // Switch to keyboard focus, then click that very same icon.
+  await icon.press('Escape');
+  await expect(icon).not.toBeFocused();
+  await page.keyboard.press('Tab');
+  await icon.focus();
+  await expect(icon).toHaveCSS('outline-style','solid');
   await expect.poll(()=>familyHint(icon)).toContain(label);
-  await icon.click();
-  await expect(icon).toBeFocused();
-  await page.mouse.move(4,400);
-  await expect.poll(()=>familyHint(icon)).toBe('none');
+  await clickAndLeave();
 }
 
 test('scheme preview keeps unlocked entries together and follows changing availability',async({page})=>{
