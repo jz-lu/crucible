@@ -118,6 +118,29 @@ request a smaller set, repeat --scope instead,
 for example --scope notebook:read --scope notebook:write. These permissions grant
 no review, moderation, research-request or scheme-admission authority.
 
+To file proposals from published sources, request research:submit separately.
+For submission alone, use login --scope research:submit --no-browser. To keep
+the usual scopes and notebook access as well, use the first command below.
+A new login replaces the saved connection for that server in this config.
+Include any other permissions you still need in an explicit --scope list.
+
+  python3 crucible_cli.py login --notebook --research-proposals --no-browser
+  python3 crucible_cli.py proposal submit-research --file request.json --json
+
+Show the participant the exact request and submit only when instructed. Use
+the JSON body in note-requests.txt with purpose general_proposal, map_nomination,
+scoring_nomination, visualization_nomination, highlight_nomination or procedure.
+Pin one to eight distinct published source revisions. Include the original
+idempotency_key for an existing request or omit it for a new one. The CLI
+saves a private request.json.submit-research-retry.json before sending. Retry
+unchanged with the same file after a lost reply. Use a separate --retry FILE
+for a different request. Record the returned request ID and packet hash.
+The feedback command needs proposals:read. Source checks, full packets,
+retractions and review decisions require the browser. Scheme review uses
+proposal submit-note and its own permissions.
+
+For routine notebook operations use the following commands.
+
   python3 crucible_cli.py notebook list --search "noise" --json
   python3 crucible_cli.py notebook show NOTE_UUID --json
   python3 crucible_cli.py notebook history NOTE_UUID --limit 50 --json

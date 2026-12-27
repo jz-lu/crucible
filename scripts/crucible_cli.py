@@ -47,12 +47,17 @@ MAX_NOTE_WORKSPACE = 2 * 1024 * 1024
 MAX_NOTE_DOWNLOAD = 514 * 1024 * 1024
 MAX_NOTE_CONTENT = 384 * 1024
 NOTEBOOK = "/api/notebook"
+RESEARCH_REQUESTS = NOTEBOOK + "/research-requests"
+RESEARCH_PURPOSES = ("general_proposal", "map_nomination", "scoring_nomination",
+                     "visualization_nomination", "highlight_nomination", "procedure")
+RESEARCH_SUBMIT = "research:submit"
 DEFAULT_SCOPES = ("challenges:read", "challenges:write", "methods:read", "methods:write",
                   "submissions:read", "submissions:write", "proposals:read", "proposals:write",
                   "notes:read", "notes:rate")
 NOTEBOOK_SCOPES = ("notebook:read", "notebook:write", "notebook:publish")
 BOUNTY_SCOPES = ("bounties:read", "bounties:write", "bounties:spend")
 POINTS_SCOPES = ("points:read",)
+SCOPES = DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES + POINTS_SCOPES + (RESEARCH_SUBMIT,)
 AGENT_PIPELINE = "/api/agent/pipeline"
 AGENT_GUIDANCE = "/api/agent/guidance/"
 PROPOSALS = "/api/protocol/proposals"
@@ -338,7 +343,18 @@ class Client:
                 messages.update({403: "Submitting a scheme note needs proposals:write and notebook:publish. Reconnect with login --notebook --no-browser using the note author's account.",
                                  409: "Publish this exact saved revision before submitting the proposal. Use notebook show to check publication and revision/hash; preserve the retry file if an earlier response was lost.",
                                  422: "Attach a valid KEM specification under extensions.kem_specification, and check the exact note revision/hash."})
-            if parts.path.startswith(NOTEBOOK + '/research-requests/') and parts.path.endswith('/feedback'):
+            if parts.path == RESEARCH_REQUESTS and request.get_method() == "POST":
+                messages.update({
+                    403: "Submitting a research proposal needs research:submit. Request it with login --research-proposals or include it in your explicit --scope list. Preserve any other permissions you need.",
+                    404: "A source revision is unavailable to this account. Check the exact published note references.",
+                    409: "Check publication, revision hashes and any previous submission of this proposal. Keep the retry file for an unchanged retry.",
+                    413: "The complete research request must fit within 64 KiB.",
+                    422: "Check the proposal purpose, title, question and one to eight distinct source revisions. The frozen sources must fit within 256 KiB."})
+                if isinstance(body, dict) and body.get("purpose") == "source_check":
+                    messages[403] = "Source checks require your browser account."
+            elif parts.path == RESEARCH_REQUESTS or parts.path.startswith(RESEARCH_REQUESTS + "/"):
+                messages[403] = "Use your browser account for research packets, review decisions and retractions."
+            if parts.path.startswith(RESEARCH_REQUESTS + '/') and parts.path.endswith('/feedback'):
                 messages.update({403: 'Reading your request feedback requires proposals:read and active account access.',
                                  404: 'This research request is not owned by the connected account.'})
             if parts.path == "/api/bounties" or parts.path.startswith("/api/bounties/") or parts.path == "/api/me/bounty-allowance":
@@ -350,6 +366,15 @@ class Client:
                 messages[403] = ("Reading your point total requires points:read and active account access. "
                     "If that permission is missing, run login --points --no-browser and approve the new connection. "
                     "Include --notebook or explicit --scope values if you still need those permissions.")
+            # Older servers restrict even proposal submission to browsers.
+            # Recognize that fixed response without echoing server-controlled text.
+            if error.code == 403 and parts.path.startswith(NOTEBOOK + "/"):
+                try:
+                    refusal = json.loads(error.read(1025)) if error.fp is not None else None
+                except (ValueError, OSError, HTTPTransferError, RecursionError):
+                    refusal = None
+                if refusal == {"detail": "Agent credentials cannot access this action. Use your browser account."}:
+                    messages[403] = "This server requires a browser account for that action. Reconnecting the agent will not help."
             # Never echo a request body, candidate, token, or arbitrary server error text.
             raise ClientError(messages.get(error.code, "The server could not complete the request."),
                               "http_" + str(error.code), details) from None
@@ -369,11 +394,12 @@ class Client:
 
 
 def login(client, args):
-    requested = (list(DEFAULT_SCOPES + (NOTEBOOK_SCOPES if args.notebook else ())
-                      + (POINTS_SCOPES if args.points else ())) if args.notebook or args.points else None)
+    extra = ((NOTEBOOK_SCOPES if args.notebook else ()) + (POINTS_SCOPES if args.points else ())
+             + ((RESEARCH_SUBMIT,) if args.research_proposals else ()))
+    requested = list(DEFAULT_SCOPES + extra) if extra else None
     if args.scope:
-        if args.notebook or args.points:
-            raise ClientError("Use --notebook/--points or explicit --scope values, not both.")
+        if extra:
+            raise ClientError("Use --notebook/--points/--research-proposals or explicit --scope values, not both.")
         requested = list(dict.fromkeys(args.scope))
     body = {"label": args.label, **({"scopes": requested} if requested is not None else {})}
     start = client.request("/api/agent/connect/start", body, auth=False)
@@ -426,7 +452,7 @@ def login(client, args):
             raise ClientError("The server returned an invalid account identity.")
         scopes = result.get("scopes")
         if scopes is not None and (not isinstance(scopes, list) or any(
-                value not in DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES + POINTS_SCOPES for value in scopes)):
+                value not in SCOPES for value in scopes)):
             raise ClientError("The server returned unsupported permissions. No connection was saved.")
         config["servers"][client.server] = {"access_token": token, "expires_at": expiry, "handle": handle,
                                            **({"scopes": scopes} if scopes is not None else {})}
@@ -1688,6 +1714,22 @@ def proposal_submit_note(client, args):
     return {**result, "retry_file": str(path)}
 
 
+def published_note_id(identifier):
+    if (not isinstance(identifier, str) or not 1 <= len(identifier) <= 108
+            or any(ord(c) < 32 for c in identifier) or identifier != identifier.strip()):
+        raise ClientError("Use the exact saved note ID.")
+    if identifier.startswith("curated:"):
+        if not identifier[8:].strip():
+            raise ClientError("Use the complete curated note ID.")
+    else:
+        try:
+            if str(UUID(identifier)) != identifier:
+                raise ValueError
+        except ValueError:
+            raise ClientError("Use a full note UUID or curated: note ID.") from None
+    return identifier
+
+
 def notes_command(client, args):
     """Explicit pins and compare-and-set versions make identical retries safe."""
     if args.notes_action == "list":
@@ -1708,18 +1750,7 @@ def notes_command(client, args):
         if result.get("loc") != identifier:
             raise ClientError("The server returned a different loc.")
         return result
-    if (not 1 <= len(identifier) <= 108 or any(ord(c) < 32 for c in identifier)
-            or identifier != identifier.strip()):
-        raise ClientError("Use the exact saved note ID.")
-    if identifier.startswith("curated:"):
-        if not identifier[8:].strip():
-            raise ClientError("Use the complete curated note ID.")
-    else:
-        try:
-            if str(UUID(identifier)) != identifier:
-                raise ValueError
-        except ValueError:
-            raise ClientError("Use a full note UUID or curated: note ID.") from None
+    published_note_id(identifier)
     path = "/api/agent/notes/" + quote(identifier, safe="")
     if args.revision is not None and not 1 <= args.revision <= 2147483647:
         raise ClientError("--revision must be a positive 32-bit revision number.")
@@ -1798,14 +1829,15 @@ def checked_notebook_note(result, *, identifier=None, revision=None, digest=None
     return note
 
 
-def notebook_retry(client, args, endpoint, body, owner):
+def notebook_retry(client, args, endpoint, body, owner, *, existing_key=None):
     """Freeze the account, destination, content and key before the first write."""
     identity = {"server": client.server, "owner_handle": owner, "endpoint": endpoint, "body": body}
     if args.retry:
         path = Path(args.retry).expanduser()
     elif getattr(args, "file", None):
         source = Path(args.file).expanduser()
-        path = source.with_name(source.name + "." + args.notebook_action + "-retry.json")
+        action = args.notebook_action if hasattr(args, "notebook_action") else args.proposal_action
+        path = source.with_name(source.name + "." + action + "-retry.json")
     else:
         digest = hashlib.sha256(encode(identity)).hexdigest()
         path = client.config_path.parent / "notebook-retries" / (digest + ".json")
@@ -1814,14 +1846,56 @@ def notebook_retry(client, args, endpoint, body, owner):
         raise ClientError("The retry file must be separate from the input and credential files.")
     if path.exists():
         pending = load_json(path, MAX_NOTEBOOK_RESPONSE)
-        if pending.get("format") != "crucible-notebook-retry-v1" or pending.get("request") != identity:
+        if (pending.get("format") != "crucible-notebook-retry-v1" or pending.get("request") != identity
+                or existing_key is not None and pending.get("idempotency_key") != existing_key):
             raise ClientError("This notebook retry file belongs to a different request, server or account. Preserve it; restore the original inputs to retry, or choose a new --retry file for a new operation.", "notebook_retry_changed")
         notebook_id(pending.get("idempotency_key"))
     else:
         pending = {"format": "crucible-notebook-retry-v1", "request": identity,
-                   "idempotency_key": str(uuid4())}
-        save_json(path, pending)
+                   "idempotency_key": existing_key or str(uuid4())}
+        save_json(path, pending, exclusive=True)
     return path, pending, {**body, "idempotency_key": pending["idempotency_key"]}
+
+
+def proposal_submit_research(client, args):
+    """Submit one proposal against published revisions, retaining an optional original retry key."""
+    body = load_json(Path(args.file).expanduser(), 65536)
+    key = notebook_id(body.pop("idempotency_key")) if "idempotency_key" in body else None
+    if set(body) != {"purpose", "title", "question", "sources"} or body["purpose"] not in RESEARCH_PURPOSES:
+        raise ClientError("Supply title, question, sources and one proposal purpose from " + ", ".join(RESEARCH_PURPOSES) + ".")
+    for field, limit in (("title", 240), ("question", 10000)):
+        value = body[field]
+        if not isinstance(value, str) or not value.strip() or len(value) > limit:
+            raise ClientError(f"Supply a nonempty {field} of at most {limit} characters.")
+    pins = body["sources"]
+    if not isinstance(pins, list) or not 1 <= len(pins) <= 8:
+        raise ClientError("Supply one to eight published source revisions.")
+    seen = set()
+    for pin in pins:
+        if not isinstance(pin, dict) or set(pin) != {"note_id", "revision", "content_sha256"}:
+            raise ClientError("Each source needs only note_id, revision and content_sha256.")
+        identifier = published_note_id(pin["note_id"])
+        notebook_pin(pin["revision"], pin["content_sha256"])
+        source = (identifier, pin["revision"])
+        if source in seen:
+            raise ClientError("Supply each source revision once.")
+        seen.add(source)
+    owner = proposal_owner(client)
+    client.expected_handle = owner
+    path, pending, request = notebook_retry(client, args, RESEARCH_REQUESTS, body, owner, existing_key=key)
+    receipt = client.request(RESEARCH_REQUESTS, request).get("request")
+    if (not isinstance(receipt, dict) or receipt.get("purpose") != body["purpose"]
+            or receipt.get("sources") != pins or not isinstance(receipt.get("packet_sha256"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", receipt["packet_sha256"])):
+        raise ClientError("The proposal receipt did not match the submitted sources. Preserve the retry file.")
+    identifier = notebook_id(receipt.get("id"))
+    result = {"request": {"id": identifier, "purpose": body["purpose"], "sources": pins,
+                          "packet_sha256": receipt["packet_sha256"]}}
+    if "receipt" in pending and pending["receipt"] != result:
+        raise ClientError("The server returned a different proposal receipt. Preserve the original retry file.")
+    pending["receipt"] = result
+    save_json(path, pending)
+    return {**result, "retry_file": str(path)}
 
 
 def notebook_command(client, args):
@@ -2374,7 +2448,8 @@ def parser():
             item.add_argument("--no-browser", action="store_true")
             item.add_argument("--notebook", action="store_true", help="Also request access to your own drafts, note writes and publication requests")
             item.add_argument("--points", action="store_true", help="Also request read-only access to your own current point total")
-            item.add_argument("--scope", action="append", choices=DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES + POINTS_SCOPES,
+            item.add_argument("--research-proposals", action="store_true", help="Also request permission to submit proposals based on published notes")
+            item.add_argument("--scope", action="append", choices=SCOPES,
                               help="Request only these permissions; repeat for each scope")
         if name == "guide":
             item.add_argument("--resource", help="Read a guidance file named in the model pipeline contract")
@@ -2409,16 +2484,19 @@ def parser():
     sources.add_argument("--ref", default="HEAD", help="Branch, tag or full commit ID (resolved once)")
     sources.add_argument("--file", action="append", required=True, help="Explicit repository-relative file; repeat for every file to retain")
     sources.add_argument("--output", default="source.json", help="New local snapshot file")
-    proposals = commands.add_parser("proposal", help="Prepare a KEM specification and submit a published note for scheme review")
+    proposals = commands.add_parser("proposal", help="Prepare a scheme specification or submit published notes for scheme or research review")
     common(proposals, True)
     actions = proposals.add_subparsers(dest="proposal_action", required=True)
-    for name in ("init", "validate", "submit", "submit-note", "list", "show", "revise"):
+    for name in ("init", "validate", "submit", "submit-note", "submit-research", "list", "show", "revise"):
         item = actions.add_parser(name)
         common(item, True)
         if name in {"init", "validate", "submit", "revise"}:
             item.add_argument("--path", default=".", help="Local proposal workspace directory")
         if name in {"submit", "submit-note"}:
             item.add_argument("--screening-policy-id", help=("Compatibility option; publish the note separately with notebook request-publication" if name == "submit-note" else "Recover an older frozen request with its explicit screening consent; new proposals use submit-note"))
+        if name == "submit-research":
+            item.add_argument("--file", required=True, help="JSON with title, question, pinned sources and purpose (" + ", ".join(RESEARCH_PURPOSES) + "). An original idempotency_key is optional.")
+            item.add_argument("--retry", help="Private retry file for this request. Retry with the same file and inputs.")
         if name == "submit-note":
             item.add_argument("note_id", help="Full saved note UUID with an attached KEM specification")
             item.add_argument("--revision", type=int, required=True)
@@ -2568,6 +2646,7 @@ def main(argv=None):
             elif args.proposal_action == "validate": result = proposal_validate(client, args)
             elif args.proposal_action == "submit": result = proposal_submit(client, args)
             elif args.proposal_action == "submit-note": result = proposal_submit_note(client, args)
+            elif args.proposal_action == "submit-research": result = proposal_submit_research(client, args)
             else: result = proposal_read(client, args)
         else: result = submit(client, args)
         if args.json:

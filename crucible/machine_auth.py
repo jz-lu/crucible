@@ -35,7 +35,10 @@ DEFAULT_SCOPES = LEGACY_SCOPES + ("proposals:read", "proposals:write", "notes:re
 NOTEBOOK_SCOPES = ("notebook:read", "notebook:write", "notebook:publish")
 BOUNTY_SCOPES = ("bounties:read", "bounties:write", "bounties:spend")
 POINTS_SCOPES = ("points:read",)
-SCOPES = DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES + POINTS_SCOPES
+# Separate consent for proposals based on already published research. Neither
+# pending device requests nor existing scheme and notebook grants gain it.
+RESEARCH_SUBMIT = "research:submit"
+SCOPES = DEFAULT_SCOPES + NOTEBOOK_SCOPES + BOUNTY_SCOPES + POINTS_SCOPES + (RESEARCH_SUBMIT,)
 ANONYMOUS_POST_PATHS = frozenset({"/api/agent/connect/start", "/api/agent/connect/poll"})
 _UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 _TOKEN = re.compile(r"Bearer (cru_[A-Za-z0-9_-]{43})", re.IGNORECASE)
@@ -146,6 +149,8 @@ def _required_scope(method, path, matches):
             return "bounties:spend"
         if matches(rf"/api/submissions/{_UUID}/reproduction/check", path):
             return "submissions:write"
+        if path == "/api/notebook/research-requests":
+            return RESEARCH_SUBMIT
         if path == "/api/notebook/statement-workflow/updates":
             return "notebook:write"
         if matches(rf"/api/bounties/{_UUID}/(?:admission-requests|boosts)", path):

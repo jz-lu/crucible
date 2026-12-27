@@ -51,6 +51,15 @@ async function test(name, run) {await run();console.log('PASS '+name);passed++;}
     assert.match(text,/Request publication review/);
     assert.equal(writes(app).length,0);
   });
+  await test('proposal submission consent names its public sources and human review', async () => {
+    const app = await createApp({schemes,user,hash:'#connect?code=ABCD-EFGH',responder:(url,options,envelope) => {
+      if(url.pathname==='/api/agent/connect/ABCD-EFGH')return envelope({connection:connection({scopes:['research:submit']})});
+    }});
+    const list=app.$('#connect-content').querySelector('.agent-scope-list');
+    assert.equal(list.querySelectorAll('li').length,1);
+    assert.match(list.textContent,/published notes for human review.*map, scoring/);
+    assert.equal(writes(app).length,0);
+  });
   await test('points-only approval clearly describes a read and requires explicit confirmation', async () => {
     const app = await createApp({schemes,user,hash:'#connect?code=ABCD-EFGH',responder:(url,options,envelope) => {
       if(url.pathname==='/api/agent/connect/ABCD-EFGH')return envelope({connection:connection({scopes:['points:read']})});

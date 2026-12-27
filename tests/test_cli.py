@@ -238,11 +238,14 @@ def test_notebook_login_requests_explicit_scopes_without_agent_browser_use(serve
 
 
 @pytest.mark.parametrize('options,scopes', [
+    (['--research-proposals'], cli.DEFAULT_SCOPES + ('research:submit',)),
+    (['--scope', 'research:submit'], ('research:submit',)),
+    (['--notebook', '--research-proposals'], cli.DEFAULT_SCOPES + cli.NOTEBOOK_SCOPES + ('research:submit',)),
     (['--points'], cli.DEFAULT_SCOPES + ('points:read',)),
     (['--points', '--notebook'], cli.DEFAULT_SCOPES + cli.NOTEBOOK_SCOPES + ('points:read',)),
     (['--scope', 'points:read'], ('points:read',)),
 ])
-def test_points_login_is_explicit_and_can_be_read_only(server, monkeypatch, capsys, options, scopes):
+def test_login_opt_ins_request_exact_permissions(server, monkeypatch, capsys, options, scopes):
     state, config, _ = server
     monkeypatch.setattr(cli.time, 'sleep', lambda _: None)
     monkeypatch.setattr(cli.webbrowser, 'open', lambda _: pytest.fail('No browser requested'))
@@ -251,8 +254,9 @@ def test_points_login_is_explicit_and_can_be_read_only(server, monkeypatch, caps
     assert state['requested_scopes'] == list(scopes)
     assert cli.configuration(config)['servers'][state['origin']]['scopes'] == list(scopes)
     assert TOKEN not in output.out + output.err and 'crd_' not in output.out + output.err
-    assert invoke(server, 'points') == 0
-    assert json.loads(capsys.readouterr().out)['account_points']['points'] == 200
+    if 'points:read' in scopes:
+        assert invoke(server, 'points') == 0
+        assert json.loads(capsys.readouterr().out)['account_points']['points'] == 200
 
 
 @pytest.mark.parametrize('field', ['offered_scopes', 'granted_scopes'])
