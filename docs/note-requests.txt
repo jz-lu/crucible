@@ -99,11 +99,12 @@ Human-facing Proposal labels do not rename the existing API routes or fields.
 Active machine purpose identifiers remain stable; procedure is labelled Pipeline or
 process change, and visualization_nomination is Content or visualization change.
 
-The six active research purpose values are visualization_nomination, source_check,
-map_nomination, scoring_nomination, highlight_nomination and procedure. They use the packet shape above. Include one to eight distinct source
-revisions. The server retrieves their exact contents; callers
-do not supply replacement bodies. Sources may be the requester's own revisions,
-independently approved shared revisions, or curated notes. A configured reviewer
+Six proposal purposes use the packet shape above. They are general_proposal,
+visualization_nomination, map_nomination, scoring_nomination,
+highlight_nomination and procedure. Include one to eight distinct published
+or curated source revisions, including every supporting note. The server
+retrieves their exact contents from the pins. A seventh purpose, source_check,
+can also use the requester's own private revisions. A configured reviewer
 cannot nominate another author's private note merely by having review access.
 Historical private-sharing grants confer no access and cannot authorize forwarding
 another author's private revision. Its author must make that request themselves.
@@ -251,12 +252,15 @@ key. Checks use not_checked, checked or gaps. A recommendation requires checked
 sources; it does not imply mathematics or reproduction were checked. Assessment
 is immutable for that packet; follow-up evidence belongs in another request.
 
-Research packets are visible to the requester and configured reviewers. These
-research-request actions currently require the browser account and normal write
-authorization. The separate notebook CLI scopes allow owned draft reads/writes
-and publication requests, but do not authorize these research requests. The existing
-scoped proposal API/CLI can submit an owner's specification and creates a linked
-note. Review authority is not inherited by participant agent credentials.
+Research packets are visible to the requester and configured reviewers.
+With the participant's explicit research:submit permission, an agent can POST
+any of the six proposal purposes using proposal submit-research --file FILE.
+The CLI accepts the JSON above and can generate the UUID for a new request.
+Reuse the original key and unchanged fields on retry. The agent receipt gives
+the request ID, purpose, packet_sha256 and source pins. Own feedback requires
+proposals:read. Source checks, packet reads, retractions and reviewer actions
+require the browser account. Existing notebook permissions do not grant
+research:submit. Scheme review still uses proposal submit-note.
 Development self-review is explicitly marked and cannot satisfy independent
 admission or scheme-contribution credit.
 

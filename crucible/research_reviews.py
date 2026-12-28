@@ -105,7 +105,7 @@ class AssessmentInput(BaseModel):
         return value
 
 
-def source_snapshot(session, user, ref):
+def source_snapshot(session, user, ref, *, published_only=False):
     if ref.note_id.startswith('curated:'):
         note = next((n for n in notebook.curated_collection(session) if n['id'] == ref.note_id), None)
         revision = next((r for r in note['revisions'] if r['revision'] == ref.revision), None) if note else None
@@ -121,7 +121,7 @@ def source_snapshot(session, user, ref):
             notebook.NotebookRevision.note_id == ref.note_id, notebook.NotebookRevision.revision == ref.revision))
         if note is None or revision is None or notebook.notebook_trash.active(session, ref.note_id):
             raise HTTPException(404, 'Source revision not found.')
-        if note.author_id != user.id:
+        if published_only or note.author_id != user.id:
             shared = session.scalar(select(notebook.NotebookPublication).where(
                 notebook.NotebookPublication.revision_id == revision.id,
                 notebook.publication_screening.approved_clause()))
@@ -177,8 +177,8 @@ def sources_not_deleted_clause(sources):
 
 
 def register_routes(app, db, settings, clock, user_for, throttle):
-    def account(request, session, mutation=False):
-        if 'authorization' in request.headers:
+    def account(request, session, mutation=False, *, proposal_submission=False):
+        if 'authorization' in request.headers and not proposal_submission:
             raise HTTPException(403, 'Research review actions currently require your browser account.')
         user = user_for(request, session, mutation=mutation)
         if mutation:
@@ -248,23 +248,40 @@ def register_routes(app, db, settings, clock, user_for, throttle):
 
     @app.post('/api/notebook/research-requests')
     def create_request(body: RequestInput, request: Request):
+        agent = 'authorization' in request.headers
+        # The same URL handles source checks, which may forward private drafts.
+        if agent and body.purpose not in PROPOSAL_PURPOSES:
+            raise HTTPException(403, 'Source checks require your browser account.')
+
+        def receipt(record):
+            if not agent:
+                return {'request': serialize(session, record, user)}
+            # Submission alone conveys no packet, feedback or reviewer access,
+            # including on replay by an account which is also a reviewer.
+            return {'request': {'id': record.id, 'purpose': record.purpose,
+                'packet_sha256': packet_hash(record),
+                'sources': [{k: ref[k] for k in ('note_id', 'revision', 'content_sha256')}
+                            for ref in record.sources]}}
+
         throttle(request, 'research-request', 30, 3600)
         commit = notebook._hash(body.model_dump(mode='json', exclude={'idempotency_key'}))
         with db.transaction(write=True) as session:
-            user = account(request, session, True)
+            user = account(request, session, True, proposal_submission=True)
             replay = session.scalar(select(ResearchRequest).where(ResearchRequest.author_id == user.id,
                 ResearchRequest.idempotency_key == str(body.idempotency_key)))
             if replay:
                 if replay.request_sha256 != commit:
                     raise HTTPException(409, 'This identifier was used for a different research request.')
-                return {'request': serialize(session, replay, user)}
+                return receipt(replay)
             identities = [(s.note_id, s.revision) for s in body.sources]
             if len(set(identities)) != len(identities):
                 raise HTTPException(422, 'Include each source revision once.')
             count = session.scalar(select(func.count()).select_from(ResearchRequest).where(ResearchRequest.author_id == user.id))
             if count >= 200:
                 raise HTTPException(409, 'Research request capacity reached; existing records are preserved.')
-            sources = [source_snapshot(session, user, ref) for ref in body.sources]
+            # Submission does not include access to the owner's private drafts.
+            # Check visibility before comparing hashes or inspecting proposal history.
+            sources = [source_snapshot(session, user, ref, published_only=agent) for ref in body.sources]
             if body.purpose in PROPOSAL_PURPOSES and sources[0]['author_id'] == user.id:
                 primary_note = session.scalar(select(notebook.NotebookNote).where(
                     notebook.NotebookNote.id == sources[0]['note_id']).with_for_update())
@@ -275,7 +292,9 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 if existing:
                     # A new click/key cannot create another decision slot for
                     # an already submitted exact proposal revision.
-                    return {'request': serialize(session, existing, user)}
+                    if agent and existing.request_sha256 != commit:
+                        raise HTTPException(409, 'A different proposal already exists for this revision and purpose.')
+                    return receipt(existing)
             if body.purpose in PROPOSAL_PURPOSES and not sources_published(session, sources):
                 raise HTTPException(409, 'Publish the exact note revision before submitting a proposal. All supporting note revisions must also be published.')
             if len(notebook._bytes(sources)) > 256 * 1024:
@@ -285,7 +304,7 @@ def register_routes(app, db, settings, clock, user_for, throttle):
                 idempotency_key=str(body.idempotency_key), request_sha256=commit)
             session.add(record)
             session.flush()
-            return {'request': serialize(session, record, user)}
+            return receipt(record)
 
     @app.get('/api/notebook/research-requests')
     def list_requests(request: Request, review: bool = False,

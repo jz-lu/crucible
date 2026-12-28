@@ -20,7 +20,7 @@ SUITES = (
     "test_session_read_performance.py", "test_notebook_read_performance.py",
     "test_research_map.py",
     "test_feedback.py",
-    "test_agent_pipeline.py",
+    "test_agent_pipeline.py", "test_agent_research_proposals.py",
     "test_database_failures.py",
     "test_web_database_deadlines.py",
     "test_download_limits.py",

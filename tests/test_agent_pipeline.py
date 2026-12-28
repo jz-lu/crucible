@@ -271,7 +271,12 @@ def test_agent_contract_tracks_opt_in_notebook_and_scoped_publication_authority(
     catalogue = json.loads((ROOT / "web/notebook/request-types.json").read_text())
     assert "technical_review" not in {row["id"] for row in catalogue["actions"]}
     capabilities = {item["id"]: item for item in pipeline["capabilities"]["current"]}
-    assert "technical_review is retired" in capabilities["notebook-and-change-proposals"]["scope"]
+    proposals = capabilities["notebook-and-change-proposals"]
+    assert "technical_review is retired" in proposals["scope"]
+    assert "proposal submit-research" in proposals["interface"]
+    assert "POST /api/notebook/research-requests" in proposals["interface"]
+    assert "research:submit" in proposals["scope"] and "proposals:read" in proposals["scope"]
+    assert "browser for source_check" in proposals["scope"]
     assert "private-note-sharing" not in capabilities
     publication = capabilities["note-publication"]
     assert "publication-requests" in publication["interface"]

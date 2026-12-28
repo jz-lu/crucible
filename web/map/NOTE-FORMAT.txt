@@ -598,9 +598,11 @@ citations, limits, reviewer and timestamp. A recommendation is not activation.
 The current map remains a curated projection; an accepted nomination still needs
 a deliberate integration change. The implementation admission gate remains in force.
 Read /api/agent/guidance/note-requests.txt and request-types.json for the current
-request contracts. Notebook writes require explicit notebook:write permission;
-review and concrete research-request actions still require browser-account
-authorization. Reading instructions grants no additional permissions.
+request contracts. Notebook writes require explicit notebook:write permission.
+An agent needs separate research:submit permission to file proposals based on
+published sources with proposal submit-research. Source checks, packet reads,
+retractions and reviewer actions require the browser account. Reading
+instructions grants no additional permissions.
 Continue this research separately
 downloads the full source note and agent task; it does not submit a request.
 
