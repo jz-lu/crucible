@@ -157,11 +157,16 @@ async function test(name,run){await run();console.log('PASS '+name);passed++;}
     assert.equal(waiting.$('#proposal-use-agent').disabled,true);
     pending.resolve({proposal:receipt(),author:reviewer});await flush();assert.equal(waiting.$('#proposal-use-agent').disabled,true);
   });
-  await test('proposal permissions explain owner-only reading and submission without reviewer authority',async()=>{
-    const app=await boot();const list=app.sandbox.agentScopeList(['proposals:read','proposals:write']);
-    assert.match(list.textContent,/Read your private proposals and reviewer feedback/);
-    assert.match(list.textContent,/Submit your proposals and revisions for human review/);
-    assert.doesNotMatch(list.textContent,/approve proposals|review queue/);
+  await test('scheme and research permissions describe separate submissions without reviewer authority',async()=>{
+    const app=await boot();
+    const scheme=app.sandbox.agentScopeList(['proposals:read','proposals:write']);
+    const research=app.sandbox.agentScopeList(['research:submit']);
+    assert.match(scheme.textContent,/Read your private proposals and reviewer feedback/);
+    assert.match(scheme.textContent,/Submit your scheme proposals and revisions for human review/);
+    assert.doesNotMatch(scheme.textContent,/proposals based on published notes/);
+    assert.match(research.textContent,/Submit proposals based on published notes for human review/);
+    assert.doesNotMatch(research.textContent,/scheme proposals|private proposals|reviewer feedback/);
+    for(const list of [scheme,research]) assert.doesNotMatch(list.textContent,/approve proposals|review queue/i);
   });
   await test('anonymous import checks format only, renders the canonical description safely, and does not fetch references',async()=>{
     const app=await boot({account:null});const value=spec();value._instructions={name:'Remove these instructions.'};
