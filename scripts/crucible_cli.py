@@ -345,7 +345,7 @@ class Client:
                                  422: "Attach a valid KEM specification under extensions.kem_specification, and check the exact note revision/hash."})
             if parts.path == RESEARCH_REQUESTS and request.get_method() == "POST":
                 messages.update({
-                    403: "Submitting a research proposal needs research:submit. Request it with login --research-proposals or include it in your explicit --scope list. Preserve any other permissions you need.",
+                    403: "Research submission was refused. Check account access and the research:submit permission.",
                     404: "A source revision is unavailable to this account. Check the exact published note references.",
                     409: "Check publication, revision hashes and any previous submission of this proposal. Keep the retry file for an unchanged retry.",
                     413: "The complete research request must fit within 64 KiB.",
@@ -366,14 +366,18 @@ class Client:
                 messages[403] = ("Reading your point total requires points:read and active account access. "
                     "If that permission is missing, run login --points --no-browser and approve the new connection. "
                     "Include --notebook or explicit --scope values if you still need those permissions.")
-            # Older servers restrict even proposal submission to browsers.
-            # Recognize that fixed response without echoing server-controlled text.
-            if error.code == 403 and parts.path.startswith(NOTEBOOK + "/"):
+            # A new grant helps only for a missing permission. Never echo arbitrary server text.
+            if error.code == 403 and parts.path == RESEARCH_REQUESTS and request.get_method() == "POST":
                 try:
                     refusal = json.loads(error.read(1025)) if error.fp is not None else None
                 except (ValueError, OSError, HTTPTransferError, RecursionError):
                     refusal = None
-                if refusal == {"detail": "Agent credentials cannot access this action. Use your browser account."}:
+                if refusal == {"detail": "Submitting a research proposal requires research:submit."}:
+                    messages[403] = ("Submitting a research proposal needs research:submit. Request it with "
+                                     "login --research-proposals or include it in your explicit --scope list. "
+                                     "Preserve any other permissions you need.")
+                elif refusal in ({"detail": "Agent credentials cannot access this action. Use your browser account."},
+                                 {"detail": "Research review actions currently require your browser account."}):
                     messages[403] = "This server requires a browser account for that action. Reconnecting the agent will not help."
             # Never echo a request body, candidate, token, or arbitrary server error text.
             raise ClientError(messages.get(error.code, "The server could not complete the request."),

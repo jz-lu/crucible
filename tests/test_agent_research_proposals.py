@@ -6,10 +6,10 @@ from uuid import uuid4
 
 import pytest
 
-from crucible import machine_auth, research_reviews as rr
+from crucible import machine_auth, notebook, research_reviews as rr
 from scripts import crucible_cli as cli
 from published_note_fixtures import publish_fixture
-from test_notebook import system, create, content, count
+from test_notebook import system, create, content, count, revise
 from test_notebook_agents import agent
 from test_notebook_cli import connected_cli, output
 from test_research_reviews import request_body, decision
@@ -24,7 +24,8 @@ def test_consent_submission_receipts_and_review_boundaries(system):
     assert 'research:submit' not in machine_auth.DEFAULT_SCOPES + machine_auth.NOTEBOOK_SCOPES
     previous = agent(app, owner, tuple(s for s in machine_auth.SCOPES if s != 'research:submit'))
     previous.cookies.update(owner.client.cookies)
-    assert previous.post(SUBMIT, json=request_body(public, purpose='map_nomination')).status_code == 403
+    denied = previous.post(SUBMIT, json=request_body(public, purpose='map_nomination'))
+    assert denied.status_code == 403 and 'research:submit' in denied.json()['detail']
 
     client = agent(app, owner, GRANT)
     assert cli.SCOPES == machine_auth.SCOPES
@@ -75,6 +76,22 @@ def test_only_published_proposal_sources_are_eligible(system):
     shared = publish_fixture(other, other_draft)
     third_party = agent(app, owner, GRANT)
     assert third_party.post(SUBMIT, json=request_body(shared, purpose='highlight_nomination')).status_code == 200
+
+
+def test_only_the_published_revision_can_accompany_a_curated_source(system):
+    app, owner, *_ = system
+    published = publish_fixture(owner, create(owner))
+    draft = revise(owner, published, content(body='A later unpublished edit.'))
+    guide = next(note for note in notebook.curated_collection() if note['id'] == 'curated:proposal-advice')
+    pin = request_body({'id': guide['id'], **guide['revisions'][-1]})['sources'][0]
+    client = agent(app, owner, GRANT)
+    body = request_body(draft, purpose='procedure')
+    body['sources'].append(pin)
+    assert client.post(SUBMIT, json=body).status_code == 404
+    assert count(app, rr.ResearchRequest) == 0
+    body['sources'][0] = request_body(published)['sources'][0]
+    result = client.post(SUBMIT, json=body)
+    assert result.status_code == 200 and result.json()['request']['sources'] == body['sources']
 
 
 def test_shared_browser_and_agent_decision_slot(system):
@@ -146,6 +163,27 @@ def test_cli_rejects_invalid_proposals_before_sending_and_checks_receipt(connect
     assert count(app, rr.ResearchRequest) == 1
 
 
+def test_cli_retries_original_request_after_consent(connected_cli, capsys):
+    app, owner, _, state, config, root = connected_cli
+    path = root / 'general.json'
+    body = request_body(publish_fixture(owner, create(owner)), purpose='general_proposal')
+    cli.save_json(path, body)
+    assert submit(config, path) == 1
+    assert output(capsys)['error']['code'] == 'http_403'
+    assert count(app, rr.ResearchRequest) == 0
+
+    # Same account and retry file, with a fresh browser-approved connection.
+    approved = agent(app, owner, GRANT)
+    credentials = cli.configuration(config)
+    credentials['servers'][credentials['default_server']]['access_token'] = (
+        approved.headers['Authorization'].removeprefix('Bearer '))
+    cli.save_json(config, credentials)
+    assert submit(config, path) == 0
+    assert output(capsys)['request']['sources'] == body['sources']
+    assert state['requests'] == [('POST', SUBMIT, cli.encode(body))] * 2
+    assert count(app, rr.ResearchRequest) == 1
+
+
 def test_403_guidance_distinguishes_browser_only_servers_from_missing_consent(connected_cli, capsys, monkeypatch):
     app, owner, _, state, config, root = connected_cli
     path = root / 'general.json'
@@ -154,18 +192,24 @@ def test_403_guidance_distinguishes_browser_only_servers_from_missing_consent(co
     cli.save_json(path, body)
     assert submit(config, path) == 1
     error = output(capsys)['error']
-    assert error['code'] == 'http_403' and 'research:submit' in error['message'] and '--notebook' not in error['message']
+    assert error['code'] == 'http_403' and 'research:submit' in error['message']
+    assert 'login --research-proposals' in error['message'] and '--notebook' not in error['message']
 
-    response = {'detail': 'Agent credentials cannot access this action. Use your browser account.'}
+    response = {}
 
     def blocked(self, request, timeout):
         raise HTTPError(request.full_url, 403, 'Forbidden', {}, BytesIO(cli.encode(response)))
 
     monkeypatch.setattr(type(cli.Client('http://localhost:8000', config).opener), 'open', blocked)
-    assert submit(config, path) == 1
-    message = output(capsys)['error']['message']
-    assert 'browser account' in message and 'login' not in message
-    response['detail'] = 'Never echo unknown response text'
-    assert submit(config, path) == 1
-    assert response['detail'] not in output(capsys)['error']['message']
+    for detail in ('Agent credentials cannot access this action. Use your browser account.',
+                   'Research review actions currently require your browser account.'):
+        response['detail'] = detail
+        assert submit(config, path) == 1
+        message = output(capsys)['error']['message']
+        assert 'browser account' in message and 'login' not in message
+    for detail in ('Beta access was revoked. Contact the operator.', 'Never echo unknown response text'):
+        response['detail'] = detail
+        assert submit(config, path) == 1
+        message = output(capsys)['error']['message']
+        assert detail not in message and 'login' not in message
     assert count(app, rr.ResearchRequest) == 0

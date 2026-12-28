@@ -224,13 +224,18 @@ def authorize(header, method, path, session, settings, clock, *, mutation=False)
         rf"/api/protocol/proposals/{_UUID}/revisions", path) or note_proposal_path(path))
     composes_bounty = method == "POST" and (path == "/api/bounties/proposals" or re.fullmatch(
         rf"/api/bounties/{_UUID}/proposals", path))
-    def allowed():
-        return (isinstance(token.scopes, list) and any(value in token.scopes for value in accepted_scopes)
+
+    def require_scopes(token):
+        if (isinstance(token.scopes, list) and any(value in token.scopes for value in accepted_scopes)
                 and (not publishes_proposal or "notebook:publish" in token.scopes)
-                and (not composes_bounty or "bounties:write" in token.scopes))
-    if not allowed():
+                and (not composes_bounty or "bounties:write" in token.scopes)):
+            return
+        if scope == RESEARCH_SUBMIT:
+            raise HTTPException(403, "Submitting a research proposal requires research:submit.")
         raise HTTPException(403, "This agent credential does not allow that action." +
                 (" Scheme submission also requires notebook:publish; reconnect with publication permission." if publishes_proposal else ""))
+
+    require_scopes(token)
     user = session.get(User, token.user_id)
     beta_access.require_access(session, settings, user, clock(), mutation=mutation)
     if mutation:
@@ -239,9 +244,7 @@ def authorize(header, method, path, session, settings, clock, *, mutation=False)
         token = session.scalar(query.with_for_update().execution_options(populate_existing=True))
         if token is None or token.revoked_at is not None or token.expires_at <= clock():
             raise HTTPException(401, "Invalid or expired agent credential.")
-        if not allowed():
-            raise HTTPException(403, "This agent credential does not allow that action." +
-                (" Scheme submission also requires notebook:publish; reconnect with publication permission." if publishes_proposal else ""))
+        require_scopes(token)
     return token
 
 
