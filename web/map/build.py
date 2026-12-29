@@ -160,7 +160,7 @@ def validate(data, workspace=None):
         raise ValueError('The active research map is KEM-only.')
     if workspace is None:
         workspace = json.loads((ROOT / 'notes.json').read_text())
-    validate_notes(workspace, data)
+    revisions = validate_notes(workspace, data)
     indexes = {}
     for kind in ('domains', 'families', 'assumptions', 'schemes', 'sources'):
         rows = data[kind]
@@ -175,32 +175,67 @@ def validate(data, workspace=None):
         if not values or not set(values) <= indexes[kind]:
             raise ValueError(f'Missing or unknown {kind} reference: {values}')
 
+    def parameter_table(table):
+        labels = table.get('row_labels')
+        if labels is not None and (not isinstance(labels, list) or len(labels) != len(table['rows'])
+                                   or any(not isinstance(v, str) or not v.strip() for v in labels)
+                                   or len(set(labels)) != len(labels)):
+            raise ValueError('Each profile needs a distinct row label.')
+        width = len(table['columns']) - int(labels is not None)
+        if (not table['caption'] or not table['description'] or width < 1 or not table['rows']
+                or any(len(row) != width or any(type(v) is not int or v < 0 for v in row)
+                       for row in table['rows'])):
+            raise ValueError('A map parameter table needs labeled columns and complete numeric rows.')
+
     for family in data['families']:
         references([family['domain']], 'domains')
         if not family['boundary']:
             raise ValueError('A family needs a stated boundary.')
     for source in data['sources']:
         url = urlparse(source['url'])
+        if 'proposer' in source and not re.fullmatch(r'[a-z0-9_]{3,32}', source['proposer']):
+            raise ValueError('Use the published proposal author handle.')
         if url.scheme != 'https' or not url.hostname or url.username or url.password:
             raise ValueError(f'Unsafe source URL: {source["id"]}')
     for assumption in data['assumptions']:
         references(assumption['sources'], 'sources')
         if assumption['scope'] != 'overview':
             raise ValueError('Do not turn overview labels into unreviewed formal assumptions.')
+    source_index = {s['id']: s for s in data['sources']}
     for scheme in data['schemes']:
         references([scheme['family']], 'families')
         references(scheme['assumptions'], 'assumptions')
         references(scheme['sources'], 'sources')
+        if 'design_source' in scheme:
+            key = scheme['design_source']
+            if (key not in scheme['sources'] or key == scheme['note_ref'].get('published_source')
+                    or not isinstance(source_index[key].get('author'), str)
+                    or not source_index[key]['author'].strip()):
+                raise ValueError('Credit the scheme to an authored source separate from its nomination.')
         if scheme['status'] not in {'reference', 'research'}:
             raise ValueError('Unknown map status')
         if scheme['kind'] != 'kem' or scheme['form'] != 'specified-kem':
             raise ValueError('Only specified KEM entries belong in the active map.')
         if scheme['scoring_admission'] is not None:
             raise ValueError('This standalone seed cannot assert live scoring authority.')
-        if any(field in scheme for field in ('name', 'summary', 'rationale', 'review', 'body', 'tags')):
+        if any(field in scheme for field in ('name', 'summary', 'introduction', 'explanation', 'rationale', 'review', 'body', 'tags')):
             raise ValueError('Descriptive content belongs in notes, not duplicated map records.')
         if scheme['origin'] not in {'literature', 'local_baseline'}:
             raise ValueError('Do not invent Crucible discoveries in the seed catalogue.')
+        if 'specification' in scheme:
+            spec = scheme['specification']
+            ref = spec.get('note_ref', scheme['note_ref'])
+            revision = revisions.get((ref['note_id'], ref['revision']))
+            archived = workspace.get('extensions', {}).get('editorial_selection', {}).get('archived', {})
+            if (not revision or ref['note_id'] in archived or content_hash(revision) != ref['content_sha256']
+                    or revision.get('extensions', {}).get('scheme_context', {}).get('scheme_id') != scheme['id']):
+                raise ValueError('An implementation passage needs its exact scheme note revision.')
+            lines = revision['body'].splitlines()
+            if not spec.get('passages') or not all(
+                    type(p.get('line')) is int and 1 <= p['line'] <= len(lines)
+                    and lines[p['line'] - 1].strip() and p.get('label', '').strip()
+                    for p in spec['passages']):
+                raise ValueError('An implementation passage needs a label and a nonempty source line.')
         if 'implementation_notes' in scheme:
             notes = scheme['implementation_notes']
             refs = notes.get('references', [])
@@ -208,15 +243,23 @@ def validate(data, workspace=None):
             if (not refs or not all(isinstance(handle, str) and re.fullmatch('[a-z0-9_]{3,32}', handle)
                                     for handle in (proposal.get('proposer'), notes.get('author')))):
                 raise ValueError('Implementation notes need credited authors and published sources.')
-            by_id = {s['id']: s for s in data['sources']}
             for ref in [proposal, *refs]:
-                published_note(ref, scheme, by_id)
+                published_note(ref, scheme, source_index)
         if 'parameter_table' in scheme:
-            table = scheme['parameter_table']
-            if (not table['caption'] or not table['description'] or not table['columns'] or not table['rows']
-                    or any(len(row) != len(table['columns']) or any(type(v) is not int or v < 0 for v in row)
-                           for row in table['rows'])):
-                raise ValueError('A map parameter table needs labeled columns and complete numeric rows.')
+            parameter_table(scheme['parameter_table'])
+    # Layout is optional. Adding a scheme before editing the layout switches
+    # that area back to automatic positioning, without blocking a new entry.
+    domains = {family['id']: family['domain'] for family in data['families']}
+    for area in data['domains']:
+        if 'rows' not in area:
+            continue
+        rows = area['rows']
+        if not isinstance(rows, list) or not all(isinstance(row, list) and len(row) == 2 for row in rows):
+            raise ValueError('Map positions need rows of two slots.')
+        members = {s['id'] for s in data['schemes'] if domains[s['family']] == area['id']}
+        cells = [key for row in rows for key in row if key is not None]
+        if not all(isinstance(key, str) and key in members for key in cells) or len(set(cells)) != len(cells):
+            raise ValueError('Map positions must refer to distinct schemes in the same area.')
     highlighted = [row['scheme'] for row in data['highlights']]
     references(highlighted, 'schemes')
     if len(highlighted) != len(set(highlighted)):
@@ -251,6 +294,19 @@ def validate(data, workspace=None):
             raise ValueError('This draft makes no formal reduction or independence claims.')
         if not relation['explanation']:
             raise ValueError('A relationship needs its actual meaning.')
+    for key, links in data.get('reading', {}).items():
+        if key not in indexes['schemes']:
+            raise ValueError('Reading lists must belong to a map entry.')
+        references(links, 'sources')
+    introductions = data.get('introductions', {})
+    if not isinstance(introductions, dict):
+        raise ValueError('Map introductions must be keyed by design.')
+    pins = {entry['id']: entry['note_ref']['content_sha256'] for entry in data['schemes']}
+    for key, intro in introductions.items():
+        if (key not in pins or not isinstance(intro, dict) or set(intro) != {'content_sha256', 'text'}
+                or intro['content_sha256'] != pins[key] or not isinstance(intro['text'], str)
+                or not intro['text'].strip() or len(intro['text'].splitlines()) != 1):
+            raise ValueError(f'Map introduction for {key} needs one paragraph matching its pinned note.')
 
 
 def project(data, workspace):
@@ -261,6 +317,14 @@ def project(data, workspace):
         binding = scheme['note_ref']
         revision = revisions[binding['note_id'], binding['revision']]
         scheme.update(name=revision['title'], summary=revision['claim'], tags=revision['tags'], conditions=revision['conditions'])
+        if spec := scheme.get('specification'):
+            ref = spec.get('note_ref', binding)
+            spec['version'] = revisions[ref['note_id'], ref['revision']]['extensions']['scheme_context']['version']
+    # Keep note summaries intact for search and citation. Only the card uses the editorial text.
+    introductions = result.pop('introductions', {})
+    for entry in result['schemes']:
+        if entry['id'] in introductions:
+            entry['introduction'] = introductions[entry['id']]['text']
     result['note_index'] = []
     archived = workspace.get('extensions', {}).get('editorial_selection', {}).get('archived', {})
     for note in workspace['notes']:

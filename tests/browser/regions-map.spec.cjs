@@ -1,4 +1,6 @@
 const {test, expect, signIn, useDataSaver} = require('./helpers.cjs');
+const catalogue = require('../../web/map/catalogue.json');
+const mapIds = catalogue.schemes.map(s => s.id).sort();
 
 // Exercise the same cold map projection on WebKit, which has no
 // Network Information API. Chromium still uses the real saveData property.
@@ -23,7 +25,10 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   // narrow widths. Start the hover assertions with the pointer off the map.
   await page.mouse.move(0,0);
   const board=page.locator('.region-board'); await expect(board).toBeVisible();
-  await expect(board.locator('[data-scheme]')).toHaveCount(11);
+  const points = board.locator('[data-scheme]');
+  await expect(points).toHaveCount(mapIds.length);
+  await expect(page.locator('.reading-guide')).not.toContainText('Why this design matters');
+  expect(await points.evaluateAll(nodes => nodes.map(n => n.dataset.scheme).sort())).toEqual(mapIds);
   for (const id of ['saber','ntru','ntrulpr','bike','rqc'])
     await expect(board.locator('[data-scheme="'+id+'"]')).toHaveCount(0);
   await expect(page.locator('[data-nb="notes-title"]')).toHaveText('All schemes (map)');
@@ -38,8 +43,13 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   const options = page.getByRole('group',{name:'Map options'});
   await expect(options.getByRole('button',{name:'Challenges only'})).toBeVisible();
   await expect(options.getByRole('button',{name:'Show connections'})).toBeVisible();
+  await expect(options.getByRole('button')).toHaveCount(2);
+  await expect(page.getByText(/Browse all \d+ designs/)).toHaveCount(0);
   const geometry = () => board.locator('[data-scheme]').evaluateAll(nodes=>nodes.map(node=>[node.dataset.scheme,node.style.left,node.style.top]));
   const before=await geometry();
+  // Capture the initial layout before the keyboard and pointer move the
+  // document under the sticky site navigation on narrow screens.
+  await page.screenshot({path:testInfo.outputPath('regions.png'),fullPage:true});
   const streamlined=board.locator('[data-scheme="sntrup"]');
   await expect(streamlined.locator('.map-label')).toHaveText('sntrup');
   await expect(streamlined).toHaveAttribute('aria-label',/Streamlined NTRU Prime/);
@@ -57,7 +67,8 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await page.locator('#search').focus();await streamlined.focus();
   await expect(fullName).toBeVisible();
   await page.keyboard.press('Escape');await expect(fullName).toBeHidden();
-  for(const query of ['sntrup','Streamlined NTRU Prime','Hamming Quasi-Cyclic','CSIDH','QFESTA','CSSDH']){
+  for(const query of ['sntrup','Streamlined NTRU Prime','Hamming Quasi-Cyclic','CSIDH','QFESTA','CSSDH',
+                      'ShannonKEM','eKEM']){
     await page.locator('#search').fill(query);
     await expect(page.locator('#map-count')).toHaveText('1 KEM');
   }
@@ -88,7 +99,8 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   const actionsBox = await details.locator('.detail-actions').boundingBox();
   const relatedBox = await related.boundingBox();
   expect(relatedBox.y - actionsBox.y - actionsBox.height).toBeGreaterThanOrEqual(16);
-  expect((await details.locator('.related-button').boundingBox()).y - relatedBox.y - relatedBox.height).toBeGreaterThanOrEqual(8);
+  await expect(details.locator('.related-button')).toHaveCount(1);
+  expect((await details.locator('.related-button').first().boundingBox()).y - relatedBox.y - relatedBox.height).toBeGreaterThanOrEqual(8);
   await toggle.focus();
   await page.keyboard.press('Enter');
   await expect(details.locator('.map-parameters')).toHaveAttribute('open','');
@@ -108,6 +120,47 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   await mr39.click();
   await expect(details.locator('.map-parameters')).not.toHaveAttribute('open');
   await page.keyboard.press('Escape');
+  for (const [id, name, rows] of [['ekem','eKEM',1],['shannonkem','ShannonKEM',3]]) {
+    await page.locator('#search').fill(name);
+    const point = board.locator('[data-scheme="'+id+'"]');
+    await expect(point).not.toHaveClass(/has-challenge/);
+    await point.click();
+    await expect(details.locator('.detail-card h2')).toHaveText(name);
+    await expect(details.locator('.scheme-action')).toHaveCount(0);
+    const entry = catalogue.schemes.find(s => s.id === id);
+    const credits = details.locator('.map-credits');
+    await expect(credits).toContainText('KEM proposed by Claude (Anthropic)');
+    await expect(credits).toContainText('Map nomination by countableclouds');
+    const sourceURL = key => catalogue.sources.find(s => s.id === key).url;
+    const ref = entry.note_ref;
+    const nomination = 'https://crucible.fail/#notebook?note='+ref.note_id+'&revision=1&sha256='+ref.content_sha256;
+    await expect(credits.getByRole('link',{name:'Claude (Anthropic)'})).toHaveAttribute('href',sourceURL(entry.design_source));
+    await expect(credits.getByRole('link',{name:'countableclouds'})).toHaveAttribute('href',nomination);
+    await expect(details.getByRole('link',{name:'Read research note'})).toHaveAttribute('href',nomination);
+    await details.locator('.map-sources summary').click();
+    await expect(details.locator('.map-sources a').filter({hasText:'byte counts'})).toHaveAttribute('href',sourceURL(id+'-sizes'));
+    await details.locator('.map-sources summary').click();
+    await expect(details.locator('.map-explanation')).toHaveCount(0);
+    await expect(details.locator('.detail-summary')).toHaveCount(1);
+    await expect(details.locator('.map-parameters')).not.toHaveAttribute('open');
+    await toggle.click();
+    await expect(details.locator('.map-parameters tbody tr')).toHaveCount(rows);
+    const table=entry.parameter_table;
+    await expect(details.locator('.map-parameters tbody th')).toHaveText(table.row_labels);
+    await expect(details.locator('.map-parameters tbody td')).toHaveText(table.rows.flat().map(v=>v.toLocaleString('en-US')));
+    expect(await details.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+    if (width === 1440 || width === 390) {
+      await toggle.scrollIntoViewIfNeeded();
+      await page.screenshot({path:testInfo.outputPath(id+'.png')});
+    }
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('#challenges-only').click();
+  await expect(page.locator('#map-count')).toHaveText('0 KEMs');
+  await page.locator('#challenges-only').click();
+  await page.locator('#search').fill('');
+  await expect(board.locator('.has-challenge')).toHaveCount(current.length);
+  expect(await geometry()).toEqual(before);
   const overflowing=await board.evaluate(element=>{
     const outside=[];
     for(const field of element.querySelectorAll('.region-field')) {
@@ -122,7 +175,6 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   });
   expect(overflowing).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
-  await page.screenshot({path:testInfo.outputPath('regions.png'),fullPage:true});
   await board.locator('.region-field').first().click({position:{x:5,y:5}});
   await expect(board).not.toHaveClass(/is-expanded/);
   await page.getByRole('button',{name:/Explore Lattices/}).click();
@@ -146,6 +198,7 @@ for (const width of [1440,1000,700,390,320]) test('Regions map labels, categorie
   const point=board.locator('[data-scheme="ml-kem"]'); await point.focus();await page.keyboard.press('Enter');
   await expect(page.locator('#mobile-details')).toBeVisible();
   await expect(page.locator('#mobile-details .scheme-action')).toHaveAttribute('href','#scheme/ml-kem/synthetic-current');
+  expect(await details.evaluate(el=>el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press('Escape');await expect(point).toBeFocused();
 });
 
@@ -175,7 +228,8 @@ for (const width of [1440, 390, 320]) test('CSIDH map citations, parameters and 
   await page.screenshot({path:testInfo.outputPath('csidh-parameters.png')});
   await details.locator('.parameter-toggle').click();
   await details.locator('.map-review summary').click();
-  const refs=details.locator('.map-review a');
+  await expect(details.locator('.spec-passage')).toHaveCount(3);
+  const refs=details.locator('.map-review .contributed-note');
   await expect(refs).toHaveCount(2);
   await expect(refs.first()).toHaveAttribute('href', /6e79f9a7-9669-48da-b1f5-4a5ddb1e8a09&revision=2&sha256=[a-f0-9]{64}$/);
   await expect(refs.last()).toHaveAttribute('href', /49606b55-8b8b-4b2f-9cdf-cb6856c8869f&revision=4&sha256=[a-f0-9]{64}$/);
@@ -251,7 +305,7 @@ for (const width of [1440, 390, 320]) test('QFESTA retains its sources and reada
   await expect(card.getByRole('link',{name:'jzlu'})).toHaveAttribute('href',/cb419553-1da8-45ee-b469-0c416f90acdb&revision=3&sha256=[a-f0-9]{64}$/);
   await expect(card.locator('.parameter-toggle')).toHaveCount(0);
   await card.locator('.map-review summary').click();
-  await expect(card.locator('.map-review a')).toHaveAttribute('href',/070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=[a-f0-9]{64}$/);
+  await expect(card.locator('.map-review .contributed-note')).toHaveAttribute('href',/070dcc3d-047a-4ac0-ad59-49339f267a76&revision=10&sha256=[a-f0-9]{64}$/);
   expect(await card.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
   await card.locator('.related-button').click();
   await expect(card.locator('.detail-card h2')).toHaveText('CSIDH-KEM');

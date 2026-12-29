@@ -52,7 +52,40 @@ for (const available of [[],['hqc'],['classic-mceliece'],['hqc','classic-mceliec
   assert.ok(candidate.y >= Math.max(...original.positions.map(p => p.y)) + 40);
   assert.ok(candidate.y <= layout.height - 13);
 }
-assert.equal($('#map-count').textContent, '11 KEMs');
+assert.equal($('#map-count').textContent, '13 KEMs');
+assert.equal($('.region-board').dataset.regions, '3');
+for (const [id, profile] of [['ekem','0x38'],['shannonkem','b7']]) {
+  $('[data-scheme="'+id+'"]').click();
+  const card = $('#mobile-inspector');
+  assert.equal(card.querySelector('tbody').querySelector('th').textContent, profile);
+  assert.equal(card.querySelector('.parameter-toggle').textContent.replace(/\s/g, ' '),
+    'Public key and ciphertext sizes (' + (id === 'shannonkem' ? '3 profiles' : '1 profile') + ')');
+  assert.equal(card.querySelectorAll('.detail-summary').length, 1);
+  const entry = sandbox.CRUCIBLE_LANDSCAPE.schemes.find(s => s.id === id);
+  assert.equal(card.querySelector('.detail-summary').textContent, entry.introduction || entry.summary);
+  const credits = card.querySelector('.map-credits');
+  assert.match(credits.textContent, /KEM proposed by Claude \(Anthropic\).*Map nomination by countableclouds/);
+  const [design, nomination] = credits.querySelectorAll('a');
+  assert.ok(design.href.includes(id === 'ekem' ? '/000028-ekem-' : '/000021-shannonkem-'));
+  assert.equal(nomination.href, card.querySelector('.detail-actions').querySelector('a').href);
+  assert.ok(card.querySelector('.map-sources').textContent.includes(id === 'ekem' ? 'Zhang and Zhang' : 'Alekhnovich'));
+  assert.equal(card.querySelector('.map-explanation'), null);
+  assert.ok(!card.querySelector('.map-parameters').open);
+  assert.equal(card.querySelector('.scheme-action'), null);
+  assert.match(card.querySelector('.detail-actions').querySelector('a').href,/&revision=1&sha256=[a-f0-9]{64}$/);
+  $('#close-details').click();
+}
+function searchMap(query) {
+  $('#search').value = query;
+  $('#search').dispatchEvent({type:'input'});
+}
+for (const [query,id] of [['b7','shannonkem'],['0x38','ekem'],['single-instance passive','mr39']]) {
+  searchMap(query);
+  assert.equal($('#map-count').textContent,'1 KEM');
+  assert.ok($('[data-scheme="'+id+'"]').classList.contains('is-result'));
+}
+searchMap('');
+assert.equal($('[data-scheme="shannonkem"]').querySelector('.map-label').textContent,'ShannonKEM');
 $('[data-scheme="csidh-kem"]').click();
 const csidhCard = $('#mobile-inspector');
 assert.match(csidhCard.querySelector('.map-credits').textContent,/Proposed by christine.*Reference code by jzlu/);
@@ -61,13 +94,14 @@ assert.equal(csidhCard.querySelector('.parameter-toggle').textContent,'View cand
 const csidhPin = sandbox.CRUCIBLE_LANDSCAPE.schemes.find(s=>s.id==='csidh-kem').note_ref;
 assert.equal(csidhCard.querySelector('.detail-actions').querySelector('a').href,'#notebook?'+new URLSearchParams({note:'curated:research-csidh-kem',revision:5,sha256:csidhPin.content_sha256}));
 assert.equal(csidhCard.querySelector('.map-credits').querySelector('a').href,'https://crucible.fail/#notebook?note=1bf126fd-f268-4511-a551-12a71e9ef087&revision=2&sha256=2dd2a4f68608575a3891ac79d19faf115aa0b26111e21070168d9285cbd97434');
-assert.equal(csidhCard.querySelector('.map-review').querySelectorAll('a').length,2);
+assert.equal(csidhCard.querySelector('.map-review').querySelectorAll('.contributed-note').length,2);
+assert.equal(csidhCard.querySelector('.map-review').querySelectorAll('.spec-passage').length,3);
 assert.equal(csidhCard.querySelector('tbody').querySelectorAll('tr').length,10);
 assert.match(csidhCard.querySelector('.related-button').textContent,/Acting on curves or on points/);
 $('#close-details').click();
 $('[data-scheme="mr39"]').click();
 const mr39Card = $('#mobile-inspector');
-const mr39Links = mr39Card.querySelectorAll('a');
+const mr39Links = mr39Card.querySelector('.detail-actions').querySelectorAll('a');
 assert.deepEqual(Array.from(mr39Links, a => a.textContent), ['Read research note']);
 assert.equal(mr39Links[0].href, 'https://crucible.fail/#notebook?note=ef21a064-86f9-4105-873b-38e2dc921c2b&revision=4&sha256=53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367');
 const mr39Rows = mr39Card.querySelector('tbody').querySelectorAll('tr');
@@ -81,6 +115,8 @@ assert.equal(document.querySelectorAll('button[data-view]').length, 0);
 assert.ok($('.region-board'));
 $('#challenges-only').click();
 assert.equal($('#map-count').textContent, '1 KEM');
+assert.equal($('.region-board').dataset.regions, '1');
+assert.equal($('[data-scheme="shannonkem"]'),null);
 assert.equal(scrolls.at(-1).top,300);assert.equal(scrolls.at(-1).behavior,'smooth');
 mapHeight=1000;reducedMotion=true;$('#challenges-only').click();$('#challenges-only').click();
 assert.equal(scrolls.at(-1).top,476);assert.equal(scrolls.at(-1).behavior,'instant');
@@ -90,7 +126,9 @@ assert.deepEqual(Array.from($('#mobile-inspector').querySelector('.detail-action
   ['Open scheme', 'Read research note']);
 assert.equal($('#mobile-inspector').querySelector('.scheme-action').href, '#scheme/ml-kem/registered-current');
 assert.equal($('#mobile-inspector').querySelector('.parameter-toggle'),null);
-assert.equal($('#mobile-inspector').querySelectorAll('details').length, 0);
+assert.equal($('#mobile-inspector').querySelectorAll('.map-parameters').length, 0);
+assert.equal($('#mobile-inspector').querySelector('.map-review').querySelector('summary').textContent, 'Implementation notes');
+assert.equal($('#mobile-inspector').querySelector('.map-sources').querySelector('summary').textContent, 'Research sources');
 assert.equal($('#mobile-inspector').querySelectorAll('.detail-section').length, 0);
 const noteLink=Array.from($('#mobile-inspector').querySelectorAll('a')).find(link => link.textContent === 'Read research note');
 const pin=sandbox.CRUCIBLE_LANDSCAPE.schemes.find(s=>s.id==='ml-kem').note_ref;

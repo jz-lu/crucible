@@ -10,6 +10,12 @@
     const families = new Map(data.families.map(f => [f.id, f]));
     const domains = new Map(data.domains.map(d => [d.id, d]));
     const assumptions = new Map(data.assumptions.map(a => [a.id, a]));
+    const sources = new Map((data.sources || []).map(source => [source.id, source]));
+    const sourceOf = ref => sources.get(ref.published_source);
+    const noteURL = (ref, line) => '#notebook?' + new URLSearchParams({
+      note:'curated:' + ref.note_id, revision:ref.revision, sha256:ref.content_sha256,
+      ...(line ? {location:'L' + line} : {})
+    });
     const offersChallenge = release => release.generation_admission?.admitted !== false;
     const challengeIDs = () => new Set((currentReleases() || []).filter(r => r.version != null && offersChallenge(r)).map(r => r.id));
     const map = $('#landscape'), modal = $('#mobile-details'), detail = $('#mobile-inspector');
@@ -36,7 +42,11 @@
         if (state.challenges && !challenges.has(s.id)) return false;
         const family = families.get(s.family), domain = domains.get(family.domain);
         const names=window.LandscapeViews.schemeNames(s);
-        return [s.name,names.short,names.full,s.id,s.summary,...s.tags,family.name,domain.name,...s.assumptions.map(id => assumptions.get(id).name)]
+        // "Rank" identifies a construction, not every member of Codes & rank.
+        const area = domain.id === 'codes' ? 'codes code-based coding theory' : domain.name;
+        const aliases = ['isogeny-action','masked-torsion'].includes(family.id) ? 'isogeny isogenies' : '';
+        return [s.name,names.short,names.full,s.id,s.summary,...s.tags,family.name,area,aliases,
+          ...(s.parameter_table?.row_labels || []), ...s.assumptions.map(id => assumptions.get(id).name)]
           .join(' ').toLowerCase().includes(state.query.toLowerCase());
       });
     }
@@ -90,30 +100,56 @@
       }
       const card = el('article', 'detail-card');
       card.append(el('p', 'detail-path', families.get(scheme.family).name), el('h2', '', scheme.name));
-      const sourceOf = ref => data.sources.find(source => source.id === ref.published_source);
-      const notes = scheme.implementation_notes;
-      if (notes) {
-        const credits = el('p', 'map-credits');
-        const proposal = el('a', '', notes.proposal.proposer);
-        proposal.href = sourceOf(notes.proposal).url;
-        const by = el('span', '', 'Proposed by '); by.append(proposal);
-        credits.append(by, el('span', '', 'Reference code by ' + notes.author));
-        card.append(credits);
+      function sourceLink(source, label = source.title) {
+        const a = el('a', '', label);
+        a.href = source.url;
+        return a;
       }
-      card.append(el('p', 'detail-summary', scheme.summary));
+      function researchSources(entry) {
+        const refs = data.reading?.[entry.id];
+        if (!refs?.length) return;
+        const section = el('details', 'map-sources');
+        section.append(el('summary', '', 'Research sources'));
+        for (const key of refs) section.append(sourceLink(sources.get(key)));
+        return section;
+      }
+      function addCredit(target, ref, author, design) {
+        const source = sourceOf(ref);
+        const handle = ref.proposer || source?.proposer;
+        if (!handle && !design && !author) return;
+        const credits = el('p', 'map-credits');
+        if (design) {
+          const by = el('span', '', 'KEM proposed by ');
+          by.append(sourceLink(design, design.author));
+          credits.append(by);
+        }
+        if (handle) {
+          const label = design ? 'Map nomination by ' : ref.proposer ? 'Proposed by ' : 'Proposed for Crucible by ';
+          const by = el('span', '', label);
+          by.append(sourceLink(source, handle));
+          credits.append(by);
+        }
+        if (author) credits.append(el('span', '', 'Reference code by ' + author));
+        target.append(credits);
+      }
+      const notes = scheme.implementation_notes;
+      addCredit(card, notes?.proposal || scheme.note_ref, notes?.author, sources.get(scheme.design_source));
+      card.append(el('p', 'detail-summary', scheme.introduction || scheme.summary));
       const actions = el('div', 'detail-actions');
       const read = el('a', '', 'Read research note');
       const ref = scheme.note_ref;
-      read.href = ref.published_source ? sourceOf(ref).url :
-        '#notebook?' + new URLSearchParams({note:'curated:' + ref.note_id,
-          revision:ref.revision, sha256:ref.content_sha256});
+      read.href = ref.published_source ? sourceOf(ref).url : noteURL(ref);
       actions.append(read);
       const supplement = el('div', 'map-supplement');
       card.append(actions, supplement);
       function candidateParameters(profiles) {
         const section = el('details', 'map-parameters');
-        section.append(el('summary', 'parameter-toggle', 'View candidate parameters'),
-          el('p', '', profiles.description));
+        const n = profiles.rows.length;
+        const title = profiles.row_labels
+          ? `Public key and ciphertext sizes (${n}\u00a0profile${n === 1 ? '' : 's'})`
+          : 'View candidate parameters';
+        section.append(el('summary', 'parameter-toggle', title));
+        section.append(el('p', '', profiles.description));
         const scroll = el('div', 'parameter-scroll');
         scroll.tabIndex = 0;
         scroll.setAttribute('role', 'region');
@@ -127,9 +163,13 @@
         }
         head.append(heading);
         const body = el('tbody');
-        for (const values of profiles.rows) {
+        for (const [index, values] of profiles.rows.entries()) {
           const row = el('tr');
-          for (const value of values) row.append(el('td', '', String(value)));
+          if (profiles.row_labels) {
+            const label = el('th', '', profiles.row_labels[index]);
+            label.scope = 'row'; row.append(label);
+          }
+          for (const value of values) row.append(el('td', '', profiles.row_labels ? value.toLocaleString('en-US') : String(value)));
           body.append(row);
         }
         table.append(head, body);
@@ -172,18 +212,29 @@
           if (scheme.parameter_table) supplement.append(candidateParameters(scheme.parameter_table));
         }
       };
-      if (notes) {
+      const spec = scheme.specification;
+      if (notes || spec) {
         const section = el('details', 'map-review');
         section.append(el('summary', '', 'Implementation notes'));
-        for (const ref of notes.references) {
+        if (spec) {
+          section.append(el('p', '', 'Crucible release ' + spec.version));
+          for (const {line, label} of spec.passages) {
+            const link = el('a', 'spec-passage', label + ' · L' + line);
+            link.href = noteURL(spec.note_ref || ref, line);
+            section.append(link);
+          }
+        }
+        for (const ref of notes?.references || []) {
           const source = sourceOf(ref);
-          const link = el('a', '', source.title);
-          link.href = source.url;
+          const link = sourceLink(source);
+          link.className = 'contributed-note';
           section.append(link, el('p', '', source.scope));
         }
         card.append(section);
       }
       addReleaseActions();
+      const reading = researchSources(scheme);
+      if (reading) card.append(reading);
       const related = new Map();
       for (const relation of data.relationships) {
         if (relation.from !== id && (relation.to !== id || relation.from_card_only)) continue;
