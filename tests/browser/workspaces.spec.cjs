@@ -269,12 +269,14 @@ test('the map downloads concurrently, keeps one stylesheet, and supports a nativ
   } finally {release.resolve();}
   const graph = page.locator('#landscape .region-board');
   await expect(graph).toBeVisible();
-  await expect(page.locator('#landscape [data-scheme]')).toHaveCount(11);
+  const catalogue = require('../../web/map/catalogue.json');
+  await expect(graph.locator('[data-scheme]')).toHaveCount(catalogue.schemes.length);
   await expect(graph.locator('[data-scheme="qfesta-kem"]')).toHaveCount(1);
   const box = await graph.boundingBox();
   expect(box.width).toBeGreaterThan(500); expect(box.height).toBeGreaterThan(200);
   expect(started.filter(path => path === '/map/styles.css')).toHaveLength(1);
-  const node = page.locator('#landscape [data-scheme]').first();
+  // This journey opens a curated note, independent of the order of the map.
+  const node = graph.locator('[data-scheme="ml-kem"]');
   await node.focus(); await page.keyboard.press('Enter');
   const dialog = page.locator('#mobile-details');
   await expect(dialog).toBeVisible();
