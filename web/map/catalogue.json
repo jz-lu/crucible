@@ -841,7 +841,8 @@
         "shannonkem-note",
         "shannonkem-original",
         "anthropic-21",
-        "shannonkem-sizes"
+        "shannonkem-sizes",
+        "shannonkem-apple-m3-max"
       ],
       "family": "random-binary-codes",
       "design_source": "shannonkem-original",
@@ -1688,6 +1689,12 @@
       "scope": "Key use and caller obligations."
     },
     {
+      "id": "shannonkem-apple-m3-max",
+      "title": "Apple M3 Max timings for a fresh exchange · jzlu",
+      "url": "https://crucible.fail/#notebook?note=a96841bb-e90a-462f-931b-012278ee3a58&revision=1&sha256=0291a78f4fd9ba9dcf4226c30e2b52ca8f35f02b7f494eed20420288a52fc13d",
+      "scope": "A single-machine comparison of two CPU implementations of the same KEM. See §§235.4 and 235.7 for timings and §235.6 for limitations."
+    },
+    {
       "id": "ekem-agreement",
       "title": "Anthropic note 28 · Correctness theorem",
       "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000028-ekem-from-code-equivalence/tex/correctness.tex#L1-L9",
@@ -1858,6 +1865,7 @@
       "shannonkem-sizes",
       "shannon-decoding",
       "shannon-use",
+      "shannonkem-apple-m3-max",
       "alekhnovich-2003"
     ],
     "ekem": [

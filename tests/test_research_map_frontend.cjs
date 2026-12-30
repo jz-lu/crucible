@@ -68,6 +68,15 @@ for (const [id, profile] of [['ekem','0x38'],['shannonkem','b7']]) {
   const [design, nomination] = credits.querySelectorAll('a');
   assert.ok(design.href.includes(id === 'ekem' ? '/000028-ekem-' : '/000021-shannonkem-'));
   assert.equal(nomination.href, card.querySelector('.detail-actions').querySelector('a').href);
+  // The benchmark is a reading link. It gives neither design nor release credit.
+  const benchmarks = [...card.querySelector('.map-sources').querySelectorAll('a')]
+    .filter(link => link.textContent.includes('Apple M3 Max'));
+  assert.equal(benchmarks.length, id === 'shannonkem' ? 1 : 0);
+  if (benchmarks.length) {
+    assert.equal(benchmarks[0].textContent, 'Apple M3 Max timings for a fresh exchange · jzlu');
+    assert.equal(benchmarks[0].href, 'https://crucible.fail/#notebook?note=a96841bb-e90a-462f-931b-012278ee3a58&revision=1&sha256=0291a78f4fd9ba9dcf4226c30e2b52ca8f35f02b7f494eed20420288a52fc13d');
+    assert.doesNotMatch(credits.textContent, /jzlu|Reference code by/);
+  }
   assert.ok(card.querySelector('.map-sources').textContent.includes(id === 'ekem' ? 'Zhang and Zhang' : 'Alekhnovich'));
   assert.equal(card.querySelector('.map-explanation'), null);
   assert.ok(!card.querySelector('.map-parameters').open);
