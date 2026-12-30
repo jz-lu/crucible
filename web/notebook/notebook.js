@@ -1317,13 +1317,14 @@
       // never treat its rows as matches for that query or derive local pages.
       const retained = !cached && !reviewOnly && q('list').querySelector('.nb-entry') &&
         (quiet && listLoaded || listStamp?.generation === readEpoch && listStamp.child === q('list').firstChild && cachedRead(listStamp.key));
+      const pageSignature = result => JSON.stringify({...result, next_after:Boolean(result.next_after)});
       const paint = result => {
         listPublicationPolicy = result.capabilities?.publication_policy || null;
         setBulkPublicationAvailable(result.capabilities?.has_publishable_notes === true);
         notes = result.notes; nextAfter = result.next_after || null; listLoaded = true;
         // A refreshed cursor can identify the same visible page. Keep the
         // latest cursor for Next without replacing the link under the keyboard.
-        const signature = JSON.stringify({...result, next_after: Boolean(nextAfter)});
+        const signature = pageSignature(result);
         if (listStamp?.key !== key || listStamp.signature !== signature || listStamp.child !== q('list').firstChild) {
           updateList(renderList); listStamp = {key, signature, generation: readEpoch, child: q('list').firstChild};
         } else watchPublications(notes.map(note => ({note, revision:selectedRevision(note)})), listPublicationPolicy);
@@ -1340,16 +1341,27 @@
       }
       setListActionsDisabled(true);
       q('more').disabled = true; q('prev').disabled = true; q('page-select').disabled = true;
-      // A complete background index can arrive while the first page is pending.
-      // Use it like a cached page, keeping the newer read authoritative.
+      // Compare whichever arrived second with the displayed first page. Mixing
+      // snapshots can skip rows or return an older page when the reader goes back.
+      const discardConflictingIndex = other => {
+        if (listStamp?.signature === pageSignature(other)) return;
+        readCache.delete('summary-index');
+        knownPageCount = null;
+      };
       let awaitingPage = true, previewed = false;
       if (indexPreparation && !cached && !retained && !pageIndex && !paging && !quiet &&
           !reviewMode && !reviewOnly && !search.trim()) {
         const inView = pageGuard(), authorized = readGuard();
         void indexPreparation.then(() => {
-          if (!awaitingPage || !inView() || !authorized() || q('library').hidden || pageIndex || search.trim()) return;
+          if (!inView() || !authorized() || q('library').hidden || pageIndex || search.trim()) return;
+          if (!awaitingPage && listStamp?.key !== key) return;
           const page = indexedListPage();
           if (!page) return;
+          if (!awaitingPage) {
+            discardConflictingIndex(page);
+            renderPagination();
+            return;
+          }
           previewed = true;
           listRefreshing = true;
           paint(page);
@@ -1364,6 +1376,7 @@
         if (!current() || request !== token || generation !== readEpoch || params.has('note')) return;
         if (!Array.isArray(result.notes) || (result.next_after && result.next_after === cursor)) throw Error('The notebook could not be loaded.');
         const page = reviewMode ? reviewPage(result, cursor, query.get('screening')) : {notes: result.notes, next_after: result.next_after || null, capabilities:result.capabilities};
+        if (previewed) discardConflictingIndex(page);
         rememberRead(key, page, indexed ? readCache.get('summary-index').at : preparedReview?.at);
         listRefreshing = false; paint(page);
         setListActionsDisabled(false);
@@ -1375,7 +1388,14 @@
           (/page cursor/i.test(error.message) || reviewMode && /sharing review cursor/i.test(error.message));
         const retainQueue = reviewMode && cached && !forbiddenRead(error) && !expiredCursor;
         if (!retainQueue) readCache.delete(key);
-        if (forbiddenRead(error)) { invalidateReads(); q('list').removeAttribute('aria-busy'); }
+        if (forbiddenRead(error)) {
+          invalidateReads();
+          resetPages();
+          q('list').removeAttribute('aria-busy');
+          q('page-select').replaceChildren();
+          delete q('page-select').dataset.pages;
+          renderPagination();
+        }
         if (expiredCursor) resetPages();
         if (retainQueue) {
           listRefreshing = false;

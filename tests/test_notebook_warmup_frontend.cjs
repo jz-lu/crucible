@@ -106,7 +106,12 @@ const lists=app=>app.requests.filter(row=>row.url.startsWith('/api/notebook/note
     continue;
    }
    assert.doesNotMatch(app.q('list').textContent,/Row 24/);
-   if(mode==='denied')assert.match(app.q('list').textContent,/Permission expired/);
+   if(mode==='denied'){
+    assert.match(app.q('list').textContent,/Permission expired/);
+    assert.ok(app.q('pagination').hidden);
+    assert.ok(app.q('page-jump').hidden);
+    assert.equal(app.q('page-select').querySelectorAll('option').length,0);
+   }
    if(['early','overflow','page-first'].includes(mode))assert.match(app.q('list').textContent,/Latest page/);
   }
  });
@@ -122,6 +127,40 @@ const lists=app=>app.requests.filter(row=>row.url.startsWith('/api/notebook/note
   page.resolve({notes:rows.slice(0,25),next_after:'server-cursor',capabilities:{}});await opening;
   assert.ok(link===app.document.activeElement,'Matching page data must keep focus');
   assert.equal(app.q('more').disabled,false);
+  assert.equal(app.q('page-jump').hidden,false);
+  const count=lists(app).length;
+  app.q('more').click();await flush();
+  assert.equal(app.q('list').querySelectorAll('.nb-entry').length,5);
+  assert.equal(lists(app).length,count);
+ });
+ await test('a conflicting index never replaces the server cursor or restores obsolete rows',async()=>{
+  for(const first of ['index','page'])for(const count of [25,51]){
+   const data=Array.from({length:count===25?26:45},(_,i)=>indexRow('row-'+i,{content:content('Current '+i)}));
+   // In the 25-row index only the presence of a next page has changed.
+   const old=count===25?data.slice(0,25):Array.from({length:51},(_,i)=>indexRow('old-'+i,{content:content('Old '+i)}));
+   const index=deferred(),page=deferred();
+   let delayed=false;
+   const app=await boot({respond:url=>{
+    if(url===indexPath)return index.promise;
+    if(!delayed||!url.startsWith('/api/notebook/notes?'))return;
+    if(listQuery(url).has('after'))return summaryPage(url,data);
+    return page.promise;
+   }});
+   app.controller.invalidateReads();delayed=true;
+   const warm=app.controller.warm('list'),opening=app.show();await flush();
+   const current={notes:data.slice(0,25),next_after:'page:25',capabilities:{}};
+   if(first==='page'){page.resolve(current);await opening;}
+   index.resolve(summaryIndex(old));await warm;await flush();
+   if(first==='index'){page.resolve(current);await opening;}
+   assert.match(app.q('list').textContent,/Current 0/);
+   assert.ok(app.q('page-jump').hidden);
+   app.q('more').click();await flush();
+   assert.ok(lists(app).some(r=>listQuery(r.url).get('after')==='page:25'));
+   assert.match(app.q('list').textContent,/Current 25/);
+   app.q('prev').click();await flush();
+   assert.match(app.q('list').textContent,/Current 0/);
+   assert.doesNotMatch(app.q('list').textContent,/Old /);
+  }
  });
  await test('hidden admitted warming caches timeline and complete summaries without painting either view',async()=>{
   const rows=[indexRow('one')],late=deferred();
