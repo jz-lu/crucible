@@ -23,7 +23,7 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_readin
         note = next(n for n in workspace['notes'] if n['id'] == identifier)
         history = note['revisions']
         qfesta = identifier == 'research-qfesta-i'
-        if not 2 <= len(history) <= (7 if qfesta else 5) or history[1]['revision'] != 2:
+        if len(history) < 2 or history[1]['revision'] != 2:
             raise ValueError('Missing prior companion or unexpected later revision')
         old = {k: v for k, v in history[1].items() if k not in ('createdAt', 'revision')}
         previous = notebook._hash(old)
@@ -110,9 +110,22 @@ def apply_reading_revision(workspace, bindings, catalogue, inputs, qfesta_readin
         scheme = next(i for i in catalogue['schemes'] if i['id'] == context['scheme_id'])
 
         def advance(ref, identity):
-            if ref not in [{**identity, **pin} for pin in pins]:
+            historical = [{**identity, **pin} for pin in pins]
+            if ref in historical:
+                ref.update(pins[-1])
+                return
+            # A later append-only revision may pin this same companion. Keep
+            # the examined later pin only when it resolves to an exact later
+            # revision of this note's retained history.
+            note_id = identity.get('id') or identity.get('note_id')
+            later = next((item for item in history
+                          if item['revision'] == ref.get('revision')
+                          and item['revision'] > pins[-1]['revision']), None)
+            if (later is None or ref.get('id', ref.get('note_id')) != note_id
+                    or ref.get('content_sha256') != notebook._hash(
+                        {key: value for key, value in later.items()
+                         if key in notebook.CONTENT_FIELDS})):
                 raise ValueError('Companion pin changed independently')
-            ref.update(pins[-1])
 
         advance(entry['note'], {'id': 'curated:' + identifier})
         # The MR39 map intentionally opens the participant's accepted proposal.

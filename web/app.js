@@ -6849,7 +6849,7 @@ const OVERVIEW_ASSUMPTION_USES = {
   },
   'csidh-kem/csidh-action-v1': {
     content_sha256: '1b1539827ac162e193358b0247946e5a6dc566342fe8cb2f814546dad86cc5b8',
-    reviewed_sha256: ['010490f9c81f6a9913efbeb9c588168b367de233bc35cc6907fdfb9522f8d3d3', 'a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de'],
+    reviewed_sha256: ['010490f9c81f6a9913efbeb9c588168b367de233bc35cc6907fdfb9522f8d3d3', 'a49beaba8c2ed2d78272ca041dd483023ac9bafcb321d2072b9f50d3a77e33de', 'b85908149d7177f42976f74d0ab83c374c6a72c7ef6523d858326086ca6acc17'],
     titles: {'joint-curve': 'Composing curve moves', 'hash-model': 'Key derivation', 'commuting-actions': 'Order of the moves', 'honest-draws': 'Random draws'},
     definitions: {
       'joint-curve': 'Alice and Bob choose private rules for moving between curves, \\(A\\) and \\(B\\). The starting curve \\(E\\) and the two endpoints \\(A(E)\\) and \\(B(E)\\) are public. The shared curve is\n\n\\[A(B(E))=B(A(E)).\\]\n\nAlice can compute the left side and Bob the right. The Diffie–Hellman problem here is to compute that same curve from the three public curves alone.',
@@ -6866,7 +6866,7 @@ const OVERVIEW_ASSUMPTION_USES = {
   },
   'qfesta-kem/qfesta-split-v1': {
     content_sha256: '36e32958b85384ebd298af10ddc877abe24e02d9629987192ed8ce9a3fd4318e',
-    reviewed_sha256: ['13ba130f7be4729c5c3319bf3797d9bd23f8b37925596d94c0b23b38aa1bcfb3', 'b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf'],
+    reviewed_sha256: ['13ba130f7be4729c5c3319bf3797d9bd23f8b37925596d94c0b23b38aa1bcfb3', 'b0c07c2dc8730e2d99c1c772570faa3c4564aac0739fd30b3bbd6e9f9dd71edf', '89b606beeb9422663031ed23f2df3f82a2bc7d5f50c46fcdcb4ff78315ab49aa'],
     titles: {'hidden-number': 'Reciprocal masks', 'transcript-hash': 'Key derivation', 'split-quotient': 'Combining curves', 'bounded-sampling': 'Sampling limits'},
     definitions: {
       'hidden-number': 'Each path starts with public points \\(P,Q\\). Bob’s private isogeny \\(\\phi\\) maps them to \\(X=\\phi(P)\\) and \\(Y=\\phi(Q)\\) on another curve while preserving point addition.\n\nBob sends the destination curve with \\(uX,u^{-1}Y\\). He keeps the map and the unmasked images private. The same odd number \\(u\\) masks both pairs. The masks cancel in the Weil pairing.\n\n\\[e(uX,u^{-1}Y)=e(X,Y).\\]\n\nAt full size, recovering \\(u\\) from both masked pairs and Alice’s public key is assumed hard.',

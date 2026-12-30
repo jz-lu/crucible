@@ -105,7 +105,17 @@ def main():
             receipt = json.loads((tree / ('docs/evidence/note-runtime-' + EVIDENCE + '.json')).read_text())
             for name in receipt['files']:
                 relative = 'crucible/data/' + name
-                assert (tree / relative).read_bytes() == (ROOT / relative).read_bytes()
+                if name == 'ram_attack_curves.json':
+                    # Later reviewed releases may append rows; every retained
+                    # historical row, the model and its source pins stay exact.
+                    old_catalogue = json.loads((tree / relative).read_text())
+                    current_catalogue = json.loads((ROOT / relative).read_text())
+                    assert all(current_catalogue['releases'].get(identity) == row
+                               for identity, row in old_catalogue['releases'].items())
+                    assert current_catalogue['computation_model'] == old_catalogue['computation_model']
+                    assert current_catalogue['source_sha256'] == old_catalogue['source_sha256']
+                else:
+                    assert (tree / relative).read_bytes() == (ROOT / relative).read_bytes()
             print(json.dumps({'status':'passed','historical_source':RETAINED,
                 'retained_notes':len(retained),'historical_native_evidence_unchanged':True,
                 'unused_seed_retirement_sha256':SEED_RETIREMENT_SHA256,

@@ -13,6 +13,7 @@ CURRENT = [
     ("dhkem-x25519", "curve-compressed-v2"), ("ml-kem", "compressed-research-v4"),
     ("frodokem", "anchor-research-v3"), ("sntrup", "3"),
     ("hqc", "modeled-research-v3"), ("classic-mceliece", "length-research-v1"),
+    ("csidh-kem", "csidh-action-v1"), ("qfesta-kem", "qfesta-split-v1"),
 ]
 
 
@@ -52,17 +53,44 @@ def test_archival_or_unknown_identity_does_not_inherit_current_evidence(identity
     assert security_references.for_release(*identity) is None
 
 
-def test_only_three_sourced_endpoint_points_are_added_without_filling_small_configuration_gaps():
+def test_sourced_points_are_the_three_historical_endpoints_plus_the_two_bit_ram_curves():
     points = []
     for identity in CURRENT:
         result = security_references.for_release(*identity)
         for metric, values in result["metrics"].items():
             points.extend((identity, metric, point["profile_id"], point["bits"]) for point in values["estimates"])
-    assert points == [
+    assert points[:3] == [
         (("ml-kem", "compressed-research-v4"), "classical", "module-lwe-v4-tier-6", 118),
         (("ml-kem", "compressed-research-v4"), "quantum", "module-lwe-v4-tier-6", 107),
         (("frodokem", "anchor-research-v3"), "quantum", "frodo-lwe-v3-tier-80", 123.0),
     ]
+    csidh = [p for p in points if p[0] == ("csidh-kem", "csidh-action-v1")]
+    qfesta = [p for p in points if p[0] == ("qfesta-kem", "qfesta-split-v1")]
+    assert len(points) == 3 + 64 + 32
+    assert len(csidh) == 64 and all(p[1] == "classical" for p in csidh)
+    assert csidh[0] == (("csidh-kem", "csidh-action-v1"), "classical", "csidh-n11", 40.6703)
+    assert csidh[-1] == (("csidh-kem", "csidh-action-v1"), "classical", "csidh-n74", 163.1047)
+    assert len(qfesta) == 32 and all(p[1] == "classical" for p in qfesta)
+    assert qfesta[0] == (("qfesta-kem", "qfesta-split-v1"), "classical", "qfesta-t10", 35.6141)
+    assert qfesta[-1] == (("qfesta-kem", "qfesta-split-v1"), "classical", "qfesta-t128", 158.6427)
+
+
+def test_bit_ram_curves_keep_model_scope_and_do_not_invent_quantum_points():
+    csidh = security_references.for_release("csidh-kem", "csidh-action-v1")["metrics"]
+    qfesta = security_references.for_release("qfesta-kem", "qfesta-split-v1")["metrics"]
+    assert csidh["quantum"]["estimates"] == [] and qfesta["quantum"]["estimates"] == []
+    envelope, tile = csidh["classical"]["models"]
+    assert envelope["id"] == "csidh-classical-envelope-bit-ram-v1"
+    assert tile["id"] == "csidh-classical-a0tile-bit-ram-v1"
+    assert envelope["unit"] == tile["unit"] == "log2 bit operations"
+    assert "H_coll" in " ".join(envelope["assumptions"])
+    assert "PARI" in " ".join(envelope["assumptions"]) and "GRH" in " ".join(envelope["assumptions"])
+    assert "unconditional" in " ".join(tile["assumptions"]).lower()
+    assert {p["model_id"] for p in csidh["classical"]["estimates"]} == {envelope["id"]}
+    model = qfesta["classical"]["models"][0]
+    assert model["id"] == "qfesta-classical-mitm-bit-ram-v1" and model["unit"] == "log2 bit operations"
+    assert "(H_ta)" in " ".join(model["assumptions"]) and "(H_sep)" in " ".join(model["assumptions"])
+    assert {p["model_id"] for p in qfesta["classical"]["estimates"]} == {model["id"]}
 
 
 def test_quantum_models_use_distinct_units_and_assumptions_not_a_universal_bit_conversion():

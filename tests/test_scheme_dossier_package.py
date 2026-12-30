@@ -125,8 +125,16 @@ def test_history_comparison_detects_erasure_and_rewrites(inputs):
 
 def test_packaged_native_files_retain_the_exact_reviewed_receipt_bytes():
     receipt = json.loads(RECEIPT.read_text())
-    for name, expected in receipt["files"].items():
-        assert package.sha((ROOT / "crucible/data" / name).read_bytes()) == expected
+    # Later reviewed catalogue additions append release rows to
+    # ram_attack_curves.json without changing the archived analytical companion
+    # or any manifest digest pinned by the historical reviewed receipt.
+    assert set(receipt["files"]) == {"ram_attack_curves.json", "scheme_note_presentations.json"}
+    assert package.sha((ROOT / "crucible/data/scheme_note_presentations.json").read_bytes()) == receipt["files"]["scheme_note_presentations.json"]
+    catalogue = json.loads((ROOT / "crucible/data/ram_attack_curves.json").read_text())
+    points = {(release, point["profile_id"]): point["manifest_sha256"]
+              for release, row in catalogue["releases"].items() for point in row["estimates"]}
+    for changed in receipt["runtime_pin_changes"]:
+        assert points.get((changed["release"], changed["profile_id"])) == changed["manifest_sha256"]
     assert receipt["python"] == "3.13.17" and receipt["analytical_accounts"] == 379
     assert len(receipt["runtime_pin_changes"]) == 229
     assert receipt["numerical_evidence_unchanged"] and not receipt["database_access"]

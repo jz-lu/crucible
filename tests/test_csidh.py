@@ -139,7 +139,9 @@ def test_local_site_issuance_download_reuse_and_points(native, tmp_path, monkeyp
             res = actor.client.get('/api/protocol/'+part, params=query)
             assert res.status_code == 200, (part, res.text[:320])
         packet = res.json()
-        assert packet['note']['id'] == 'curated:research-csidh-kem' and packet['note']['revision'] == 5
+        assert packet['note']['id'] == 'curated:research-csidh-kem' and packet['note']['revision'] == 6
+        assert list(packet['graph_models']) == ['csidh-classical-envelope-bit-ram-v1']
+        assert len(packet['attack_comparison']['estimates']) == 64
         for role in ('security', 'correctness'):
             argument = packet['scheme_arguments'][role]
             assert argument['origin'] == 'canonical'
