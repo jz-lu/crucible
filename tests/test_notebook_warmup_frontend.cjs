@@ -134,7 +134,7 @@ const lists=app=>app.requests.filter(row=>row.url.startsWith('/api/notebook/note
   assert.equal(lists(app).length,count);
  });
  await test('a conflicting index never replaces the server cursor or restores obsolete rows',async()=>{
-  for(const first of ['index','page'])for(const count of [25,51]){
+  for(const first of ['index','page','next'])for(const count of [25,51]){
    const data=Array.from({length:count===25?26:45},(_,i)=>indexRow('row-'+i,{content:content('Current '+i)}));
    // In the 25-row index only the presence of a next page has changed.
    const old=count===25?data.slice(0,25):Array.from({length:51},(_,i)=>indexRow('old-'+i,{content:content('Old '+i)}));
@@ -149,15 +149,19 @@ const lists=app=>app.requests.filter(row=>row.url.startsWith('/api/notebook/note
    app.controller.invalidateReads();delayed=true;
    const warm=app.controller.warm('list'),opening=app.show();await flush();
    const current={notes:data.slice(0,25),next_after:'page:25',capabilities:{}};
-   if(first==='page'){page.resolve(current);await opening;}
+   if(first!=='index'){page.resolve(current);await opening;}
+   if(first==='next'){app.q('more').click();await flush();}
    index.resolve(summaryIndex(old));await warm;await flush();
    if(first==='index'){page.resolve(current);await opening;}
-   assert.match(app.q('list').textContent,/Current 0/);
-   assert.ok(app.q('page-jump').hidden);
-   app.q('more').click();await flush();
+   if(first!=='next'){
+    assert.match(app.q('list').textContent,/Current 0/);
+    assert.ok(app.q('page-jump').hidden);
+    app.q('more').click();await flush();
+   }
    assert.ok(lists(app).some(r=>listQuery(r.url).get('after')==='page:25'));
    assert.match(app.q('list').textContent,/Current 25/);
    app.q('prev').click();await flush();
+   assert.ok(app.q('page-jump').hidden);
    assert.match(app.q('list').textContent,/Current 0/);
    assert.doesNotMatch(app.q('list').textContent,/Old /);
   }

@@ -1300,6 +1300,9 @@
       if (indexed) pageCursors = Array.from({length:pageIndex + 1}, (_, index) => index ? 'index:' + index : null);
       if (!indexed && String(pageCursors[pageIndex] || '').startsWith('index:')) resetPages();
       const current = guard(), token = ++request, cursor = pageCursors[pageIndex], generation = readEpoch;
+      // Once Next has used a server cursor, a pending index must not replace
+      // that page sequence on Previous. prepareIndex checks ownership before caching.
+      if (paging && cursor && !indexed && !reviewMode && !reviewOnly && !search.trim()) indexPreparation = null;
       const query = new URLSearchParams({limit:'25'});
       if (reviewMode) { query.set('summary', 'true'); query.set('screening', reviewScreening(reviewSection)); applyReviewFilters(query); }
       if (!reviewMode) {
