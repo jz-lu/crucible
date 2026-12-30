@@ -1184,8 +1184,11 @@
       const pageCount = Math.ceil(rows.length / 25);
       knownPageCount = pageCount;
       pageIndex = Math.min(pageIndex, Math.max(0, pageCount - 1));
-      return {notes:rows.slice(pageIndex * 25, (pageIndex + 1) * 25), capabilities:cachedRead('summary-index')?.capabilities,
-        next_after:(pageIndex + 1) * 25 < rows.length ? 'index:' + (pageIndex + 1) : null};
+      // Match the paginated response's key order so the render signature
+      // retains a focused title when only the cursor changes.
+      return {notes:rows.slice(pageIndex * 25, (pageIndex + 1) * 25),
+        next_after:(pageIndex + 1) * 25 < rows.length ? 'index:' + (pageIndex + 1) : null,
+        capabilities:cachedRead('summary-index')?.capabilities};
     }
     function prepareNextPage(query, after) {
       if (!warmEnabled || !active || reviewOnly || reviewMode || !after ||
@@ -1297,6 +1300,9 @@
       if (indexed) pageCursors = Array.from({length:pageIndex + 1}, (_, index) => index ? 'index:' + index : null);
       if (!indexed && String(pageCursors[pageIndex] || '').startsWith('index:')) resetPages();
       const current = guard(), token = ++request, cursor = pageCursors[pageIndex], generation = readEpoch;
+      // Once Next has used a server cursor, a pending index must not replace
+      // that page sequence on Previous. prepareIndex checks ownership before caching.
+      if (paging && cursor && !indexed && !reviewMode && !reviewOnly && !search.trim()) indexPreparation = null;
       const query = new URLSearchParams({limit:'25'});
       if (reviewMode) { query.set('summary', 'true'); query.set('screening', reviewScreening(reviewSection)); applyReviewFilters(query); }
       if (!reviewMode) {
@@ -1314,13 +1320,14 @@
       // never treat its rows as matches for that query or derive local pages.
       const retained = !cached && !reviewOnly && q('list').querySelector('.nb-entry') &&
         (quiet && listLoaded || listStamp?.generation === readEpoch && listStamp.child === q('list').firstChild && cachedRead(listStamp.key));
+      const pageSignature = result => JSON.stringify({...result, next_after:Boolean(result.next_after)});
       const paint = result => {
         listPublicationPolicy = result.capabilities?.publication_policy || null;
         setBulkPublicationAvailable(result.capabilities?.has_publishable_notes === true);
         notes = result.notes; nextAfter = result.next_after || null; listLoaded = true;
         // A refreshed cursor can identify the same visible page. Keep the
         // latest cursor for Next without replacing the link under the keyboard.
-        const signature = JSON.stringify({...result, next_after: Boolean(nextAfter)});
+        const signature = pageSignature(result);
         if (listStamp?.key !== key || listStamp.signature !== signature || listStamp.child !== q('list').firstChild) {
           updateList(renderList); listStamp = {key, signature, generation: readEpoch, child: q('list').firstChild};
         } else watchPublications(notes.map(note => ({note, revision:selectedRevision(note)})), listPublicationPolicy);
@@ -1337,6 +1344,33 @@
       }
       setListActionsDisabled(true);
       q('more').disabled = true; q('prev').disabled = true; q('page-select').disabled = true;
+      // Compare whichever arrived second with the displayed first page. Mixing
+      // snapshots can skip rows or return an older page when the reader goes back.
+      const discardConflictingIndex = other => {
+        if (listStamp?.signature === pageSignature(other)) return;
+        readCache.delete('summary-index');
+        knownPageCount = null;
+      };
+      let awaitingPage = true, previewed = false;
+      if (indexPreparation && !cached && !retained && !pageIndex && !paging && !quiet &&
+          !reviewMode && !reviewOnly && !search.trim()) {
+        const inView = pageGuard(), authorized = readGuard();
+        void indexPreparation.then(() => {
+          if (!inView() || !authorized() || q('library').hidden || pageIndex || search.trim()) return;
+          if (!awaitingPage && listStamp?.key !== key) return;
+          const page = indexedListPage();
+          if (!page) return;
+          if (!awaitingPage) {
+            discardConflictingIndex(page);
+            renderPagination();
+            return;
+          }
+          previewed = true;
+          listRefreshing = true;
+          paint(page);
+          setListActionsDisabled(true);
+        }, () => {}); // The foreground request handles errors.
+      }
       try {
         const prepared = preparingLists.get(key); preparingLists.delete(key);
         const preparedReview = reviewMode ? takePreparedReviewPage(key) : null;
@@ -1345,24 +1379,32 @@
         if (!current() || request !== token || generation !== readEpoch || params.has('note')) return;
         if (!Array.isArray(result.notes) || (result.next_after && result.next_after === cursor)) throw Error('The notebook could not be loaded.');
         const page = reviewMode ? reviewPage(result, cursor, query.get('screening')) : {notes: result.notes, next_after: result.next_after || null, capabilities:result.capabilities};
+        if (previewed) discardConflictingIndex(page);
         rememberRead(key, page, indexed ? readCache.get('summary-index').at : preparedReview?.at);
         listRefreshing = false; paint(page);
         setListActionsDisabled(false);
         if (reviewMode) prepareNextReviewPage(query, nextAfter);
-        else if (!indexed) prepareNextPage(query, nextAfter);
+        else if (!indexed && !previewed) prepareNextPage(query, nextAfter);
       } catch (error) {
         if (!current() || request !== token || generation !== readEpoch) return;
         const expiredCursor = cursor && error.status === 422 &&
           (/page cursor/i.test(error.message) || reviewMode && /sharing review cursor/i.test(error.message));
         const retainQueue = reviewMode && cached && !forbiddenRead(error) && !expiredCursor;
         if (!retainQueue) readCache.delete(key);
-        if (forbiddenRead(error)) { invalidateReads(); q('list').removeAttribute('aria-busy'); }
+        if (forbiddenRead(error)) {
+          invalidateReads();
+          resetPages();
+          q('list').removeAttribute('aria-busy');
+          q('page-select').replaceChildren();
+          delete q('page-select').dataset.pages;
+          renderPagination();
+        }
         if (expiredCursor) resetPages();
         if (retainQueue) {
           listRefreshing = false;
           notice(reviewLabel() + ' could not be refreshed. ' + error.message, true);
           q('notice').append(' ', button('Try again', () => loadList(), 'nb-button'));
-        } else if (cached && !forbiddenRead(error) && !expiredCursor) notice('Notes could not be refreshed. ' + error.message, true);
+        } else if ((cached || previewed) && !forbiddenRead(error) && !expiredCursor) notice('Notes could not be refreshed. ' + error.message, true);
         else {
           notes = []; nextAfter = null; listLoaded = false; listStamp = null;
           updateList(() => q('list').replaceChildren(el('p', 'nb-error', error.message), button(expiredCursor ?
@@ -1370,6 +1412,7 @@
           q('count').textContent = '';
         }
       } finally {
+        awaitingPage = false;
         if (current() && request === token) {
           // Release only this request's reservation, including a discarded or
           // failed read. Never clear a newer page's pending geometry.

@@ -69,6 +69,103 @@ const summaryIndex=(rows,extra={})=>({format:'crucible-notebook-summary-index-v1
 const indexPath='/api/notebook/notes?projection=index&include_curated=true';
 const lists=app=>app.requests.filter(row=>row.url.startsWith('/api/notebook/notes?'));
 (async()=>{
+ await test('an in-flight index can fill the empty first page while its current read still validates', async()=>{
+  const rows=Array.from({length:98},(_,i)=>indexRow('note-'+i,{content:content('Row '+i)}));
+  for (const mode of ['early','denied','unavailable','overflow','page-first','leave','invalidate','search','account','session']) {
+   const index=deferred(),page=deferred();
+   let delayed=false,session='one';
+   const app=await boot({session:()=>session,respond:url=>{
+    if(url===indexPath)return index.promise;
+    if(delayed&&url.startsWith('/api/notebook/notes?'))return page.promise;
+   }});
+   app.controller.invalidateReads();delayed=true;
+   const warm=app.controller.warm('list');
+   const opening=app.show();await flush();
+   if(mode==='leave')app.controller.hide();
+   if(mode==='invalidate')app.controller.invalidateReads();
+   if(mode==='account')app.setAccount({id:2,handle:'bob'});
+   if(mode==='session'){session='two';app.setAccount(user);}
+   if(mode==='search'){app.q('search').value='custom';app.q('search').dispatchEvent({type:'input'});await flush();}
+   const latest={notes:[indexRow('current',{content:content('Latest page')})],next_after:null};
+   if(mode==='page-first'){page.resolve(latest);await opening;}
+   index.resolve(mode==='overflow'?summaryIndex([],{complete:false,overflow_reason:'count_limit'}):summaryIndex(rows));
+   await warm;await flush();
+   if(['early','denied','unavailable'].includes(mode)){
+    assert.equal(app.q('list').querySelectorAll('.nb-entry').length,25);
+    assert.match(app.q('list').textContent,/Row 24/);
+    assert.doesNotMatch(app.q('list').textContent,/Row 25/);
+    assert.equal(app.q('more').disabled,true);
+   }else assert.doesNotMatch(app.q('list').textContent,/Row 24/);
+   if(mode==='denied')page.reject(Object.assign(Error('Permission expired'),{status:403}));
+   else if(mode==='unavailable')page.reject(Object.assign(Error('Try again'),{status:503}));
+   else page.resolve(latest);
+   await opening;await flush();
+   if(mode==='unavailable'){
+    assert.match(app.q('list').textContent,/Row 24/);
+    assert.match(app.q('notice').textContent,/could not be refreshed/);
+    continue;
+   }
+   assert.doesNotMatch(app.q('list').textContent,/Row 24/);
+   if(mode==='denied'){
+    assert.match(app.q('list').textContent,/Permission expired/);
+    assert.ok(app.q('pagination').hidden);
+    assert.ok(app.q('page-jump').hidden);
+    assert.equal(app.q('page-select').querySelectorAll('option').length,0);
+   }
+   if(['early','overflow','page-first'].includes(mode))assert.match(app.q('list').textContent,/Latest page/);
+  }
+ });
+ await test('unchanged first-page validation keeps the link already focused in the index',async()=>{
+  const index=deferred(),page=deferred(),rows=Array.from({length:30},(_,i)=>indexRow('same-'+i));
+  let delayed=false;
+  const app=await boot({respond:url=>url===indexPath?index.promise:
+    delayed&&url.startsWith('/api/notebook/notes?')?page.promise:undefined});
+  app.controller.invalidateReads();delayed=true;
+  const warm=app.controller.warm('list'),opening=app.show();await flush();
+  index.resolve(summaryIndex(rows));await warm;await flush();
+  const link=app.q('list').querySelector('.nb-title');link.focus();
+  page.resolve({notes:rows.slice(0,25),next_after:'server-cursor',capabilities:{}});await opening;
+  assert.ok(link===app.document.activeElement,'Matching page data must keep focus');
+  assert.equal(app.q('more').disabled,false);
+  assert.equal(app.q('page-jump').hidden,false);
+  const count=lists(app).length;
+  app.q('more').click();await flush();
+  assert.equal(app.q('list').querySelectorAll('.nb-entry').length,5);
+  assert.equal(lists(app).length,count);
+ });
+ await test('a conflicting index never replaces the server cursor or restores obsolete rows',async()=>{
+  for(const first of ['index','page','next'])for(const count of [25,51]){
+   const data=Array.from({length:count===25?26:45},(_,i)=>indexRow('row-'+i,{content:content('Current '+i)}));
+   // In the 25-row index only the presence of a next page has changed.
+   const old=count===25?data.slice(0,25):Array.from({length:51},(_,i)=>indexRow('old-'+i,{content:content('Old '+i)}));
+   const index=deferred(),page=deferred();
+   let delayed=false;
+   const app=await boot({respond:url=>{
+    if(url===indexPath)return index.promise;
+    if(!delayed||!url.startsWith('/api/notebook/notes?'))return;
+    if(listQuery(url).has('after'))return summaryPage(url,data);
+    return page.promise;
+   }});
+   app.controller.invalidateReads();delayed=true;
+   const warm=app.controller.warm('list'),opening=app.show();await flush();
+   const current={notes:data.slice(0,25),next_after:'page:25',capabilities:{}};
+   if(first!=='index'){page.resolve(current);await opening;}
+   if(first==='next'){app.q('more').click();await flush();}
+   index.resolve(summaryIndex(old));await warm;await flush();
+   if(first==='index'){page.resolve(current);await opening;}
+   if(first!=='next'){
+    assert.match(app.q('list').textContent,/Current 0/);
+    assert.ok(app.q('page-jump').hidden);
+    app.q('more').click();await flush();
+   }
+   assert.ok(lists(app).some(r=>listQuery(r.url).get('after')==='page:25'));
+   assert.match(app.q('list').textContent,/Current 25/);
+   app.q('prev').click();await flush();
+   assert.ok(app.q('page-jump').hidden);
+   assert.match(app.q('list').textContent,/Current 0/);
+   assert.doesNotMatch(app.q('list').textContent,/Old /);
+  }
+ });
  await test('hidden admitted warming caches timeline and complete summaries without painting either view',async()=>{
   const rows=[indexRow('one')],late=deferred();
   const app=await boot({respond:url=>url===indexPath?summaryIndex(rows):url==='/api/notebook/timeline'?late.promise:undefined});

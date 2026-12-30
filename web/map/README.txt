@@ -18,7 +18,29 @@ The builder checks exact note revision hashes and rejects active map entries
 whose descriptive note is archived before emitting browser payloads.
 Do not edit catalogue.js or notes-data.js directly.
 
-The active map contains ten constructions with pinned descriptive notes.
+Open each card with a short paragraph that walks through one exchange.
+Give the reader a concrete detail that distinguishes the design from its neighbors.
+When the source summary already does this, the card uses it directly. Otherwise
+add an entry to introductions in catalogue.json with the design's ID, note
+content_sha256 and text. Recheck the paragraph when the note changes.
+Search still uses the source summary. Preserve the original notes and credits.
+
+When crediting a scheme’s authors, set design_source to a cited source
+with an author byline. Link the nominator to the separate Crucible proposal.
+Put earlier constructions under Research sources.
+
+The map contains 13 constructions in three mathematical areas.
+ShannonKEM and eKEM appear in Codes & rank as literature entries.
+Optional pairs in each area's rows place the labels outside the comparison lines.
+If the membership changes, the map can place the remaining points automatically.
+
+Only an actual release with challenge admission can show a challenge marker.
+The Challenges only filter uses the current catalogue. A reading list or
+implementation passage grants no challenge access. Specification links use
+the exact line of a pinned curated note, including for paused releases.
+Optional row_labels name the profiles in the first column of a parameter table.
+The two size columns give the public key and ciphertext lengths in bytes.
+Add them when both are transmitted. Transport overhead is separate.
 CSIDH-KEM is a research entry under Number theory. Read research note opens
 the curated companion. The proposer credit links to christine's exact original
 proposal. Implementation notes cite jzlu's reference and parameter analysis.

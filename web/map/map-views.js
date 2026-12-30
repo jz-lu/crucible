@@ -8,7 +8,7 @@
   // Presentation aliases only: exact scheme identities and catalogue names stay
   // canonical. sntrup/ntrulpr are the NTRU Prime project's own abbreviations.
   const shortNames={mr39:'MinRank (MR39)',sntrup:'sntrup',ntrulpr:'ntrulpr','classic-mceliece':'McEliece',
-    'rsa-kem':'RSA-KEM','teaching-dh-kem':'Finite-field DH','dhkem-x25519':'ECDH'};
+    'rsa-kem':'RSA-KEM','teaching-dh-kem':'Finite-field DH','dhkem-x25519':'ECDH',hqc:'HQC'};
   // Expansions follow FIPS 203, bikesuite.org, and the HQC/RQC authors' names
   // in https://arxiv.org/abs/1612.05572; they do not claim standard compliance.
   const expandedNames={'ml-kem':'Module-lattice-based key-encapsulation mechanism',
@@ -133,7 +133,18 @@
     const sm=new Map(entries.map(s=>[s.id,s]));for(const n of geo.nodes){const g=schemeNode(n,sm.get(n.id),options,true);g.addEventListener('pointerenter',()=>emphasize(n.id));g.addEventListener('pointerleave',()=>emphasize(null));g.addEventListener('focus',()=>emphasize(n.id));g.addEventListener('blur',()=>emphasize(null));svg.append(g);}container.append(svg);
     container.append(el('p','network-caption','Lines show documented comparisons or relationships. Distance does not measure security independence.'));
   }
-  function regionGeometry(members, width, relationships = [], challenges = new Set()) {
+  function regionGeometry(members, width, relationships = [], challenges = new Set(), rows = []) {
+    // Put labels outside the two columns so they never obscure a comparison.
+    // Filters that remove points fall back to a compact layout of their own.
+    if (rows.length && rows.flat().filter(Boolean).length === members.length) {
+      const centers = new Map(), gap = Math.max(16, Math.min(53, width * .105, width / 2 - 125));
+      rows.forEach((row, index) => row.forEach((id, side) => {
+        if (id) centers.set(id, {x:width/2 + (side ? gap : -gap), y:30 + index*54, preferLeft:!side});
+      }));
+      if (members.every(s => centers.has(s.id))) {
+        return {height:rows.length*54+6, positions:members.map(s => centers.get(s.id))};
+      }
+    }
     // Add the MR39 comparison below the existing pair without reflowing the map.
     if (members.length === 3 && ['mr39','hqc','classic-mceliece'].every(id => members.some(s => s.id === id))) {
       const pair = members.filter(s => s.id !== 'mr39');
@@ -238,7 +249,8 @@
       const labelled = expanded, visibleButtons = buttons.filter(button => !button.hidden);
       const columns = Math.max(1, Math.floor(width / 245));
       const rowHeight = 54;
-      const cluster = labelled ? null : regionGeometry(visibleButtons.map(b => schemes.get(b.dataset.scheme)), width, data.relationships, options.challenges);
+      const rows = data.domains.find(d => d.id === field.dataset.domain)?.rows;
+      const cluster = labelled ? null : regionGeometry(visibleButtons.map(b => schemes.get(b.dataset.scheme)), width, data.relationships, options.challenges, rows);
       const height = labelled ? Math.ceil(visibleButtons.length / columns) * rowHeight + 12 : cluster.height;
       const visiblePositions = labelled ? visibleButtons.map((_, i) => ({x:14 + (i % columns) * width / columns, y:28 + Math.floor(i / columns) * rowHeight})) : cluster.positions;
       const byScheme = new Map(visibleButtons.map((button,i) => [button.dataset.scheme,visiblePositions[i]]));
@@ -284,6 +296,7 @@
       const measureLabels = () => buttons.map((button,i) => {
         const label = button.querySelector('.map-label');
         const candidates = candidatesFor(positions[i], label.offsetWidth, label.offsetHeight);
+        if (positions[i].preferLeft) [candidates[0], candidates[1]] = [candidates[1], candidates[0]];
         return {button,i,candidates, options:candidates.filter(r => valid(r) && !dotRects.some((o,j) => o && i !== j && overlaps(r,o)))};
       });
       let labels = measureLabels();
@@ -363,7 +376,7 @@
     }
     const board = el('div','region-board'); board.classList.toggle('is-expanded',Boolean(focused));
     board.classList.toggle('has-query',Boolean(options.query)); board.classList.toggle('show-connections',options.connections && !focused);
-    board.dataset.regions = String(data.domains.length); board.dataset.width = String(options.width || 1120);
+    board.dataset.width = String(options.width || 1120);
     for (const domain of focused ? [focused] : data.domains) {
       const members = data.schemes.filter(s => families.get(s.family)?.domain === domain.id);
       const visible = members.filter(s => !options.onlyChallenges || options.challenges.has(s.id));
@@ -377,7 +390,7 @@
       else {
         const open = el('button','region-heading-button'); open.type = 'button';
         open.append(el('span','',domain.name),el('span','region-open','›'));
-        open.setAttribute('aria-label','Explore '+domain.name+', '+visible.length+' schemes');
+        open.setAttribute('aria-label','Explore '+domain.name+', '+visible.length+(visible.length===1?' scheme':' schemes'));
         open.addEventListener('click',() => options.openRegion(domain.id)); title.append(open);
       }
       head.append(title,el('span','region-count',options.query ? found.length+' / '+visible.length : String(visible.length)));
@@ -401,6 +414,7 @@
       }
       section.append(field); board.append(section);
     }
+    board.dataset.regions = String(board.children.length);
     container.append(board); positionRegions(container,data,options);
   }
   function render(view,container,entries,options){({table,branches,network,regions})[view](container,entries,options);}

@@ -3,19 +3,57 @@
   "revision": "landscape-active-note-bindings-v2",
   "mode": "design_draft",
   "scope": "KEM-only map of admitted constructions with active descriptive notes. A note alone does not create map membership, and map admission does not require a numerical challenge.",
-  "source_review_date": "2026-10-16",
+  "source_review_date": "2026-12-29",
   "domains": [
     {
-      "id": "lattices",
-      "name": "Lattices"
+      "id": "codes",
+      "name": "Codes & rank",
+      "rows": [
+        [
+          "ekem",
+          "shannonkem"
+        ],
+        [
+          "hqc",
+          "classic-mceliece"
+        ],
+        [
+          "mr39",
+          null
+        ]
+      ]
     },
     {
-      "id": "codes",
-      "name": "Codes & rank"
+      "id": "lattices",
+      "name": "Lattices",
+      "rows": [
+        [
+          "frodokem",
+          "ml-kem"
+        ],
+        [
+          "sntrup",
+          null
+        ]
+      ]
     },
     {
       "id": "number-theory",
-      "name": "Number theory"
+      "name": "Number theory",
+      "rows": [
+        [
+          "teaching-dh-kem",
+          "dhkem-x25519"
+        ],
+        [
+          "rsa-kem",
+          "csidh-kem"
+        ],
+        [
+          null,
+          "qfesta-kem"
+        ]
+      ]
     }
   ],
   "families": [
@@ -84,6 +122,18 @@
       "domain": "number-theory",
       "name": "Masked torsion points",
       "boundary": "An isogeny carries marked points from one elliptic curve to another. The sender scales the points in pairs to encode a message."
+    },
+    {
+      "id": "random-binary-codes",
+      "domain": "codes",
+      "name": "Random binary codes",
+      "boundary": "The receiver uses a private slot table built from a per-key random code."
+    },
+    {
+      "id": "fixed-coordinates",
+      "domain": "codes",
+      "name": "Code equivalence with fixed coordinates",
+      "boundary": "Corresponding coordinates in two codes let the recipient build exact linear systems."
     }
   ],
   "assumptions": [
@@ -188,6 +238,26 @@
         "qfesta-proposal",
         "qfesta-reference"
       ]
+    },
+    {
+      "id": "shannonkem-model",
+      "name": "Random-code decoding",
+      "scope": "overview",
+      "description": "The published model uses a random binary matrix and screened fixed-weight vectors.",
+      "sources": [
+        "shannonkem-note",
+        "anthropic-21"
+      ]
+    },
+    {
+      "id": "ekem-model",
+      "name": "Fixed-coordinate code equivalence",
+      "scope": "overview",
+      "description": "The model uses self-orthogonal codes over the field of 37 elements and a signed permutation that leaves designated coordinates fixed.",
+      "sources": [
+        "ekem-note",
+        "anthropic-28"
+      ]
     }
   ],
   "schemes": [
@@ -209,6 +279,14 @@
         "note_id": "research-ml-kem",
         "revision": 8,
         "content_sha256": "900cc1c80e1296a2097a6da50882145bb2f0f4f9525fbfce99cfd5bec9ac0d3d"
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 114,
+            "label": "Reproduction and evidence limits"
+          }
+        ]
       }
     },
     {
@@ -229,6 +307,14 @@
         "note_id": "research-frodokem",
         "revision": 5,
         "content_sha256": "66aea56f9f163b4dfc08e78f378869dfa6cd4553c9ca708f9dd86544826fb3fd"
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 196,
+            "label": "Reproducing the evidence"
+          }
+        ]
       }
     },
     {
@@ -249,6 +335,14 @@
         "note_id": "research-streamlined-ntru-prime",
         "revision": 6,
         "content_sha256": "40fa6ef4f8f202a22fc689949f6e1fb57563444a952692a7a04fb8a6556ae112"
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 78,
+            "label": "Attribution and reproduction"
+          }
+        ]
       }
     },
     {
@@ -269,6 +363,14 @@
         "note_id": "research-classic-mceliece",
         "revision": 3,
         "content_sha256": "e00684a60b90e323d669851053075130d1201c600a49fe9a4f64b71f82a0c57e"
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 97,
+            "label": "Implementation and reproduction"
+          }
+        ]
       }
     },
     {
@@ -289,6 +391,14 @@
         "note_id": "research-hqc",
         "revision": 3,
         "content_sha256": "17a2c0b1992f2c78c85d33882d53fdd465a396229daa0f0fb0cf536a6ea929c3"
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 125,
+            "label": "Implementation evidence and open work"
+          }
+        ]
       }
     },
     {
@@ -309,6 +419,26 @@
         "note_id": "research-rsa-kem",
         "revision": 7,
         "content_sha256": "0310c77a98759793adc9fa23846143b44b9f543049e78f1772887229b898d56a"
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 1,
+            "label": "Scope and source identity"
+          },
+          {
+            "line": 9,
+            "label": "Exact construction"
+          },
+          {
+            "line": 59,
+            "label": "Encapsulation and derivation"
+          },
+          {
+            "line": 73,
+            "label": "Decapsulation and validation"
+          }
+        ]
       }
     },
     {
@@ -329,6 +459,18 @@
         "note_id": "research-finite-field-dh",
         "revision": 5,
         "content_sha256": "b2ae5bf9a89254a492118729f9b17ada53657fb4f258df3ad1ef3d4beac66a00"
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 1,
+            "label": "Construction and exact implementation"
+          },
+          {
+            "line": 17,
+            "label": "Byte representation and key derivation"
+          }
+        ]
       }
     },
     {
@@ -349,6 +491,18 @@
         "note_id": "research-elliptic-curve-dh",
         "revision": 5,
         "content_sha256": "1f8fb0cab2dd40874de06620df81a29b4dbd71e2d2fab0693440a1a1296848bb"
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 7,
+            "label": "A reproducible growing family"
+          },
+          {
+            "line": 33,
+            "label": "Compressed point encoding"
+          }
+        ]
       }
     },
     {
@@ -463,6 +617,23 @@
             16420,
             15803
           ]
+        ]
+      },
+      "specification": {
+        "note_ref": {
+          "note_id": "research-mr39",
+          "revision": 5,
+          "content_sha256": "77ccbf2a4a8fc27aff01af4c09ab51c0c6f56661d7b4c45b2240b095c8515cf7"
+        },
+        "passages": [
+          {
+            "line": 35,
+            "label": "Parameters and sampling"
+          },
+          {
+            "line": 47,
+            "label": "Reading the measurements"
+          }
         ]
       }
     },
@@ -582,6 +753,22 @@
             64
           ]
         ]
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 67,
+            "label": "Parameters and checks"
+          },
+          {
+            "line": 29,
+            "label": "Validation and completion"
+          },
+          {
+            "line": 79,
+            "label": "Checks at all 64 levels"
+          }
+        ]
       }
     },
     {
@@ -624,6 +811,119 @@
           "content_sha256": "84d78d473947f812eafbb15af85188409a48f61de753901bad72dd024c041474",
           "proposer": "jzlu"
         }
+      },
+      "specification": {
+        "passages": [
+          {
+            "line": 3,
+            "label": "The 32-level implementation"
+          },
+          {
+            "line": 19,
+            "label": "The marked curves"
+          },
+          {
+            "line": 59,
+            "label": "When a product appears early"
+          }
+        ]
+      }
+    },
+    {
+      "id": "shannonkem",
+      "note_ref": {
+        "published_source": "shannonkem-note",
+        "note_id": "4d5baa51-85f9-427f-b9fe-6e0c3529f246",
+        "revision": 1,
+        "content_sha256": "61326092b710d27afec4e0fea7c5d6012b887bf1b2929664693d1529eb3423da"
+      },
+      "sources": [
+        "shannonkem-note",
+        "shannonkem-original",
+        "anthropic-21",
+        "shannonkem-sizes",
+        "shannonkem-apple-m3-max"
+      ],
+      "family": "random-binary-codes",
+      "design_source": "shannonkem-original",
+      "kind": "kem",
+      "form": "specified-kem",
+      "status": "research",
+      "origin": "literature",
+      "assumptions": [
+        "shannonkem-model"
+      ],
+      "scoring_admission": null,
+      "parameter_table": {
+        "caption": "ShannonKEM public key and ciphertext sizes in bytes",
+        "description": "The three published profiles share one construction. If the parameter identifier travels with the key, add one byte. A cached public key still leaves the full ciphertext to send.",
+        "columns": [
+          "Profile",
+          "Public key (bytes)",
+          "Ciphertext (bytes)"
+        ],
+        "row_labels": [
+          "b7",
+          "b4",
+          "b6"
+        ],
+        "rows": [
+          [
+            669352,
+            622587
+          ],
+          [
+            1516072,
+            1382364
+          ],
+          [
+            2870824,
+            2736234
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ekem",
+      "note_ref": {
+        "published_source": "ekem-note",
+        "note_id": "0c4f06da-73d9-4bc0-acbf-cb7ab13b6f80",
+        "revision": 1,
+        "content_sha256": "ae68f83b0bf34fe340db143e689bc8fc9cdbcccf4d3c7e6069618cfad93b9529"
+      },
+      "sources": [
+        "ekem-note",
+        "ekem-original",
+        "anthropic-28",
+        "ekem-sizes"
+      ],
+      "family": "fixed-coordinates",
+      "design_source": "ekem-original",
+      "kind": "kem",
+      "form": "specified-kem",
+      "status": "research",
+      "origin": "literature",
+      "assumptions": [
+        "ekem-model"
+      ],
+      "scoring_admission": null,
+      "parameter_table": {
+        "caption": "eKEM public key and ciphertext sizes in bytes",
+        "description": "The paper’s full setting uses arithmetic modulo 37. The table gives the published encoding, including the public header and ciphertext tag. The identifier 0x38 is 56 in decimal.",
+        "columns": [
+          "Profile",
+          "Public key (bytes)",
+          "Ciphertext (bytes)"
+        ],
+        "row_labels": [
+          "0x38"
+        ],
+        "rows": [
+          [
+            26764026,
+            10248940
+          ]
+        ]
       }
     }
   ],
@@ -727,6 +1027,28 @@
       "sources": [
         "qfesta-paper",
         "csidh-proposal"
+      ]
+    },
+    {
+      "from": "shannonkem",
+      "to": "classic-mceliece",
+      "label": "Private slot table or hidden code",
+      "type": "comparison",
+      "explanation": "The two receivers use different information to decode a binary message.",
+      "sources": [
+        "shannonkem-note",
+        "anthropic-21"
+      ]
+    },
+    {
+      "from": "ekem",
+      "to": "shannonkem",
+      "label": "Exact equations or noisy slots",
+      "type": "comparison",
+      "explanation": "The eKEM receiver aligns code coordinates. The ShannonKEM receiver ranks noisy choices.",
+      "sources": [
+        "ekem-note",
+        "shannonkem-note"
       ]
     }
   ],
@@ -1197,7 +1519,8 @@
       "id": "mr39-specification",
       "title": "MinRank (MR39)",
       "url": "https://crucible.fail/#notebook?note=ef21a064-86f9-4105-873b-38e2dc921c2b&revision=4&sha256=53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367",
-      "scope": "MR39 uses 39 binary matrices with a shared rank-four support to encapsulate a 32-byte key. Its single-instance passive security claim assumes decisional shared-support syndrome hardness in the classical random-oracle model. Concrete hardness is unestimated."
+      "scope": "MR39 uses 39 binary matrices with a shared rank-four support to encapsulate a 32-byte key. Its single-instance passive security claim assumes decisional shared-support syndrome hardness in the classical random-oracle model. Concrete hardness is unestimated.",
+      "proposer": "countableclouds"
     },
     {
       "id": "csidh-proposal",
@@ -1246,6 +1569,142 @@
       "title": "QFESTA SageMath implementation",
       "url": "https://github.com/hiroshi-onuki/QFESTA-SageMath/tree/18f56d1d4eb4e05f6eddba66cdeadfd656a06981",
       "scope": "The authors’ arithmetic at the revision used by the finite implementation."
+    },
+    {
+      "id": "shannonkem-original",
+      "title": "ShannonKEM · Anthropic note 21",
+      "author": "Claude (Anthropic)",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000021-shannonkem-from-random-codes/README.md",
+      "scope": "The named KEM and its debt to Alekhnovich’s encryption design."
+    },
+    {
+      "id": "ekem-original",
+      "title": "eKEM · Anthropic note 28",
+      "author": "Claude (Anthropic)",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000028-ekem-from-code-equivalence/README.md",
+      "scope": "The fixed-coordinate KEM and its distinction from earlier key exchanges."
+    },
+    {
+      "id": "alekhnovich-2003",
+      "title": "Earlier encryption design · Alekhnovich (2003), §4.4",
+      "url": "https://www.cs.toronto.edu/~toni/Courses/PCP/handouts/misha.pdf#page=8",
+      "scope": "The random-code encryption design credited in Anthropic note 21."
+    },
+    {
+      "id": "zhang-zhang-2021",
+      "title": "Earlier key exchange · Zhang and Zhang (2021), §3.1",
+      "url": "https://opencryptology.org/2021/1619/versions/20211214T201930Z.pdf#page=9",
+      "scope": "The earlier protocol with fixed coordinates discussed in Anthropic note 28."
+    },
+    {
+      "id": "anthropic-21",
+      "title": "Anthropic note 21 · Slots and message coding",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000021-shannonkem-from-random-codes/tex/scheme.tex#L5-L60",
+      "scope": "Slots and message coding"
+    },
+    {
+      "id": "shannonkem-sizes",
+      "title": "Anthropic note 21 · Profiles and byte counts",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000021-shannonkem-from-random-codes/tex/scheme.tex#L120-L136",
+      "scope": "Profile identifiers and encoded public key and ciphertext lengths."
+    },
+    {
+      "id": "anthropic-28",
+      "title": "Anthropic note 28 · Joining two codes",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000028-ekem-from-code-equivalence/tex/specification.tex#L17-L71",
+      "scope": "Joining two codes"
+    },
+    {
+      "id": "shannonkem-note",
+      "title": "ShannonKEM",
+      "url": "https://crucible.fail/#notebook?note=4d5baa51-85f9-427f-b9fe-6e0c3529f246&revision=1&sha256=61326092b710d27afec4e0fea7c5d6012b887bf1b2929664693d1529eb3423da",
+      "scope": "The sender chooses a public string for each piece of the message. A table built from the private key helps the receiver identify the selected strings and correct mistakes.",
+      "proposer": "countableclouds"
+    },
+    {
+      "id": "ekem-note",
+      "title": "eKEM",
+      "url": "https://crucible.fail/#notebook?note=0c4f06da-73d9-4bc0-acbf-cb7ab13b6f80&revision=1&sha256=ae68f83b0bf34fe340db143e689bc8fc9cdbcccf4d3c7e6069618cfad93b9529",
+      "scope": "A secret correspondence between two codes lets the receiver align their coordinates. The resulting linear equations reveal a candidate message that the receiver checks by encrypting it again.",
+      "proposer": "countableclouds"
+    },
+    {
+      "id": "reading-sntrup",
+      "title": "Streamlined NTRU Prime · §2.3",
+      "url": "https://ntruprime.cr.yp.to/nist/ntruprime-20190330.pdf#page=8",
+      "scope": "Streamlined NTRU Prime · §2.3"
+    },
+    {
+      "id": "reading-classic-mceliece",
+      "title": "Classic McEliece · construction",
+      "url": "https://classic.mceliece.org/",
+      "scope": "Classic McEliece · construction"
+    },
+    {
+      "id": "reading-rsa-kem",
+      "title": "RFC 9690 · Appendix A, RSA-KEM operations",
+      "url": "https://www.rfc-editor.org/rfc/rfc9690.html#appendix-A",
+      "scope": "RFC 9690 · Appendix A, RSA-KEM operations"
+    },
+    {
+      "id": "reading-teaching-dh-kem",
+      "title": "RFC 7919 · finite-field groups for comparison",
+      "url": "https://www.rfc-editor.org/rfc/rfc7919.html#appendix-A",
+      "scope": "RFC 7919 · finite-field groups for comparison"
+    },
+    {
+      "id": "reading-mr39",
+      "title": "Debris-Alazard et al. · MinRankPKE, §4 and Fig. 2",
+      "url": "https://arxiv.org/html/2510.07584v1#S4",
+      "scope": "Debris-Alazard et al. · MinRankPKE, §4 and Fig. 2"
+    },
+    {
+      "id": "reading-csidh-kem",
+      "title": "Castryck et al. · CSIDH group action",
+      "url": "https://opencryptology.org/2018/383",
+      "scope": "Castryck et al. · CSIDH group action"
+    },
+    {
+      "id": "reading-ekem",
+      "title": "Anthropic Note 28 · Specification",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000028-ekem-from-code-equivalence/tex/specification.tex#L1-L71",
+      "scope": "Anthropic Note 28 · Specification"
+    },
+    {
+      "id": "ekem-sizes",
+      "title": "Anthropic note 28 · Encoding and byte counts",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000028-ekem-from-code-equivalence/tex/specification.tex#L74-L89",
+      "scope": "Profile identifiers and encoded public key and ciphertext lengths."
+    },
+    {
+      "id": "shannon-decoding",
+      "title": "Anthropic note 21 · Decoding bounds for sampled and screened keys",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000021-shannonkem-from-random-codes/tex/failures.tex#L15-L28",
+      "scope": "The modeled event and the three bounds for each profile."
+    },
+    {
+      "id": "shannon-use",
+      "title": "Anthropic note 21 · Key checks and usage limits",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000021-shannonkem-from-random-codes/tex/bytes.tex#L164-L198",
+      "scope": "Key use and caller obligations."
+    },
+    {
+      "id": "shannonkem-apple-m3-max",
+      "title": "Apple M3 Max timings for a fresh exchange · jzlu",
+      "url": "https://crucible.fail/#notebook?note=a96841bb-e90a-462f-931b-012278ee3a58&revision=1&sha256=0291a78f4fd9ba9dcf4226c30e2b52ca8f35f02b7f494eed20420288a52fc13d",
+      "scope": "A single-machine comparison of two CPU implementations of the same KEM. See §§235.4 and 235.7 for timings and §235.6 for limitations."
+    },
+    {
+      "id": "ekem-agreement",
+      "title": "Anthropic note 28 · Correctness theorem",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000028-ekem-from-code-equivalence/tex/correctness.tex#L1-L9",
+      "scope": "The event and random-oracle model in the paper."
+    },
+    {
+      "id": "ekem-program",
+      "title": "Anthropic note 28 · Implementation",
+      "url": "https://github.com/anthropics/crypto-notes/blob/a9d52cd52f439085d5bcb306a8c318cd258878e9/notes/000028-ekem-from-code-equivalence/tex/implementation.tex#L2-L6",
+      "scope": "Implementation details for the Rust version."
     }
   ],
   "scoring_snapshot": {
@@ -1312,5 +1771,109 @@
     "Undeveloped landscape, literature, starter and launch seed notes are removed from the served corpus. Saber, NTRU, NTRU LPRime, BIKE and RQC have no active entry; future admission requires an active descriptive note and an explicit map binding. Developed note revisions and bound display evidence remain intact."
   ],
   "notes_file": "notes.json",
-  "entry_scope": "kem"
+  "entry_scope": "kem",
+  "introductions": {
+    "ml-kem": {
+      "content_sha256": "900cc1c80e1296a2097a6da50882145bb2f0f4f9525fbfce99cfd5bec9ac0d3d",
+      "text": "The sender encodes each bit of a random message as 0 or 1,665. Those values sit almost opposite each other on a circle of 3,329 numbers, so a small error still leaves the bit readable. The sender hides the values in noisy polynomial equations. The receiver uses its secret polynomials to recover approximate values, picks the nearer of the two for each bit and checks the message by encrypting it again."
+    },
+    "frodokem": {
+      "content_sha256": "66aea56f9f163b4dfc08e78f378869dfa6cd4553c9ca708f9dd86544826fb3fd",
+      "text": "The sender and receiver start with a large public grid of numbers, called a matrix. Each uses a secret matrix and adds a little noise. Their calculations give them nearly identical eight-by-eight grids. The sender hides two bits in each cell, and the receiver subtracts its own grid and rounds each difference to recover the bits."
+    },
+    "sntrup": {
+      "content_sha256": "40fa6ef4f8f202a22fc689949f6e1fb57563444a952692a7a04fb8a6556ae112",
+      "text": "The receiver builds a public key from two small polynomials. The sender multiplies that key by a fresh polynomial and rounds each coefficient to a multiple of three. The receiver uses its private key to recover the fresh polynomial from the rounded product. Both parties derive their key from that polynomial and the ciphertext."
+    },
+    "classic-mceliece": {
+      "content_sha256": "e00684a60b90e323d669851053075130d1201c600a49fe9a4f64b71f82a0c57e",
+      "text": "The sender chooses a few positions in a long string of zeros and turns those bits into ones. It sends a shorter string called a syndrome. Each bit says whether a particular set of positions contains an odd or even number of ones. The receiver uses a secret Goppa code to locate the ones and derives the key from their pattern and the syndrome."
+    },
+    "hqc": {
+      "content_sha256": "17a2c0b1992f2c78c85d33882d53fdd465a396229daa0f0fb0cf536a6ea929c3",
+      "text": "The sender protects a random message with two layers of error correction before mixing it with noise. The receiver uses its secret key to remove part of the noise. The inner code recovers individual bytes, and the outer code repairs mistakes across those bytes. The receiver checks the result by encrypting the message again."
+    },
+    "rsa-kem": {
+      "content_sha256": "0310c77a98759793adc9fa23846143b44b9f543049e78f1772887229b898d56a",
+      "text": "The sender picks a random number and raises it to a power given in the public key. It divides the result by the public RSA modulus and sends just the remainder. The receiver uses a secret exponent to recover the original number. Both parties write that number as a fixed-length string of bytes and use it to derive the shared key."
+    },
+    "teaching-dh-kem": {
+      "content_sha256": "b2ae5bf9a89254a492118729f9b17ada53657fb4f258df3ad1ef3d4beac66a00",
+      "text": "Both parties start with the same public number. Each raises it to a secret power, takes the remainder modulo an agreed prime and sends the result. Each then raises the other party’s result to its own secret power. The two powers can be applied in either order, so both parties reach the same number and derive the same key."
+    },
+    "dhkem-x25519": {
+      "content_sha256": "1f8fb0cab2dd40874de06620df81a29b4dbd71e2d2fab0693440a1a1296848bb",
+      "text": "Both parties start at the same point on an elliptic curve. Each multiplies that point by a secret number and sends the resulting point to the other party. Each then multiplies the point it received by its own secret number. The order of the two multiplications makes no difference, so both parties derive the key from the same point."
+    },
+    "mr39": {
+      "content_sha256": "53453926a25edf75c1c28678487ff5a7b4d04c6f759ba789805c8dbc3df2e367",
+      "text": "The sender encodes a random message in a 39-by-39 table of bits and hides it in two matrix calculations. The receiver uses its secret to cancel the terms those calculations have in common. Many bits can still be wrong, but each row of errors is a combination of a few basic patterns. The decoder uses that structure to recover the message, whose first 256 bits form the key."
+    },
+    "csidh-kem": {
+      "content_sha256": "1b1539827ac162e193358b0247946e5a6dc566342fe8cb2f814546dad86cc5b8",
+      "text": "Both parties start with the same elliptic curve. Each follows a private set of instructions for moving between curves using maps called isogenies. They exchange numbers identifying the curves they reached, then each repeats its own instructions on the other party’s curve. Either order leads to the same final curve, from which both parties derive the key."
+    },
+    "qfesta-kem": {
+      "content_sha256": "36e32958b85384ebd298af10ddc877abe24e02d9629987192ed8ce9a3fd4318e",
+      "text": "The receiver publishes an elliptic curve with two marked points and saves a point on an earlier curve. The sender encodes a secret number by scaling pairs of points on two new curves. The receiver uses the two pairs together to reconstruct the earlier curve. Comparing a point on that curve with the saved point reveals the number used to derive the key."
+    },
+    "shannonkem": {
+      "content_sha256": "61326092b710d27afec4e0fea7c5d6012b887bf1b2929664693d1529eb3423da",
+      "text": "The sender hides a message in a sequence of choices from public lists. In the first profile there are 78 lists, each with 256 possible entries. A noisy clue can make the wrong entry look like the best match. The receiver uses a private table to rank the choices, then checks how well they fit together across the whole message."
+    },
+    "ekem": {
+      "content_sha256": "ae68f83b0bf34fe340db143e689bc8fc9cdbcccf4d3c7e6069618cfad93b9529",
+      "text": "The receiver publishes a linear code and a scrambled copy. One block of 3,200 positions stays unchanged, so the sender can pair codewords that agree there. The sender uses these pairs to mask equations for a random message. The receiver uses a secret key to unscramble a second block. For pairs that now agree in both blocks, the masks cancel, leaving equations the receiver can solve to recover the message."
+    }
+  },
+  "reading": {
+    "ml-kem": [
+      "display-source-5fd1ce8282f6d6a3"
+    ],
+    "frodokem": [
+      "frodo"
+    ],
+    "sntrup": [
+      "reading-sntrup"
+    ],
+    "classic-mceliece": [
+      "reading-classic-mceliece"
+    ],
+    "hqc": [
+      "hqc"
+    ],
+    "rsa-kem": [
+      "reading-rsa-kem"
+    ],
+    "teaching-dh-kem": [
+      "reading-teaching-dh-kem"
+    ],
+    "dhkem-x25519": [
+      "hpke"
+    ],
+    "mr39": [
+      "reading-mr39"
+    ],
+    "csidh-kem": [
+      "reading-csidh-kem"
+    ],
+    "qfesta-kem": [
+      "qfesta-paper"
+    ],
+    "shannonkem": [
+      "anthropic-21",
+      "shannonkem-sizes",
+      "shannon-decoding",
+      "shannon-use",
+      "shannonkem-apple-m3-max",
+      "alekhnovich-2003"
+    ],
+    "ekem": [
+      "reading-ekem",
+      "ekem-sizes",
+      "ekem-agreement",
+      "ekem-program",
+      "zhang-zhang-2021"
+    ]
+  }
 }

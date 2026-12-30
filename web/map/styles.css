@@ -142,6 +142,8 @@
 .detail-card .challenge-policy summary{color:var(--muted);font-weight:500}
 .detail-card .challenge-policy p{margin-left:24px}
 .map-review a{display:inline-block;margin-bottom:4px;font:600 14px/1.5 var(--sans)}
+.detail-card .spec-passage,.detail-card .map-sources a{display:block;width:fit-content;max-width:100%;margin:0 0 9px;font:500 14px/1.5 var(--sans);color:var(--accent);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.detail-card .map-sources[open]{padding-bottom:5px}
 .parameter-scroll{max-width:100%;overflow-x:auto;margin:4px 0 17px}
 .map-parameters table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .map-parameters th,.map-parameters td{padding:6px 7px;text-align:right;border-bottom:1px solid var(--line)}
@@ -178,6 +180,8 @@ button:is(:hover,:focus-visible),summary:is(:hover,:focus-visible),.quiet-link:i
 .map-back{font-size:14px;color:var(--accent);padding:7px 0;min-height:36px}
 .region-board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 24px;align-items:start;padding:12px 0 8px;border-top:1px solid var(--line)}
 .map-region{min-width:0;grid-column:span 2;position:relative}
+.region-board[data-regions="1"] .map-region{grid-column:1/-1}
+.region-board[data-regions="2"] .map-region,.region-board[data-regions="4"] .map-region{grid-column:span 3}
 .region-board[data-regions="5"] .map-region:nth-child(4){grid-column:2/4}
 .region-board[data-regions="5"] .map-region:nth-child(5){grid-column:4/6}
 .region-heading{display:flex;align-items:center;gap:10px;min-height:44px;flex-wrap:wrap}

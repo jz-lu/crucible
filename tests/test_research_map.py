@@ -81,6 +81,115 @@ def map_inputs():
     return builder, json.loads((root / 'catalogue.json').read_text()), json.loads((root / 'notes.json').read_text())
 
 
+@pytest.mark.parametrize('field', ['explanation', 'rationale', 'review'])
+@pytest.mark.parametrize('location', ['introduction', 'scheme'])
+def test_private_review_fields_are_rejected(field, location):
+    builder, catalogue, workspace = map_inputs()
+    if location == 'introduction':
+        target = catalogue['introductions']['ekem']
+    else:
+        target = next(s for s in catalogue['schemes'] if s['id'] == 'ekem')
+    target[field] = 'Private editorial text'
+    with pytest.raises(ValueError, match='Map introduction|Descriptive content'):
+        builder.project(catalogue, workspace)
+
+
+def test_only_two_new_literature_entries_and_no_unselected_nominations():
+    builder, catalogue, workspace = map_inputs()
+    view = builder.project(catalogue, workspace)
+    entries = {s['id']: s for s in view['schemes']}
+    assert len(entries) == len(view['schemes']) == 13
+    assert {k for k, s in entries.items() if s['note_ref'].get('published_source')} == {
+        'mr39', 'ekem', 'shannonkem'}
+    assert entries['ekem']['parameter_table']['rows'] == [[26764026, 10248940]]
+    assert entries['shannonkem']['parameter_table']['rows'] == [
+        [669352, 622587], [1516072, 1382364], [2870824, 2736234]]
+    for key in ('shannonkem', 'ekem'):
+        assert entries[key]['note_ref']['revision'] == 1
+        assert entries[key]['status'] == 'research'
+
+    assert entries['ekem']['parameter_table']['row_labels'] == ['0x38']
+    assert entries['shannonkem']['parameter_table']['row_labels'] == ['b7', 'b4', 'b6']
+    sources = {s['id']: s for s in view['sources']}
+    for key in ('shannonkem', 'ekem'):
+        entry = entries[key]
+        assert sources[entry['design_source']]['author'] == 'Claude (Anthropic)'
+        assert sources[entry['note_ref']['published_source']]['proposer'] == 'countableclouds'
+        assert key + '-sizes' in view['reading'][key]
+        assert entry['scoring_admission'] is None
+        assert key not in {r['scheme'] for r in view['scoring_snapshot']['releases']}
+
+
+@pytest.mark.parametrize('field', ['byline', 'source', 'label', 'length', 'pin'])
+def test_literature_credits_sizes_and_revision_must_match(field):
+    builder, catalogue, workspace = map_inputs()
+    entry = next(s for s in catalogue['schemes'] if s['id'] == 'shannonkem')
+    if field == 'byline':
+        next(s for s in catalogue['sources'] if s['id'] == entry['design_source']).pop('author')
+    elif field == 'source':
+        entry['design_source'] = entry['note_ref']['published_source']
+    elif field == 'label':
+        entry['parameter_table']['row_labels'][1] = 'b7'
+    elif field == 'length':
+        entry['parameter_table']['rows'][0].pop()
+    else:
+        entry['note_ref']['revision'] += 1
+    with pytest.raises(ValueError):
+        builder.project(catalogue, workspace)
+
+
+def test_card_introductions_preserve_source_summaries_and_require_current_pins():
+    builder, catalogue, workspace = map_inputs()
+    projected = builder.project(catalogue, workspace)
+    designs = {d['id']: d for d in projected['schemes']}
+    copy = catalogue.pop('introductions')
+    originals = {d['id']: d for d in builder.project(catalogue, workspace)['schemes']}
+    for key, entry in designs.items():
+        assert entry['summary'] == originals[key]['summary']
+        if key in copy:
+            assert entry['introduction'] == copy[key]['text']
+        else:
+            assert 'introduction' not in entry
+        assert not {'explanation', 'rationale', 'review'} & entry.keys()
+    catalogue['introductions'] = copy
+    for key in ('ml-kem', 'shannonkem', 'ekem'):
+        copy[key]['content_sha256'] = '0' * 64
+        with pytest.raises(ValueError, match=f'Map introduction for {key}'):
+            builder.validate(catalogue, workspace)
+        copy[key]['content_sha256'] = designs[key]['note_ref']['content_sha256']
+
+
+def test_code_based_region_has_only_two_new_entries():
+    builder, catalogue, workspace = map_inputs()
+    view = builder.project(catalogue, workspace)
+    assert {d['id'] for d in view['domains']} == {'lattices', 'codes', 'number-theory'}
+    domains = {f['id']: f['domain'] for f in view['families']}
+    assert {s['id'] for s in view['schemes'] if domains[s['family']] == 'codes'} == {
+        'classic-mceliece', 'hqc', 'mr39', 'shannonkem', 'ekem'}
+    assert len(view['schemes']) == 13
+
+
+def test_map_overview_positions_and_implementation_pins():
+    builder, catalogue, workspace = map_inputs()
+    view = builder.project(catalogue, workspace)
+    keys = {s['id'] for s in view['schemes']}
+    assert len(keys) == 13 and keys == set(view['reading'])
+    assert {s['id'] for s in view['schemes'] if s.get('specification')} == {
+        'ml-kem', 'frodokem', 'sntrup', 'classic-mceliece', 'hqc', 'mr39',
+        'rsa-kem', 'teaching-dh-kem', 'dhkem-x25519', 'csidh-kem', 'qfesta-kem'}
+    for field in ['position', 'pin', 'passage']:
+        invalid = deepcopy(catalogue)
+        spec = next(s['specification'] for s in invalid['schemes'] if s['id'] == 'mr39')
+        if field == 'position':
+            invalid['domains'][0]['rows'][0][0] = 'rsa-kem'
+        elif field == 'pin':
+            spec['note_ref']['content_sha256'] = '0' * 64
+        else:
+            spec['passages'][0]['line'] = 0
+        with pytest.raises(ValueError):
+            builder.project(invalid, workspace)
+
+
 def test_active_map_cannot_link_to_an_archived_note():
     builder, catalogue, workspace = map_inputs()
     target = catalogue['schemes'][0]['note_ref']['note_id']
@@ -279,6 +388,8 @@ def test_descriptive_note_can_precede_map_admission_and_challenges():
     # A note is not itself map admission; its subject may be a new construction.
     assert 'synthetic-proposal' not in {row['id'] for row in builder.project(catalogue, workspace)['schemes']}
     entry = deepcopy(catalogue['schemes'][0])
+    # This new description has no registered implementation of its own.
+    entry.pop('specification', None)
     entry.update(id='synthetic-proposal', status='research', note_ref={
         'note_id': 'synthetic-proposal-note', 'revision': 1, 'content_sha256': builder.content_hash(revision)})
     catalogue['schemes'].append(entry)
