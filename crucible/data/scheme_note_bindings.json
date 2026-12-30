@@ -415,8 +415,8 @@
       "version": "csidh-action-v1",
       "note": {
         "id": "curated:research-csidh-kem",
-        "revision": 5,
-        "content_sha256": "1b1539827ac162e193358b0247946e5a6dc566342fe8cb2f814546dad86cc5b8"
+        "revision": 6,
+        "content_sha256": "b85908149d7177f42976f74d0ab83c374c6a72c7ef6523d858326086ca6acc17"
       },
       "sections": {
         "security": "security",
@@ -426,15 +426,23 @@
         "security": "scheme-security",
         "correctness": "scheme-correctness"
       },
-      "graph_models": {}
+      "graph_models": {
+        "csidh-classical-envelope-bit-ram-v1": {
+          "section_id": "ram-csidh-envelope",
+          "metric": "ram",
+          "kind": "conditional-attack-work-upper-bound",
+          "assumption_ids": [],
+          "argument_id": "ram-csidh-envelope"
+        }
+      }
     },
     {
       "scheme_id": "qfesta-kem",
       "version": "qfesta-split-v1",
       "note": {
         "id": "curated:research-qfesta-i",
-        "revision": 7,
-        "content_sha256": "36e32958b85384ebd298af10ddc877abe24e02d9629987192ed8ce9a3fd4318e"
+        "revision": 8,
+        "content_sha256": "89b606beeb9422663031ed23f2df3f82a2bc7d5f50c46fcdcb4ff78315ab49aa"
       },
       "sections": {
         "security": "security",
@@ -444,7 +452,15 @@
         "security": "scheme-security",
         "correctness": "scheme-correctness"
       },
-      "graph_models": {}
+      "graph_models": {
+        "qfesta-classical-mitm-bit-ram-v1": {
+          "section_id": "ram-qfesta-mitm",
+          "metric": "ram",
+          "kind": "conditional-attack-work-upper-bound",
+          "assumption_ids": [],
+          "argument_id": "ram-qfesta-mitm"
+        }
+      }
     }
   ]
 }

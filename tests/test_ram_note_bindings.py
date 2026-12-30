@@ -1,13 +1,16 @@
 """RAM curves require readable exact revisions and matching analysis identity."""
 from copy import deepcopy
 import json
+from pathlib import Path
 
 import pytest
 
-from crucible import registry
+from crucible import notebook, registry
 from crucible.attack_models import catalogue
 from test_note_sections import local_system, content, publish, pinned, binding_url
 from test_notebook import create, revise
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def ram_content(scheme_id="rsa-kem", version=None):
@@ -302,3 +305,54 @@ def test_canonical_ram_cannot_drop_required_scope_or_change_reasoning(local_syst
     note = create(owner, value)
     path.write_text(json.dumps(canonical_ram_binding(note, evidence)))
     assert owner.client.get(binding_url("classic-mceliece")).status_code == 404
+
+
+def test_canonical_hosted_bindings_resolve_curated_notes_with_exact_scope(local_system):
+    _, owner, reviewer, reader, path = local_system
+    hosted = json.loads((ROOT / "crucible/data/scheme_note_bindings.json").read_text())
+    curated = {"curated:" + note["id"]: note for note in
+               json.loads((ROOT / "web/map/notes.json").read_text())["notes"]}
+    expected = {
+        ("csidh-kem", "csidh-action-v1"): (
+            "curated:research-csidh-kem", 6,
+            64, "csidh-classical-envelope-bit-ram-v1", "ram-csidh-envelope",
+            {"ram-csidh-action-boundary": ("A-5", 64),
+             "ram-csidh-h-coll": ("A-6", 48),
+             "ram-csidh-grh-coverage": ("A-7", 5)}),
+        ("qfesta-kem", "qfesta-split-v1"): (
+            "curated:research-qfesta-i", 8,
+            32, "qfesta-classical-mitm-bit-ram-v1", "ram-qfesta-mitm",
+            {"ram-qfesta-h-ta": ("A-5", 32),
+             "ram-qfesta-decoder-boundary": ("A-6", 32),
+             "ram-qfesta-h-sep": ("A-7", 21)}),
+    }
+    releases = []
+    for (scheme_id, version), (note_id, revision, _, _, _, _) in expected.items():
+        binding = next(row for row in hosted["releases"]
+                       if (row["scheme_id"], row["version"]) == (scheme_id, version))
+        content = {key: value for key, value in
+                   curated[note_id]["revisions"][revision - 1].items()
+                   if key in notebook.CONTENT_FIELDS}
+        note = create(owner, content)
+        publish(owner, reviewer, note)
+        assert note["content_sha256"] == binding["note"]["content_sha256"]
+        releases.append({**binding, "note": {key: note[key] for key in
+                                             ("id", "revision", "content_sha256")}})
+    path.write_text(json.dumps({"format": "crucible-local-note-bindings-v1",
+                                "releases": releases}))
+    for (scheme_id, version), (_, _, count, model_id, argument_id, dependencies) in expected.items():
+        response = reader.client.get(
+            f"/api/protocol/note-justifications?scheme_id={scheme_id}&version={version}")
+        assert response.status_code == 200, response.text
+        packet = response.json()
+        assert packet["scientific_adoption"] is False
+        assert len(packet["attack_comparison"]["estimates"]) == count
+        model = packet["graph_models"][model_id]
+        assert model["section_id"] == argument_id
+        assert model["argument"]["id"] == argument_id
+        assert model["argument"]["status"] == "conditional"
+        wanted = {identifier: count for identifier, (_, count) in dependencies.items()}
+        assert {use["statement"]["id"]: len(use["configuration_ids"])
+                for use in model["argument"]["dependencies"]} == wanted
+        assert {card["id"]: len(card["profile_ids"])
+                for card in model["assumptions"]} == wanted

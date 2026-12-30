@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from crucible import registry
+from crucible import notebook, registry
 from crucible.attack_models import catalogue, common
 
 
@@ -20,6 +20,36 @@ EXPECTED_COUNTS = {
     "sntrup@3": 27,
     "hqc@modeled-research-v3": 66,
     "classic-mceliece@length-research-v1": 50,
+    "csidh-kem@csidh-action-v1": 64,
+    "qfesta-kem@qfesta-split-v1": 32,
+}
+CANONICAL_RAM_RELEASES = {
+    "csidh-kem@csidh-action-v1": {
+        "revision": 6,
+        "content_sha256": "b85908149d7177f42976f74d0ab83c374c6a72c7ef6523d858326086ca6acc17",
+        "analysis_sha256": "4f6b1e4143f652111e1dbfc84fb3b41fa36beeec6bdef6a63ee110651ce1f4a6",
+        "model_id": "csidh-classical-envelope-bit-ram-v1",
+        "section_id": "ram-csidh-envelope",
+        "argument_id": "ram-csidh-envelope",
+        "premises": {
+            "ram-csidh-action-boundary": ("A-5", 64),
+            "ram-csidh-h-coll": ("A-6", 48),
+            "ram-csidh-grh-coverage": ("A-7", 5),
+        },
+    },
+    "qfesta-kem@qfesta-split-v1": {
+        "revision": 8,
+        "content_sha256": "89b606beeb9422663031ed23f2df3f82a2bc7d5f50c46fcdcb4ff78315ab49aa",
+        "analysis_sha256": "9b8fd271bfb48d2016b699560000d97e88a60d21ce1afd3ab66d1311633167d0",
+        "model_id": "qfesta-classical-mitm-bit-ram-v1",
+        "section_id": "ram-qfesta-mitm",
+        "argument_id": "ram-qfesta-mitm",
+        "premises": {
+            "ram-qfesta-h-ta": ("A-5", 32),
+            "ram-qfesta-decoder-boundary": ("A-6", 32),
+            "ram-qfesta-h-sep": ("A-7", 21),
+        },
+    },
 }
 
 
@@ -44,7 +74,7 @@ def manifests():
     return result
 
 
-def test_all_eight_releases_cover_their_exact_379_profile_manifests(artifact, manifests):
+def test_all_ten_releases_cover_their_exact_475_profile_manifests(artifact, manifests):
     assert set(artifact["releases"]) == set(EXPECTED_COUNTS)
     total = 0
     for release, count in EXPECTED_COUNTS.items():
@@ -55,7 +85,7 @@ def test_all_eight_releases_cover_their_exact_379_profile_manifests(artifact, ma
         assert {p["profile_id"]: p["manifest_sha256"] for p in row["estimates"]} == expected
         assert row["analysis_sha256"] == catalogue.digest({k:v for k,v in row.items() if k != "analysis_sha256"})
         total += len(row["estimates"])
-    assert total == 379
+    assert total == 475
 
 
 def test_every_cost_preserves_integer_account_and_normalized_success(artifact):
@@ -85,8 +115,9 @@ def test_sources_are_exact_and_only_the_designated_accounting_files(artifact):
 
 
 def test_every_attack_premise_is_a_visible_canonical_statement_with_exact_scope(artifact, notes):
-    for release, row in artifact["releases"].items():
-        note = notes[release]
+    assert set(notes) <= set(artifact["releases"])
+    for release, note in notes.items():
+        row = artifact["releases"][release]
         assert note["ram_analysis_sha256"] == row["analysis_sha256"]
         sections = {s["id"]:s for s in note["readable_sections"]}
         authored_sections = {s["id"]:s for s in note["sections"]}
@@ -114,6 +145,72 @@ def test_every_attack_premise_is_a_visible_canonical_statement_with_exact_scope(
                 assert raw["technical"] in note["full_text_appendix"]
         assert "not the cheapest known attacks" in sections["ram-model"]["body"]
         assert "python scripts/build_ram_attack_notes.py --check" in note["full_text_appendix"]
+
+
+def test_canonical_hosted_ram_bindings_match_manifests_scope_and_labels(artifact, manifests):
+    notes = {"curated:" + note["id"]: note for note in
+             json.loads((ROOT / "web/map/notes.json").read_text())["notes"]}
+    bindings = json.loads((ROOT / "crucible/data/scheme_note_bindings.json").read_text())
+    for release, expected in CANONICAL_RAM_RELEASES.items():
+        scheme_id, version = release.split("@", 1)
+        row = catalogue.for_release(scheme_id, version, expected_manifests=manifests[release])
+        assert row is not None and len(row["estimates"]) == EXPECTED_COUNTS[release]
+        assert row["analysis_sha256"] == expected["analysis_sha256"]
+        binding = next(item for item in bindings["releases"]
+                       if (item["scheme_id"], item["version"]) == (scheme_id, version))
+        assert binding["note"]["id"] == "curated:research-" + (
+            "csidh-kem" if scheme_id == "csidh-kem" else "qfesta-i")
+        assert binding["note"]["revision"] == expected["revision"]
+        assert binding["note"]["content_sha256"] == expected["content_sha256"]
+        assert binding["graph_models"] == {expected["model_id"]: {
+            "section_id": expected["section_id"], "metric": "ram",
+            "kind": "conditional-attack-work-upper-bound",
+            "assumption_ids": [], "argument_id": expected["argument_id"]}}
+        assert row["models"][0]["section_id"] == expected["section_id"]
+        revision = notes[binding["note"]["id"]]["revisions"][expected["revision"] - 1]
+        assert notebook._hash({key: value for key, value in revision.items()
+                               if key in notebook.CONTENT_FIELDS}) == expected["content_sha256"]
+        assert revision["extensions"]["ram_analysis_sha256"] == expected["analysis_sha256"]
+        sections = {section["id"]: section for section in revision["sections"]}
+        assert sections[expected["section_id"]]["title"] == "Classical bit-RAM attack work"
+        assert sections[expected["section_id"]]["body"].strip()
+        statements = {statement["id"]: statement for statement in revision["statements"]}
+        argument = next(item for item in revision["arguments"] if item["id"] == expected["argument_id"])
+        assert argument["status"] == "conditional"
+        assert argument["section_id"] == expected["section_id"]
+        assert statements[argument["conclusion_statement"]["statement_id"]]["label"] == "C-3"
+        actual = {}
+        for use in argument["dependencies"]:
+            identifier = use["statement"]["statement_id"]
+            assert identifier not in actual
+            actual[identifier] = set(use["configuration_ids"])
+            assert statements[identifier]["label"] == expected["premises"][identifier][0]
+            assert statements[identifier]["title"].strip() and statements[identifier]["definition"].strip()
+        point_scope, premise_text = {}, {}
+        for point in row["estimates"]:
+            if scheme_id == "csidh-kem":
+                n = int(point["profile_id"].split("-n", 1)[1])
+                wanted = {"csidh-action-boundary"}
+                if 11 <= n <= 15:
+                    wanted.add("csidh-grh-coverage")
+                elif 16 <= n <= 63:
+                    wanted.add("csidh-h-coll")
+                assert {item["id"] for item in point["assumptions"]} == wanted
+            else:
+                t = int(point["profile_id"].split("-t", 1)[1])
+                wanted = {"qfesta-h-ta", "qfesta-decoder-boundary"}
+                if t <= 52:
+                    wanted.add("qfesta-h-sep")
+                assert {item["id"] for item in point["assumptions"]} == wanted
+            for premise in point["assumptions"]:
+                point_scope.setdefault("ram-" + premise["id"], set()).add(point["profile_id"])
+                premise_text["ram-" + premise["id"]] = premise
+        assert actual == point_scope
+        assert {identifier: len(profiles) for identifier, profiles in actual.items()} == {
+            identifier: count for identifier, (_, count) in expected["premises"].items()}
+        for identifier, premise in premise_text.items():
+            assert premise["human"] in statements[identifier]["definition"]
+            assert premise["technical"] in statements[identifier]["definition"]
 
 
 def test_compact_presentation_avoids_proof_bodies_and_is_independently_mutable(artifact):

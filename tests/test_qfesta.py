@@ -162,7 +162,9 @@ def test_local_site_issuance_download_reuse_and_points(native, tmp_path, monkeyp
             res = actor.client.get('/api/protocol/'+part, params=query)
             assert res.status_code == 200, (part, res.text[:320])
         packet = res.json()
-        assert packet['note']['id'] == 'curated:research-qfesta-i' and packet['note']['revision'] == 7
+        assert packet['note']['id'] == 'curated:research-qfesta-i' and packet['note']['revision'] == 8
+        assert list(packet['graph_models']) == ['qfesta-classical-mitm-bit-ram-v1']
+        assert len(packet['attack_comparison']['estimates']) == 32
         for role in ('security', 'correctness'):
             argument = packet['scheme_arguments'][role]
             assert argument['origin'] == 'canonical'

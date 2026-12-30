@@ -60,7 +60,30 @@ def test_all_packaged_hosted_bindings_have_exact_context_and_native_accounts(tmp
         # or changing the scientific_adoption flag checked for every response.
         assert len(manifest["releases"]) == 15
         ram_releases = {('dhkem-x25519', 'curve-compressed-v2'), ('rsa-kem', '4'),
-                        ('rsa-kem', '5'), ('teaching-dh-kem', '7')}
+                        ('rsa-kem', '5'), ('teaching-dh-kem', '7'),
+                        ('csidh-kem', 'csidh-action-v1'), ('qfesta-kem', 'qfesta-split-v1')}
+        canonical_scopes = {
+            ('csidh-kem', 'csidh-action-v1'): {
+                'profiles': 64,
+                'model_id': 'csidh-classical-envelope-bit-ram-v1',
+                'section_id': 'ram-csidh-envelope',
+                'argument_id': 'ram-csidh-envelope',
+                'dependencies': {
+                    'ram-csidh-action-boundary': ('A-5', 64),
+                    'ram-csidh-h-coll': ('A-6', 48),
+                    'ram-csidh-grh-coverage': ('A-7', 5)},
+            },
+            ('qfesta-kem', 'qfesta-split-v1'): {
+                'profiles': 32,
+                'model_id': 'qfesta-classical-mitm-bit-ram-v1',
+                'section_id': 'ram-qfesta-mitm',
+                'argument_id': 'ram-qfesta-mitm',
+                'dependencies': {
+                    'ram-qfesta-h-ta': ('A-5', 32),
+                    'ram-qfesta-decoder-boundary': ('A-6', 32),
+                    'ram-qfesta-h-sep': ('A-7', 21)},
+            },
+        }
         total = ram_total = 0
         for binding in manifest["releases"]:
             response = reader.client.get("/api/protocol/note-justifications", params={
@@ -85,6 +108,18 @@ def test_all_packaged_hosted_bindings_have_exact_context_and_native_accounts(tmp
             profiles = {m["id"] for m in registry.adapter_for(binding["scheme_id"], binding["version"]).manifests()}
             if ram_notes:
                 assert {p["profile_id"] for p in packet["attack_comparison"]["estimates"]} == profiles
+                expected = canonical_scopes.get((binding['scheme_id'], binding['version']))
+                if expected:
+                    assert len(profiles) == expected['profiles']
+                    assert list(packet["graph_models"]) == [expected['model_id']]
+                    model = packet["graph_models"][expected['model_id']]
+                    assert model["section_id"] == expected['section_id']
+                    assert model["argument"]["id"] == expected['argument_id']
+                    assert model["argument"]["status"] == "conditional"
+                    assert {use["statement"]["id"]: (use["statement"]["label"], len(use["configuration_ids"]))
+                            for use in model["argument"]["dependencies"]} == expected['dependencies']
+                    assert {card["id"]: (card["label"], len(card["profile_ids"]))
+                            for card in model["assumptions"]} == expected['dependencies']
                 ram_total += len(profiles)
             else:
                 assert 'attack_comparison' not in packet
@@ -105,6 +140,6 @@ def test_all_packaged_hosted_bindings_have_exact_context_and_native_accounts(tmp
                     assert sum(section["body"].count("[[statement:" + statement["id"] + "]]")
                                for section in source['content']["sections"]) <= 1
         assert total == 683
-        assert ram_total == 200
+        assert ram_total == 296
     finally:
         app.state.db.engine.dispose()

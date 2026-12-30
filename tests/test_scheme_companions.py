@@ -15,13 +15,28 @@ PREVIOUS = {
     'research-csidh-kem': 'dfe686b24697f0689437eeba3627cb0170a7f404113f206d570a1eb1a2ddd1cd',
     'research-qfesta-i': '6d827cb8a818467e84fcf4b9dd67b66c63817a6c5eda694488c059615ce5b573',
 }
+READING_REVISIONS = {'research-mr39': 5, 'research-csidh-kem': 5, 'research-qfesta-i': 7}
+SCHEME_NOTES = {'mr39': 'research-mr39', 'csidh-kem': 'research-csidh-kem',
+                'qfesta-kem': 'research-qfesta-i'}
 
 
 def inputs():
     def read(path):
         return json.loads((ROOT/path).read_bytes())
     notes = [item for item in read('web/map/notes.json')['notes'] if item['id'] in PREVIOUS]
-    return ({'notes': notes}, read('crucible/data/scheme_note_bindings.json'),
+    by_id = {note['id']: note for note in notes}
+    for note in notes:
+        note['revisions'] = note['revisions'][:READING_REVISIONS[note['id']]]
+    bindings = read('crucible/data/scheme_note_bindings.json')
+    # Rehearse the reading packaging at its exact historical boundary; later
+    # append-only revisions remain outside this companion fixture.
+    for row in bindings['releases']:
+        identifier = SCHEME_NOTES.get(row['scheme_id'])
+        if identifier is not None:
+            latest = by_id[identifier]['revisions'][READING_REVISIONS[identifier] - 1]
+            row['note'] = {'id': 'curated:' + identifier, 'revision': latest['revision'],
+                           'content_sha256': notebook._hash(content(latest))}
+    return ({'notes': notes}, bindings,
             read('web/map/catalogue.json'), read('docs/examples/scheme-companions-v3.json'),
             read('docs/examples/qfesta-split-reading-v4.json'),
             read('docs/examples/qfesta-split-sampling-v5.json'), read('docs/examples/scheme-exchange-costs.json'))
